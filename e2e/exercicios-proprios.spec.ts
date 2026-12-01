@@ -103,6 +103,21 @@ test.describe('vídeo de um exercício meu', () => {
     expect(caixa!.height / caixa!.width).toBeCloseTo(9 / 16, 1)
   })
 
+  test('um exercício da biblioteca (supino) tem vídeo e só carrega ao tocar', async ({ page }) => {
+    const pedidosAoYoutube: string[] = []
+    await page.route(/youtube(-nocookie)?\.com/, (rota) => {
+      pedidosAoYoutube.push(rota.request().url())
+      return rota.fulfill({ contentType: 'text/html', body: '<p>vídeo simulado</p>' })
+    })
+    await entrarComoUtilizador(page)
+    await page.goto('/#/treino')
+    const botao = page.getByRole('button', { name: 'Ver vídeo' })
+    await expect(botao).toBeVisible() // o primeiro exercício (supino) vem aberto
+    expect(pedidosAoYoutube).toHaveLength(0)
+    await botao.tap()
+    await expect(page.locator('iframe[title^="Vídeo:"]')).toHaveAttribute('src', /youtube-nocookie\.com\/embed\/[\w-]{11}/)
+  })
+
   test('um exercício sem link não mostra o botão de vídeo', async ({ page }) => {
     await entrarComoUtilizador(page)
     await abrirFormulario(page)
