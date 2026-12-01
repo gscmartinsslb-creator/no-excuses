@@ -4,7 +4,9 @@ import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import App from './App'
 import { AuthContext } from './auth/contexto'
+import { PlanoContext } from './plano/contexto'
 import { authFalso } from './test/authFalso'
+import { PLANO_DE_TESTE } from './test/planoDeTeste'
 
 const TERCA = new Date('2026-12-01T12:00:00Z')
 const QUARTA = new Date('2026-12-02T12:00:00Z')
@@ -16,9 +18,11 @@ function abrir(rota: string, hoje: Date = TERCA) {
   const user = userEvent.setup()
   render(
     <AuthContext.Provider value={authAtual}>
-      <MemoryRouter initialEntries={[rota]}>
-        <App hoje={hoje} />
-      </MemoryRouter>
+      <PlanoContext.Provider value={PLANO_DE_TESTE}>
+        <MemoryRouter initialEntries={[rota]}>
+          <App hoje={hoje} />
+        </MemoryRouter>
+      </PlanoContext.Provider>
     </AuthContext.Provider>,
   )
   return user
@@ -91,7 +95,8 @@ describe('ecrã Hoje', () => {
   it('num dia de descanso mostra a sugestão e explica que o treino conta na mesma', () => {
     abrir('/', QUARTA)
     expect(screen.getByRole('heading', { level: 1, name: 'Quarta-feira' })).toBeInTheDocument()
-    expect(screen.getByText(/Caminhada de 30 minutos/)).toBeInTheDocument()
+    expect(screen.getByText(/caminhada de 30 minutos/)).toBeInTheDocument()
+    expect(screen.getByText(/Próximo treino: Quinta-feira · Costas, bíceps e abdominais/)).toBeInTheDocument()
     expect(screen.getByText(/Conta na mesma para a meta desta semana/)).toBeInTheDocument()
   })
 })

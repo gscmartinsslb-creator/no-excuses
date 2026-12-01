@@ -3,6 +3,8 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HashRouter } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthProvider.tsx'
+import { DadosContext } from './dados/contexto.ts'
+import { dadosSupabase } from './dados/dadosSupabase.ts'
 import './index.css'
 import Raiz from './Raiz.tsx'
 
@@ -15,9 +17,11 @@ if (!raiz) {
 createRoot(raiz).render(
   <StrictMode>
     <AuthProvider>
-      <HashRouter>
-        <Raiz />
-      </HashRouter>
+      <DadosContext.Provider value={dadosSupabase}>
+        <HashRouter>
+          <Raiz />
+        </HashRouter>
+      </DadosContext.Provider>
     </AuthProvider>
   </StrictMode>,
 )

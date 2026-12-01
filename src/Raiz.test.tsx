@@ -2,15 +2,19 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import { AuthContext, type EstadoAuth } from './auth/contexto'
+import { DadosContext } from './dados/contexto'
 import Raiz from './Raiz'
 import { authFalso } from './test/authFalso'
+import { dadosFalsos } from './test/dadosFalsos'
 
 function abrir(estado: EstadoAuth) {
   render(
     <AuthContext.Provider value={authFalso({ estado })}>
-      <MemoryRouter>
-        <Raiz />
-      </MemoryRouter>
+      <DadosContext.Provider value={dadosFalsos()}>
+        <MemoryRouter>
+          <Raiz />
+        </MemoryRouter>
+      </DadosContext.Provider>
     </AuthContext.Provider>,
   )
 }
@@ -34,9 +38,9 @@ describe('Raiz (o porteiro)', () => {
     expect(screen.queryByRole('navigation', { name: 'Navegação principal' })).not.toBeInTheDocument()
   })
 
-  it('com sessão, mostra a app', () => {
+  it('com sessão, mostra a app', async () => {
     abrir({ tipo: 'autenticado', nome: 'Ana', email: 'ana@exemplo.pt' })
-    expect(screen.getByRole('navigation', { name: 'Navegação principal' })).toBeInTheDocument()
+    expect(await screen.findByRole('navigation', { name: 'Navegação principal' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Entra na tua conta' })).not.toBeInTheDocument()
   })
 })

@@ -1,16 +1,19 @@
 import { CircleCheck, Dumbbell } from 'lucide-react'
 import { Chip } from '../components/Chip'
 import { ProgressBar } from '../components/ProgressBar'
-import { PLANO } from '../data/plano'
 import { chaveDia, nomeCompleto } from '../lib/dias'
 import { textoStreak, textoTreinos } from '../lib/texto'
+import { usePlano } from '../plano/contexto'
+import { nomeDoExercicio, textoSeries } from '../plano/formatar'
+import { proximoTreino, treinoDoDia } from '../plano/semana'
 import { useDemo } from '../state/demo'
 
 export function Hoje({ hoje }: { hoje: Date }) {
-  const { treinoFeito, marcarTreino, desfazerTreino, streak, progresso, treinosSemana, metaSemana } =
-    useDemo()
+  const { treinoFeito, marcarTreino, desfazerTreino, streak, progresso, treinosSemana, metaSemana } = useDemo()
+  const plano = usePlano()
   const dia = chaveDia(hoje)
-  const plano = PLANO[dia]
+  const treino = treinoDoDia(plano, dia)
+  const seguinte = treino ? null : proximoTreino(plano, dia)
   const { nivel, xpNoNivel, xpParaProximo } = progresso
 
   return (
@@ -34,25 +37,28 @@ export function Hoje({ hoje }: { hoje: Date }) {
 
       <header>
         <h1 className="page-title">{nomeCompleto(dia)}</h1>
-        <p className="page-lead">{plano.foco}</p>
+        <p className="page-lead">{treino ? treino.foco : 'Descanso ativo'}</p>
       </header>
 
-      {plano.tipo === 'treino' ? (
+      {treino ? (
         <section className="card" aria-label="Exercícios de hoje">
           <ul className="exercise-preview">
-            {plano.exercicios.map((e) => (
-              <li key={e.id}>
-                <span>{e.nome}</span>
-                <span className="detail">
-                  {e.series} × {e.reps}
-                </span>
+            {treino.exercicios.map((e) => (
+              <li key={e.exercicioKey}>
+                <span>{nomeDoExercicio(e.exercicioKey)}</span>
+                <span className="detail">{textoSeries(e)}</span>
               </li>
             ))}
           </ul>
         </section>
       ) : (
         <section className="card rest-card" aria-label="Descanso ativo">
-          <p>{plano.sugestao}</p>
+          <p>Hoje é dia de descanso ativo: uma caminhada de 30 minutos ou 10 minutos de mobilidade.</p>
+          {seguinte ? (
+            <p className="muted">
+              Próximo treino: {nomeCompleto(seguinte.dia)} · {seguinte.treino.foco}.
+            </p>
+          ) : null}
         </section>
       )}
 
@@ -73,7 +79,7 @@ export function Hoje({ hoje }: { hoje: Date }) {
               <Dumbbell size={24} aria-hidden="true" />
               Fui ao ginásio
             </button>
-            {plano.tipo === 'descanso' ? (
+            {!treino ? (
               <p className="muted cta-help">
                 Treinaste hoje fora do plano? Conta na mesma para a meta desta semana.
               </p>

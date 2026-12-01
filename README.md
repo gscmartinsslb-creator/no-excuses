@@ -2,7 +2,13 @@
 
 Site para registar treinos, manter o streak e não aceitar desculpas. Pensado para o telemóvel.
 
-**Estado:** Fase 2 (contas, convites e base de dados). Os ecrãs de treino ainda usam dados de demonstração.
+**Estado:** Fase 3 (questionário inicial, biblioteca de exercícios e plano por regras). O plano de treino já é o da pessoa; o registo de treinos, o streak e o XP ainda usam dados de demonstração (Fase 4).
+
+## Plano de treino
+
+- A biblioteca vive em `src/data/biblioteca.json`. Depois de a alterar, corre `npm run gerar:biblioteca` (atualiza `supabase/seed/biblioteca.sql`; um teste falha se esquecer).
+- O gerador (`src/plano/gerador.ts`) é por regras, sem IA, e é testado com as 720 combinações possíveis do questionário.
+- Testes SQL da base de dados: `supabase/tests/isolamento.sql` e `supabase/tests/plano.sql`.
 
 ## Comandos
 

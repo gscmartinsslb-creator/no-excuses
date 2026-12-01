@@ -71,6 +71,14 @@ button {
   cursor: pointer;
 }
 
+/* Sem o retângulo azul que o Android desenha ao tocar: os nossos elementos já mostram o estado. */
+button,
+label,
+a,
+input {
+  -webkit-tap-highlight-color: transparent;
+}
+
 :focus-visible {
   outline: 3px solid var(--primary);
   outline-offset: 2px;
@@ -676,6 +684,179 @@ button {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+/* ==========================================================================
+   Questionário inicial
+   ========================================================================== */
+.wizard {
+  flex: 1;
+  padding: 24px 16px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.wizard h1:focus {
+  outline: none;
+}
+
+.opcoes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.opcoes--linha {
+  flex-direction: row;
+}
+
+.opcoes--linha .opcao {
+  flex: 1;
+}
+
+.opcoes--linha .opcao-corpo {
+  align-items: center;
+  text-align: center;
+}
+
+.opcao {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+
+/* O botão de rádio/caixa verdadeiro fica escondido mas continua acessível (teclado, leitores de ecrã). */
+.opcao-input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+
+.opcao-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 16px;
+  min-height: 56px;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+}
+
+.opcao-titulo {
+  font-weight: 600;
+}
+
+.opcao-input:checked + .opcao-corpo {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+
+.opcao:has(.opcao-input:focus-visible) {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-card);
+}
+
+.dias-escolha {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dias-semana {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.dia-chip {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+
+.dia-chip-corpo {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dia-chip .opcao-input:checked + .dia-chip-corpo {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-on);
+}
+
+.dia-chip .opcao-input:disabled + .dia-chip-corpo {
+  opacity: 0.45;
+}
+
+.dia-chip:has(.opcao-input:focus-visible) {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+
+.consentimento {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.consentimento input {
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  flex: none;
+}
+
+.plano-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.plano-dia {
+  padding: 14px 16px 4px;
+}
+
+.plano-dia .exercise-preview li {
+  padding-inline: 0;
+}
+
+.plano-dia .muted {
+  margin-top: 2px;
+  margin-bottom: 8px;
+}
+
+.wizard-acoes {
+  margin-top: auto;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  align-items: center;
+}
+
+.wizard-acoes .cta {
+  min-height: 56px;
 }
 
 /* ==========================================================================

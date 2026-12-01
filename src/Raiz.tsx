@@ -1,7 +1,7 @@
-import App from './App'
 import { useAuth } from './auth/contexto'
 import { EcraAuth } from './auth/EcraAuth'
 import { NovaSenha } from './auth/NovaSenha'
+import { ComPerfil } from './ComPerfil'
 
 /** O "porteiro": decide o que mostrar consoante a pessoa está ou não autenticada. */
 export default function Raiz() {
@@ -19,6 +19,6 @@ export default function Raiz() {
     case 'recuperar-senha':
       return <NovaSenha />
     case 'autenticado':
-      return <App />
+      return <ComPerfil />
   }
 }

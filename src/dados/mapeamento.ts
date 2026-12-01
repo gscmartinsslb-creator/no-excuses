@@ -1,0 +1,127 @@
+import type { DiaPlano, ExercicioPlano, Plano } from '../plano/tipos'
+import type { PerfilResumo, RespostasOnboarding } from './tipos'
+
+/*
+ * Conversões entre o que o site usa (português, camelCase) e o que a base de dados usa
+ * (snake_case). São funções puras para poderem ser testadas sem falar com o servidor.
+ */
+
+type Json = Record<string, unknown>
+
+function eObjeto(valor: unknown): valor is Json {
+  return typeof valor === 'object' && valor !== null && !Array.isArray(valor)
+}
+
+function numero(valor: unknown, campo: string): number {
+  if (typeof valor !== 'number' || !Number.isFinite(valor)) {
+    throw new Error(`Resposta inesperada do servidor: "${campo}" não é um número.`)
+  }
+  return valor
+}
+
+function texto(valor: unknown, campo: string): string {
+  if (typeof valor !== 'string') {
+    throw new Error(`Resposta inesperada do servidor: "${campo}" não é texto.`)
+  }
+  return valor
+}
+
+function lista(valor: unknown, campo: string): unknown[] {
+  if (!Array.isArray(valor)) {
+    throw new Error(`Resposta inesperada do servidor: "${campo}" não é uma lista.`)
+  }
+  return valor
+}
+
+// ---------------------------------------------------------------------------
+// Site -> base de dados
+// ---------------------------------------------------------------------------
+
+export function perfilParaRpc(r: RespostasOnboarding): Json {
+  const base: Json = {
+    goal: r.objetivo,
+    level: r.nivel,
+    days_per_week: r.diasPorSemana,
+    equipment: r.equipamento,
+    session_minutes: r.duracaoMin,
+    body_consent: r.corpo !== null,
+  }
+  if (r.corpo) {
+    base.age = r.corpo.idade
+    base.height_cm = r.corpo.alturaCm
+    base.weight_kg = r.corpo.pesoKg
+    base.sex = r.corpo.sexo
+  }
+  return base
+}
+
+export function planoParaRpc(plano: Plano): Json {
+  return {
+    days: plano.dias.map((dia) => ({
+      position: dia.posicao,
+      weekday: dia.diaSemana,
+      name: dia.nome,
+      focus: dia.foco,
+      exercises: dia.exercicios.map((e, indice) => ({
+        position: indice + 1,
+        exercise_key: e.exercicioKey,
+        sets: e.series,
+        reps_min: e.repsMin,
+        reps_max: e.repsMax,
+        rest_seconds: e.descansoSeg,
+      })),
+    })),
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Base de dados -> site (com validação: nunca confiar cegamente no que chega)
+// ---------------------------------------------------------------------------
+
+export function perfilDeLinha(linha: unknown): PerfilResumo {
+  if (!eObjeto(linha)) throw new Error('Resposta inesperada do servidor: perfil em falta.')
+  const nome = linha.display_name
+  const concluido = linha.onboarding_completed_at
+  return {
+    nome: typeof nome === 'string' && nome.trim() !== '' ? nome : null,
+    onboardingConcluido: typeof concluido === 'string' && concluido !== '',
+  }
+}
+
+function exercicioDeLinha(linha: unknown): { posicao: number; exercicio: ExercicioPlano } {
+  if (!eObjeto(linha)) throw new Error('Resposta inesperada do servidor: exercício inválido.')
+  return {
+    posicao: numero(linha.position, 'position'),
+    exercicio: {
+      exercicioKey: texto(linha.exercise_key, 'exercise_key'),
+      series: numero(linha.sets, 'sets'),
+      repsMin: numero(linha.reps_min, 'reps_min'),
+      repsMax: numero(linha.reps_max, 'reps_max'),
+      descansoSeg: numero(linha.rest_seconds, 'rest_seconds'),
+    },
+  }
+}
+
+function diaDeLinha(linha: unknown): DiaPlano {
+  if (!eObjeto(linha)) throw new Error('Resposta inesperada do servidor: dia inválido.')
+  const exercicios = lista(linha.plan_exercises, 'plan_exercises')
+    .map(exercicioDeLinha)
+    .sort((a, b) => a.posicao - b.posicao)
+    .map((x) => x.exercicio)
+  return {
+    posicao: numero(linha.position, 'position'),
+    diaSemana: numero(linha.weekday, 'weekday'),
+    nome: texto(linha.name, 'name'),
+    foco: texto(linha.focus, 'focus'),
+    exercicios,
+  }
+}
+
+/** Converte a linha do plano ativo (com dias e exercícios aninhados) num Plano. */
+export function planoDeLinha(linha: unknown): Plano {
+  if (!eObjeto(linha)) throw new Error('Resposta inesperada do servidor: plano em falta.')
+  const dias = lista(linha.plan_days, 'plan_days')
+    .map(diaDeLinha)
+    .sort((a, b) => a.posicao - b.posicao)
+  return { diasPorSemana: numero(linha.days_per_week, 'days_per_week'), dias }
+}

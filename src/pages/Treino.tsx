@@ -2,8 +2,11 @@ import { ChevronDown, ChevronUp } from 'lucide-react'
 import { useState } from 'react'
 import { ProgressChart } from '../components/ProgressChart'
 import { EVOLUCAO, ULTIMA_VEZ } from '../data/demo'
-import { PLANO, temTreino, type Exercicio } from '../data/plano'
-import { chaveDia, nomeCompleto, proximoDia } from '../lib/dias'
+import { chaveDia, nomeCompleto } from '../lib/dias'
+import { usePlano } from '../plano/contexto'
+import { nomeDoExercicio, textoSeries } from '../plano/formatar'
+import { proximoTreino, treinoDoDia } from '../plano/semana'
+import type { ExercicioPlano } from '../plano/tipos'
 
 type Serie = { kg: string; reps: string }
 
@@ -12,16 +15,17 @@ function ExercicioCartao({
   aberto,
   aoAlternar,
 }: {
-  exercicio: Exercicio
+  exercicio: ExercicioPlano
   aberto: boolean
   aoAlternar: () => void
 }) {
   const [series, setSeries] = useState<Serie[]>(() =>
     Array.from({ length: exercicio.series }, () => ({ kg: '', reps: '' })),
   )
-  const ultima = ULTIMA_VEZ[exercicio.id]
-  const evolucao = EVOLUCAO[exercicio.id]
-  const idCorpo = `corpo-${exercicio.id}`
+  const chave = exercicio.exercicioKey
+  const ultima = ULTIMA_VEZ[chave]
+  const evolucao = EVOLUCAO[chave]
+  const idCorpo = `corpo-${chave}`
 
   function atualizar(indice: number, campo: keyof Serie, valor: string) {
     setSeries((atuais) => atuais.map((s, i) => (i === indice ? { ...s, [campo]: valor } : s)))
@@ -37,11 +41,9 @@ function ExercicioCartao({
         onClick={aoAlternar}
       >
         <span>
-          <span className="exercise-name">{exercicio.nome}</span>
+          <span className="exercise-name">{nomeDoExercicio(chave)}</span>
           <br />
-          <span className="muted">
-            {exercicio.series} × {exercicio.reps}
-          </span>
+          <span className="muted">{textoSeries(exercicio)}</span>
         </span>
         {aberto ? <ChevronUp size={20} aria-hidden="true" /> : <ChevronDown size={20} aria-hidden="true" />}
       </button>
@@ -120,15 +122,15 @@ function SerieLinha({
 }
 
 export function Treino({ hoje }: { hoje: Date }) {
+  const plano = usePlano()
   const dia = chaveDia(hoje)
-  const eHoje = temTreino(dia)
-  const diaDoTreino = eHoje ? dia : proximoDia(dia, temTreino)
-  const plano = diaDoTreino ? PLANO[diaDoTreino] : null
-  const [aberto, setAberto] = useState<string | null>(() =>
-    plano && plano.tipo === 'treino' ? (plano.exercicios[0]?.id ?? null) : null,
-  )
+  const treinoDeHoje = treinoDoDia(plano, dia)
+  const seguinte = treinoDeHoje ? null : proximoTreino(plano, dia)
+  const treino = treinoDeHoje ?? seguinte?.treino
+  const diaDoTreino = treinoDeHoje ? dia : seguinte?.dia
+  const [aberto, setAberto] = useState<string | null>(() => treino?.exercicios[0]?.exercicioKey ?? null)
 
-  if (!diaDoTreino || !plano || plano.tipo !== 'treino') {
+  if (!treino || !diaDoTreino) {
     return (
       <header>
         <h1 className="page-title">Treino</h1>
@@ -140,21 +142,23 @@ export function Treino({ hoje }: { hoje: Date }) {
   return (
     <>
       <header>
-        <h1 className="page-title">{eHoje ? 'Treino de hoje' : `Próximo treino: ${nomeCompleto(diaDoTreino)}`}</h1>
-        <p className="page-lead">{plano.foco}</p>
+        <h1 className="page-title">
+          {treinoDeHoje ? 'Treino de hoje' : `Próximo treino: ${nomeCompleto(diaDoTreino)}`}
+        </h1>
+        <p className="page-lead">{treino.foco}</p>
       </header>
 
-      {eHoje ? null : (
+      {treinoDeHoje ? null : (
         <p className="muted">Hoje é dia de descanso. Podes já ver o que te espera e preparar-te.</p>
       )}
 
       <ul className="fav-list" aria-label="Exercícios">
-        {plano.exercicios.map((e) => (
+        {treino.exercicios.map((e) => (
           <ExercicioCartao
-            key={e.id}
+            key={e.exercicioKey}
             exercicio={e}
-            aberto={aberto === e.id}
-            aoAlternar={() => setAberto(aberto === e.id ? null : e.id)}
+            aberto={aberto === e.exercicioKey}
+            aoAlternar={() => setAberto(aberto === e.exercicioKey ? null : e.exercicioKey)}
           />
         ))}
       </ul>
