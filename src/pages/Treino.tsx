@@ -17,6 +17,8 @@ import {
 import { proximoTreino, treinoDoDia } from '../plano/semana'
 import type { ExercicioPlano } from '../plano/tipos'
 import { useProgresso } from '../progresso/contexto'
+import { evolucaoDoExercicio } from '../progresso/evolucao'
+import { melhorCarga } from '../progresso/recordes'
 import type { PontoHistorico, SerieRegistada } from '../progresso/tipos'
 import { videoDoExercicio } from '../plano/videos'
 import { ExercicioProprioForm } from './ExercicioProprioForm'
@@ -55,7 +57,7 @@ function ExercicioCartao({
   /** Só existe nos exercícios próprios: tira-o do plano. */
   aoRemover?: () => Promise<Resultado<null>>
 }) {
-  const { registarSerie, apagarSerie } = useProgresso()
+  const { registarSerie, apagarSerie, cargas, resumo } = useProgresso()
   const chave = exercicio.exercicioKey
   const idCorpo = `corpo-${chave}`
   const emSegundos = eDeTempo(chave, proprios)
@@ -80,7 +82,8 @@ function ExercicioCartao({
   // A última vez é o treino mais recente ANTES de hoje (o de hoje ainda está a ser escrito).
   const anteriores = historico.filter((p) => p.data < hojeIso)
   const ultima = anteriores[anteriores.length - 1]
-  const pesos = historico.map((p) => p.pesoKg)
+  const evolucao = evolucaoDoExercicio(historico, resumo.recordes, emSegundos)
+  const recorde = cargas ? melhorCarga(cargas, chave) : null
 
   return (
     <li className="card exercise">
@@ -107,6 +110,11 @@ function ExercicioCartao({
           <span className="last-time">
             {ultima ? textoUltimaVez(chave, ultima.pesoKg, ultima.reps, proprios) : 'Primeira vez neste exercício'}
           </span>
+          {recorde ? (
+            <span className="muted">
+              Recorde: {String(recorde.pesoKg).replace('.', ',')} kg ({recorde.data.slice(8, 10)}/{recorde.data.slice(5, 7)})
+            </span>
+          ) : null}
 
           {video ? <VideoExercicio key={video.id} video={video} nomeDoExercicio={nome} /> : null}
 
@@ -143,11 +151,8 @@ function ExercicioCartao({
             })}
           </div>
 
-          {pesos.length >= 2 ? (
-            <ProgressChart
-              pontos={pesos}
-              descricao={`Carga: de ${pesos[0]} kg para ${pesos[pesos.length - 1]} kg em ${pesos.length} treinos`}
-            />
+          {evolucao ? (
+            <ProgressChart pontos={evolucao.pontos} unidade={evolucao.unidade} descricao={evolucao.descricao} />
           ) : null}
 
           {aoRemover ? (

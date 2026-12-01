@@ -6,6 +6,7 @@ import {
   chavesProprias,
   exercicioProprioParaRpc,
   exerciciosProprios,
+  favoritosDeLinhas,
   historicoDeLinhas,
   perfilDeLinha,
   perfilParaRpc,
@@ -145,6 +146,38 @@ export function criarDadosSupabase(cliente: SupabaseClient = supabase): Dados {
         })
         if (error) return { ok: false, erro: traduzirErro(error) }
         return { ok: true, valor: historicoDeLinhas(linhas) }
+      }),
+
+    carregarHistoricoDeCargas: () =>
+      executar(async () => {
+        const { data: linhas, error } = await cliente.rpc('weight_history')
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: historicoDeLinhas(linhas) }
+      }),
+
+    carregarFavoritos: () =>
+      executar(async () => {
+        const { data: linhas, error } = await cliente
+          .from('favorite_quotes')
+          .select('quote_id')
+          .order('created_at', { ascending: false })
+          .limit(200)
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: favoritosDeLinhas(linhas) }
+      }),
+
+    guardarFavorito: (fraseId) =>
+      executar(async () => {
+        const { error } = await cliente.rpc('add_favorite_quote', { p_quote_id: fraseId })
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: null }
+      }),
+
+    removerFavorito: (fraseId) =>
+      executar(async () => {
+        const { error } = await cliente.rpc('remove_favorite_quote', { p_quote_id: fraseId })
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: null }
       }),
   }
 }

@@ -1,26 +1,26 @@
-import { Heart, RefreshCw } from 'lucide-react'
-import { useState } from 'react'
+import { Heart, RefreshCw, X } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useDados } from '../dados/contexto'
 import { FRASES, type Frase } from '../data/frases'
+import { dataIsoLisboa } from '../lib/datas'
+import { fraseDoDia, outraFrase } from '../motivacao/fraseDoDia'
 
-/** Número do dia no ano (1-366): a frase do dia é a mesma durante todo o dia. */
-function diaDoAno(data: Date): number {
-  const inicio = Date.UTC(data.getFullYear(), 0, 0)
-  const atual = Date.UTC(data.getFullYear(), data.getMonth(), data.getDate())
-  return Math.floor((atual - inicio) / 86_400_000)
-}
+type Favoritos =
+  | { tipo: 'a-carregar' }
+  | { tipo: 'erro'; erro: string }
+  | { tipo: 'pronto'; ids: readonly string[] }
 
 function BotaoFavorito({
-  frase,
-  favoritos,
+  guardada,
+  disponivel,
   aoAlternar,
 }: {
-  frase: Frase
-  favoritos: readonly string[]
-  aoAlternar: (id: string) => void
+  guardada: boolean
+  disponivel: boolean
+  aoAlternar: () => void
 }) {
-  const guardada = favoritos.includes(frase.id)
   return (
-    <button type="button" className="btn" aria-pressed={guardada} onClick={() => aoAlternar(frase.id)}>
+    <button type="button" className="btn" aria-pressed={guardada} disabled={!disponivel} onClick={aoAlternar}>
       <Heart
         size={18}
         aria-hidden="true"
@@ -32,23 +32,72 @@ function BotaoFavorito({
   )
 }
 
-/** Nota: os favoritos ainda só duram enquanto a app está aberta; ficam guardados na conta na Fase 5. */
+/** A frase do dia, outras frases à sorte e as frases favoritas (guardadas na conta). */
 export function Motivacao({ hoje }: { hoje: Date }) {
-  const fraseDoDia = FRASES[diaDoAno(hoje) % FRASES.length] as Frase
-  const [atual, setAtual] = useState<Frase>(fraseDoDia)
-  const [favoritos, setFavoritos] = useState<readonly string[]>([])
+  const dados = useDados()
+  const dataIso = dataIsoLisboa(hoje)
+  const doDia = fraseDoDia(dataIso, FRASES)
+  const [atual, setAtual] = useState<Frase>(doDia)
+  const [favoritos, setFavoritos] = useState<Favoritos>({ tipo: 'a-carregar' })
+  const [tentativa, setTentativa] = useState(0)
+  const [erroAcao, setErroAcao] = useState<string | null>(null)
+  /** Frases com um pedido a decorrer: um segundo toque na mesma frase é ignorado até o primeiro acabar. */
+  const emCurso = useRef(new Set<string>())
+  const ativo = useRef(true)
 
-  function outra() {
-    const outras = FRASES.filter((f) => f.id !== atual.id)
-    const escolhida = outras[Math.floor(Math.random() * outras.length)]
-    if (escolhida) setAtual(escolhida)
+  // Se o dia mudar com a app aberta (meia-noite em Lisboa), a frase do dia muda sozinha,
+  // mas só se a pessoa não tiver escolhido outra frase entretanto.
+  const [diaMostrado, setDiaMostrado] = useState(dataIso)
+  if (diaMostrado !== dataIso) {
+    setDiaMostrado(dataIso)
+    setAtual(doDia)
   }
 
-  function alternarFavorito(id: string) {
-    setFavoritos((atuais) => (atuais.includes(id) ? atuais.filter((f) => f !== id) : [...atuais, id]))
-  }
+  useEffect(() => {
+    ativo.current = true
+    let cancelado = false
+    setFavoritos({ tipo: 'a-carregar' })
+    void dados.carregarFavoritos().then((r) => {
+      if (cancelado) return
+      setFavoritos(r.ok ? { tipo: 'pronto', ids: r.valor } : { tipo: 'erro', erro: r.erro })
+    })
+    return () => {
+      cancelado = true
+      ativo.current = false
+    }
+  }, [dados, tentativa])
 
-  const guardadas = FRASES.filter((f) => favoritos.includes(f.id))
+  const idsFavoritos = favoritos.tipo === 'pronto' ? favoritos.ids : []
+
+  const alternar = useCallback(
+    async (id: string) => {
+      if (emCurso.current.has(id)) return
+      const antes = favoritos.tipo === 'pronto' ? favoritos.ids : null
+      if (!antes) return
+      const eraFavorita = antes.includes(id)
+      emCurso.current.add(id)
+      setErroAcao(null)
+      // Mostra já a mudança; se o servidor recusar, repõe-se.
+      setFavoritos((f) =>
+        f.tipo === 'pronto' ? { tipo: 'pronto', ids: eraFavorita ? f.ids.filter((x) => x !== id) : [id, ...f.ids] } : f,
+      )
+      const r = await (eraFavorita ? dados.removerFavorito(id) : dados.guardarFavorito(id))
+      emCurso.current.delete(id)
+      if (!r.ok && ativo.current) {
+        setErroAcao(r.erro)
+        setFavoritos((f) =>
+          f.tipo === 'pronto'
+            ? { tipo: 'pronto', ids: eraFavorita ? (f.ids.includes(id) ? f.ids : [id, ...f.ids]) : f.ids.filter((x) => x !== id) }
+            : f,
+        )
+      }
+    },
+    [dados, favoritos],
+  )
+
+  const guardadas = idsFavoritos
+    .map((id) => FRASES.find((f) => f.id === id))
+    .filter((f): f is Frase => f !== undefined)
 
   return (
     <>
@@ -58,33 +107,68 @@ export function Motivacao({ hoje }: { hoje: Date }) {
       </header>
 
       <section className="card quote-card" aria-label="Frase">
+        <p className="muted">{atual.id === doDia.id ? 'Frase do dia' : 'Outra frase'}</p>
         <p className="quote-text">“{atual.texto}”</p>
         <p className="quote-author">{atual.autor}</p>
         <div className="quote-actions">
-          <button type="button" className="btn" onClick={outra}>
+          <button type="button" className="btn" onClick={() => setAtual(outraFrase(FRASES, atual.id))}>
             <RefreshCw size={18} aria-hidden="true" />
             Outra frase
           </button>
-          <BotaoFavorito frase={atual} favoritos={favoritos} aoAlternar={alternarFavorito} />
+          <BotaoFavorito
+            guardada={idsFavoritos.includes(atual.id)}
+            disponivel={favoritos.tipo === 'pronto'}
+            aoAlternar={() => void alternar(atual.id)}
+          />
         </div>
+        {erroAcao ? (
+          <p className="alert alert--error" role="alert">
+            {erroAcao}
+          </p>
+        ) : null}
       </section>
 
       <section aria-labelledby="titulo-favoritos" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <h2 className="section-title" id="titulo-favoritos">
           Favoritas
         </h2>
-        {guardadas.length === 0 ? (
+        {favoritos.tipo === 'a-carregar' ? (
+          <p className="muted" role="status">
+            A carregar as tuas favoritas…
+          </p>
+        ) : null}
+        {favoritos.tipo === 'erro' ? (
+          <>
+            <p className="alert alert--error" role="alert">
+              {favoritos.erro}
+            </p>
+            <button type="button" className="btn" onClick={() => setTentativa((n) => n + 1)}>
+              Tentar outra vez
+            </button>
+          </>
+        ) : null}
+        {favoritos.tipo === 'pronto' && guardadas.length === 0 ? (
           <p className="card empty">Ainda não guardaste nenhuma frase. Carrega em Guardar para a teres sempre à mão.</p>
-        ) : (
+        ) : null}
+        {guardadas.length > 0 ? (
           <ul className="fav-list">
             {guardadas.map((f) => (
               <li key={f.id} className="card fav-item">
                 <p>“{f.texto}”</p>
                 <p className="muted">{f.autor}</p>
+                <button
+                  type="button"
+                  className="btn btn--ghost fav-remover"
+                  aria-label={`Tirar das favoritas: ${f.texto}`}
+                  onClick={() => void alternar(f.id)}
+                >
+                  <X size={16} aria-hidden="true" />
+                  Tirar
+                </button>
               </li>
             ))}
           </ul>
-        )}
+        ) : null}
       </section>
     </>
   )

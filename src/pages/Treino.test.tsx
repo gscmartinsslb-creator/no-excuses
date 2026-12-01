@@ -62,7 +62,8 @@ describe('o que se mostra ao abrir', () => {
           }),
       },
     })
-    expect(await screen.findByText('A carregar os teus registos…')).toBeInTheDocument()
+    // Margem larga: este teste já falhou uma vez numa corrida com o computador muito ocupado.
+    expect(await screen.findByText('A carregar os teus registos…', {}, { timeout: 4000 })).toBeInTheDocument()
     expect(screen.queryByLabelText('Carga em kg, série 1')).not.toBeInTheDocument()
     await act(async () => terminar())
     expect(await carga(1)).toBeInTheDocument()
@@ -361,5 +362,66 @@ describe('dia de descanso', () => {
     await user.type(reps(1), '8')
     await user.tab()
     expect(dados.registarSerie).toHaveBeenCalledWith('2026-12-02', 'Puxar', expect.objectContaining({ pesoKg: 50, reps: 8 }))
+  })
+})
+
+describe('recordes e gráfico de evolução', () => {
+  const supino = (data: string, pesoKg: number, reps = 8) => ({ exercicioKey: 'supino-plano', data, pesoKg, reps })
+
+  it('mostra o recorde atual do exercício e marca os recordes no gráfico', async () => {
+    abrir({ base: { historico: [supino('2026-11-17', 55), supino('2026-11-24', 60), supino('2026-11-26', 57.5)] } })
+    expect(await screen.findByText('Recorde: 60 kg (24/11)')).toBeInTheDocument()
+    const grafico = screen.getByRole('img', { name: /Carga: de 55 kg para 57,5 kg em 3 treinos/ })
+    expect(grafico).toBeInTheDocument()
+    expect(screen.getByText(/Os pontos laranja são recordes/)).toBeInTheDocument()
+  })
+
+  it('o recorde é a maior carga de todos os treinos, mesmo que não seja a mais recente', async () => {
+    abrir({ base: { historico: [supino('2026-11-17', 100), supino('2026-11-24', 60), supino('2026-11-26', 62.5)] } })
+    expect(await screen.findByText('Recorde: 100 kg (17/11)')).toBeInTheDocument()
+  })
+
+  it('sem carga registada nunca aparece "Recorde"', async () => {
+    abrir()
+    await carga(1)
+    expect(screen.queryByText(/Recorde:/)).not.toBeInTheDocument()
+  })
+
+  it('se o histórico de cargas falhar, não aparece recorde (nunca um valor inventado) e o resto funciona', async () => {
+    abrir({
+      base: { historico: [supino('2026-11-17', 55), supino('2026-11-24', 60)] },
+      dados: { carregarHistoricoDeCargas: async () => ({ ok: false, erro: 'Sem ligação à internet.' }) },
+    })
+    expect(await screen.findByText('Última vez: 60 kg × 8')).toBeInTheDocument()
+    expect(screen.queryByText(/Recorde:/)).not.toBeInTheDocument()
+  })
+
+  it('depois de registares uma carga maior, o recorde atualiza-se sozinho', async () => {
+    const { user } = abrir({ base: { historico: [supino('2026-11-17', 55), supino('2026-11-24', 60)] } })
+    expect(await screen.findByText('Recorde: 60 kg (24/11)')).toBeInTheDocument()
+    await user.type(await carga(1), '65')
+    await user.tab()
+    await user.type(reps(1), '5')
+    await user.tab()
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1500)
+    })
+    expect(await screen.findByText('Recorde: 65 kg (01/12)')).toBeInTheDocument()
+  })
+
+  it('exercícios em tempo, sem carga, mostram a evolução dos segundos', async () => {
+    abrir({
+      hoje: QUINTA,
+      base: {
+        historico: [
+          { exercicioKey: 'prancha', data: '2026-11-19', pesoKg: 0, reps: 30 },
+          { exercicioKey: 'prancha', data: '2026-11-26', pesoKg: 0, reps: 45 },
+        ],
+      },
+    })
+    const prancha = await screen.findByRole('button', { name: /Prancha/ })
+    prancha.click()
+    expect(await screen.findByRole('img', { name: /Tempo: de 30 s para 45 s em 2 treinos/ })).toBeInTheDocument()
+    expect(screen.queryByText(/Recorde:/)).not.toBeInTheDocument()
   })
 })

@@ -26,6 +26,15 @@ export type Dados = {
   carregarSeriesDoDia: (data: string) => Promise<Resultado<SerieRegistada[]>>
   /** A melhor série de cada treino, por exercício (do mais antigo para o mais recente). */
   carregarHistorico: (exercicioKeys: readonly string[]) => Promise<Resultado<PontoHistorico[]>>
+  /** A melhor carga de cada exercício em cada treino (só séries com carga), de todos os exercícios. Serve para os recordes. */
+  carregarHistoricoDeCargas: () => Promise<Resultado<PontoHistorico[]>>
+
+  /** Os identificadores das frases favoritas (as mais recentes primeiro). */
+  carregarFavoritos: () => Promise<Resultado<string[]>>
+  /** Guarda uma frase como favorita. Repetir não duplica. */
+  guardarFavorito: (fraseId: string) => Promise<Resultado<null>>
+  /** Tira uma frase das favoritas. */
+  removerFavorito: (fraseId: string) => Promise<Resultado<null>>
 }
 
 export const DadosContext = createContext<Dados | null>(null)

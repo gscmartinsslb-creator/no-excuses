@@ -155,6 +155,17 @@ export function historicoDeLinhas(linhas: unknown): PontoHistorico[] {
   })
 }
 
+/** Os identificadores das frases favoritas ("q1", "q2"…), sem repetições. */
+export function favoritosDeLinhas(linhas: unknown): string[] {
+  const ids = lista(linhas, 'favoritos').map((linha) => {
+    if (!eObjeto(linha)) throw new Error('Resposta inesperada do servidor: favorito inválido.')
+    const id = texto(linha.quote_id, 'quote_id')
+    if (!/^q[0-9]{1,4}$/.test(id)) throw new Error('Resposta inesperada do servidor: frase favorita inválida.')
+    return id
+  })
+  return [...new Set(ids)]
+}
+
 /** A chave de um exercício no plano: a da biblioteca, ou "u:<id>" se for um exercício próprio. */
 function chaveDoExercicio(linha: Json): string {
   if (typeof linha.exercise_key === 'string') return linha.exercise_key

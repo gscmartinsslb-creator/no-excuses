@@ -4,12 +4,13 @@ import { useDados } from '../dados/contexto'
 import type { Resultado } from '../dados/tipos'
 import { ProgressoContext, type Progresso } from './contexto'
 import { calcularResumo } from './resumo'
-import type { SerieRegistada, TreinoRegistado } from './tipos'
+import type { PontoHistorico, SerieRegistada, TreinoRegistado } from './tipos'
 
 type Estado =
   | { tipo: 'a-carregar' }
   | { tipo: 'erro'; erro: string }
-  | { tipo: 'pronto'; treinos: TreinoRegistado[] }
+  // `cargas` null = não foi possível carregar o histórico de cargas (o resto da app funciona na mesma).
+  | { tipo: 'pronto'; treinos: TreinoRegistado[]; cargas: PontoHistorico[] | null }
 
 /** Espera um pouco antes de voltar a pedir o resumo, para juntar várias séries guardadas seguidas. */
 const ATRASO_DA_RECARGA_MS = 600
@@ -40,10 +41,16 @@ export function ProgressoProvider({ hoje, meta, inicio, children }: Props) {
   const ativo = useRef(true)
 
   const recarregar = useCallback(async () => {
-    const r = await dados.carregarTreinos()
+    const [r, c] = await Promise.all([dados.carregarTreinos(), dados.carregarHistoricoDeCargas()])
     if (!ativo.current) return
-    if (r.ok) setEstado({ tipo: 'pronto', treinos: r.valor })
     // Se falhar ao atualizar, mantém o que já se mostra (não deita a app abaixo por causa de um pedido).
+    if (r.ok) {
+      setEstado((e) => ({
+        tipo: 'pronto',
+        treinos: r.valor,
+        cargas: c.ok ? c.valor : e.tipo === 'pronto' ? e.cargas : null,
+      }))
+    }
   }, [dados])
 
   const agendarRecarga = useCallback(() => {
@@ -55,9 +62,11 @@ export function ProgressoProvider({ hoje, meta, inicio, children }: Props) {
     ativo.current = true
     let cancelado = false
     setEstado({ tipo: 'a-carregar' })
-    void dados.carregarTreinos().then((r) => {
+    void Promise.all([dados.carregarTreinos(), dados.carregarHistoricoDeCargas()]).then(([r, c]) => {
       if (cancelado) return
-      setEstado(r.ok ? { tipo: 'pronto', treinos: r.valor } : { tipo: 'erro', erro: r.erro })
+      setEstado(
+        r.ok ? { tipo: 'pronto', treinos: r.valor, cargas: c.ok ? c.valor : null } : { tipo: 'erro', erro: r.erro },
+      )
     })
     return () => {
       cancelado = true
@@ -67,10 +76,11 @@ export function ProgressoProvider({ hoje, meta, inicio, children }: Props) {
   }, [dados, tentativa])
 
   const treinos = estado.tipo === 'pronto' ? estado.treinos : null
+  const cargas = estado.tipo === 'pronto' ? estado.cargas : null
 
   const resumo = useMemo(
-    () => (treinos ? calcularResumo(treinos, meta, hoje, inicio) : null),
-    [treinos, meta, hoje, inicio],
+    () => (treinos ? calcularResumo(treinos, meta, hoje, inicio, cargas) : null),
+    [treinos, meta, hoje, inicio, cargas],
   )
 
   const marcarHoje = useCallback(
@@ -82,7 +92,7 @@ export function ProgressoProvider({ hoje, meta, inicio, children }: Props) {
       // Mostra já o treino marcado; se o servidor recusar, repõe-se o que estava.
       setEstado((e) =>
         e.tipo === 'pronto' && !e.treinos.some((t) => t.data === hoje)
-          ? { tipo: 'pronto', treinos: [...e.treinos, { data: hoje, planoDia: nomeDia, exercicios: 0, series: 0 }] }
+          ? { ...e, treinos: [...e.treinos, { data: hoje, planoDia: nomeDia, exercicios: 0, series: 0 }] }
           : e,
       )
       const r = await dados.marcarTreino(hoje, nomeDia)
@@ -102,9 +112,7 @@ export function ProgressoProvider({ hoje, meta, inicio, children }: Props) {
     setAGravar(true)
     setErroAcao(null)
     setEstado((e) =>
-      e.tipo === 'pronto'
-        ? { tipo: 'pronto', treinos: e.treinos.filter((t) => !(t.data === hoje && t.series === 0)) }
-        : e,
+      e.tipo === 'pronto' ? { ...e, treinos: e.treinos.filter((t) => !(t.data === hoje && t.series === 0)) } : e,
     )
     const r = await dados.desfazerTreino(hoje)
     if (!r.ok) setErroAcao(r.erro)
@@ -121,10 +129,7 @@ export function ProgressoProvider({ hoje, meta, inicio, children }: Props) {
         // O treino de hoje passa logo a existir (o streak e a meta atualizam sem esperar).
         setEstado((e) =>
           e.tipo === 'pronto' && !e.treinos.some((t) => t.data === hoje)
-            ? {
-                tipo: 'pronto',
-                treinos: [...e.treinos, { data: hoje, planoDia: nomeDia, exercicios: 1, series: 1 }],
-              }
+            ? { ...e, treinos: [...e.treinos, { data: hoje, planoDia: nomeDia, exercicios: 1, series: 1 }] }
             : e,
         )
         agendarRecarga()
@@ -146,9 +151,9 @@ export function ProgressoProvider({ hoje, meta, inicio, children }: Props) {
   const valor = useMemo<Progresso | null>(
     () =>
       resumo
-        ? { resumo, hoje, aGravar, erroAcao, marcarHoje, desfazerHoje, registarSerie, apagarSerie }
+        ? { resumo, cargas, hoje, aGravar, erroAcao, marcarHoje, desfazerHoje, registarSerie, apagarSerie }
         : null,
-    [resumo, hoje, aGravar, erroAcao, marcarHoje, desfazerHoje, registarSerie, apagarSerie],
+    [resumo, cargas, hoje, aGravar, erroAcao, marcarHoje, desfazerHoje, registarSerie, apagarSerie],
   )
 
   if (estado.tipo === 'a-carregar' || !valor) {

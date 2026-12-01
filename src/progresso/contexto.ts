@@ -1,11 +1,13 @@
 import { createContext, useContext } from 'react'
 import type { Resultado } from '../dados/tipos'
 import type { Resumo } from './resumo'
-import type { SerieRegistada } from './tipos'
+import type { PontoHistorico, SerieRegistada } from './tipos'
 
 export type Progresso = {
   /** Tudo o que se mostra sobre streak, meta, XP e medalhas (calculado a partir dos treinos). */
   resumo: Resumo
+  /** A melhor carga de cada exercício em cada treino (de todos os exercícios). null = não foi possível carregar. */
+  cargas: readonly PontoHistorico[] | null
   /** O dia de hoje, AAAA-MM-DD (Lisboa). */
   hoje: string
   /** Há um pedido a decorrer (marcar ou desfazer o treino de hoje). */

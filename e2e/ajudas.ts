@@ -131,6 +131,10 @@ type OpcoesDados = {
   treinos?: Array<{ data: string; planoDia?: string | null }>
   series?: SerieFalsa[]
   historico?: Array<{ exercicioKey: string; data: string; pesoKg: number; reps: number }>
+  /** Identificadores das frases favoritas (as mais recentes primeiro). */
+  favoritos?: string[]
+  /** true = o servidor recusa guardar ou tirar favoritas. */
+  falharAoFavoritar?: boolean
 }
 
 /**
@@ -138,7 +142,8 @@ type OpcoesDados = {
  * volta a ser lido, mesmo depois de recarregar a página. Devolve o estado vivo para os testes espreitarem.
  */
 export async function simularDados(page: Page, opcoes: OpcoesDados = {}) {
-  const { falharAoGuardar = false, falharAoMarcar = false } = opcoes
+  const { falharAoGuardar = false, falharAoMarcar = false, falharAoFavoritar = false } = opcoes
+  let favoritos = [...(opcoes.favoritos ?? [])]
   let onboardingConcluido = opcoes.onboardingConcluido ?? true
   const guardados: Array<{ p_profile: Record<string, unknown>; p_plan: { days: unknown[] } }> = []
   // O plano e os exercícios próprios têm memória: o que se cria volta a ser lido ao recarregar.
@@ -294,7 +299,53 @@ export async function simularDados(page: Page, opcoes: OpcoesDados = {}) {
     )
   })
 
-  return { guardados, treinos, series, proprios, adicoes, planoLinha }
+  // A melhor carga de cada exercício em cada treino (só com carga): o histórico + o que se registar na sessão.
+  await page.route('**/rest/v1/rpc/weight_history', (rota) => {
+    const melhores = new Map<string, { exercicioKey: string; data: string; pesoKg: number; reps: number }>()
+    const considerar = (p: { exercicioKey: string; data: string; pesoKg: number; reps: number }) => {
+      if (!(p.pesoKg > 0)) return
+      const chave = `${p.exercicioKey}|${p.data}`
+      const atual = melhores.get(chave)
+      if (!atual || p.pesoKg > atual.pesoKg) melhores.set(chave, p)
+    }
+    historico.forEach(considerar)
+    series.forEach((s) => considerar({ exercicioKey: s.exercicioKey, data: s.data, pesoKg: s.pesoKg, reps: s.reps }))
+    return json(
+      rota,
+      [...melhores.values()].map((p) => ({
+        exercise_key: p.exercicioKey,
+        workout_date: p.data,
+        best_weight: p.pesoKg,
+        best_reps: p.reps,
+      })),
+    )
+  })
+
+  await page.route('**/rest/v1/favorite_quotes*', (rota) => json(rota, favoritos.map((id) => ({ quote_id: id }))))
+  await page.route('**/rest/v1/rpc/add_favorite_quote', (rota) => {
+    if (falharAoFavoritar) return json(rota, { code: 'XX000', message: 'erro' }, 500)
+    const id = String(corpoDe(rota).p_quote_id)
+    if (!favoritos.includes(id)) favoritos = [id, ...favoritos]
+    return json(rota, null)
+  })
+  await page.route('**/rest/v1/rpc/remove_favorite_quote', (rota) => {
+    if (falharAoFavoritar) return json(rota, { code: 'XX000', message: 'erro' }, 500)
+    const id = String(corpoDe(rota).p_quote_id)
+    const existia = favoritos.includes(id)
+    favoritos = favoritos.filter((f) => f !== id)
+    return json(rota, existia)
+  })
+
+  return {
+    guardados,
+    treinos,
+    series,
+    proprios,
+    adicoes,
+    planoLinha,
+    /** As favoritas neste momento (lê-se sempre o valor atual). */
+    favoritosAtuais: () => [...favoritos],
+  }
 }
 
 /** Abre o site já com a sessão iniciada (sem passar pelo ecrã de entrada). */

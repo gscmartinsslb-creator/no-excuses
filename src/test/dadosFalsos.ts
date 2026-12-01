@@ -14,6 +14,8 @@ export type BaseFalsa = {
   treinos?: TreinoRegistado[]
   series?: Array<SerieRegistada & { data: string }>
   historico?: PontoHistorico[]
+  /** Identificadores das frases favoritas (as mais recentes primeiro). */
+  favoritos?: string[]
 }
 
 /** Dá identificadores a um plano acabado de gerar, como a base de dados faria ao guardá-lo. */
@@ -37,6 +39,7 @@ export function dadosFalsos(parcial: Partial<Dados> = {}, base: BaseFalsa = {}):
   const treinos: TreinoRegistado[] = (base.treinos ?? []).map((t) => ({ ...t }))
   const series = [...(base.series ?? [])]
   const historico = [...(base.historico ?? [])]
+  let favoritos = [...(base.favoritos ?? [])]
   let onboardingConcluido = base.onboardingConcluido ?? true
   let plano: Plano = structuredClone(base.plano ?? PLANO_DE_TESTE)
   let contador = 0
@@ -161,6 +164,31 @@ export function dadosFalsos(parcial: Partial<Dados> = {}, base: BaseFalsa = {}):
       ok: true,
       valor: historico.filter((p) => chaves.includes(p.exercicioKey)).sort((a, b) => a.data.localeCompare(b.data)),
     })),
+    carregarHistoricoDeCargas: vi.fn<Dados['carregarHistoricoDeCargas']>(async () => {
+      // Junta o histórico que já existia com o que se registou durante o teste: fica a melhor carga de cada dia.
+      const melhores = new Map<string, PontoHistorico>()
+      const considerar = (p: PontoHistorico) => {
+        if (p.pesoKg <= 0) return
+        const chave = `${p.exercicioKey}|${p.data}`
+        const atual = melhores.get(chave)
+        if (!atual || p.pesoKg > atual.pesoKg || (p.pesoKg === atual.pesoKg && p.reps > atual.reps)) {
+          melhores.set(chave, { ...p })
+        }
+      }
+      historico.forEach(considerar)
+      series.forEach((s) => considerar({ exercicioKey: s.exercicioKey, data: s.data, pesoKg: s.pesoKg, reps: s.reps }))
+      return { ok: true, valor: [...melhores.values()].sort((a, b) => a.data.localeCompare(b.data)) }
+    }),
+
+    carregarFavoritos: vi.fn<Dados['carregarFavoritos']>(async () => ({ ok: true, valor: [...favoritos] })),
+    guardarFavorito: vi.fn<Dados['guardarFavorito']>(async (id) => {
+      if (!favoritos.includes(id)) favoritos = [id, ...favoritos]
+      return { ok: true, valor: null }
+    }),
+    removerFavorito: vi.fn<Dados['removerFavorito']>(async (id) => {
+      favoritos = favoritos.filter((f) => f !== id)
+      return { ok: true, valor: null }
+    }),
   }
 
   return { ...padrao, ...parcial }

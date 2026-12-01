@@ -6,6 +6,7 @@ import {
   chavesProprias,
   exercicioProprioParaRpc,
   exerciciosProprios,
+  favoritosDeLinhas,
   historicoDeLinhas,
   perfilDeLinha,
   perfilParaRpc,
@@ -340,5 +341,27 @@ describe('historicoDeLinhas', () => {
     expect(() => historicoDeLinhas([{ exercise_key: 'x', workout_date: 'hoje', best_weight: 1, best_reps: 1 }])).toThrow(/data/)
     expect(() => historicoDeLinhas([{ exercise_key: 'x', workout_date: '2026-11-24', best_weight: 1 }])).toThrow(/best_reps/)
     expect(() => historicoDeLinhas('texto')).toThrow()
+  })
+})
+
+describe('favoritosDeLinhas', () => {
+  it('devolve os identificadores pela ordem do servidor, sem repetições', () => {
+    expect(favoritosDeLinhas([{ quote_id: 'q7' }, { quote_id: 'q3' }, { quote_id: 'q7' }])).toEqual(['q7', 'q3'])
+  })
+
+  it('sem linhas, devolve uma lista vazia', () => {
+    expect(favoritosDeLinhas([])).toEqual([])
+  })
+
+  it.each([
+    ['uma resposta que não é lista', { quote_id: 'q1' }],
+    ['uma linha que não é objeto', ['q1']],
+    ['um identificador em falta', [{}]],
+    ['um identificador de outro tipo', [{ quote_id: 1 }]],
+    ['um identificador fora do formato', [{ quote_id: 'frase-1' }]],
+    ['um identificador demasiado longo', [{ quote_id: 'q12345' }]],
+    ['um identificador com código à mistura', [{ quote_id: "q1'; drop table x" }]],
+  ])('recusa %s', (_nome, entrada) => {
+    expect(() => favoritosDeLinhas(entrada)).toThrow()
   })
 })

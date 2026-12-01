@@ -6,8 +6,25 @@ import { criarDadosSupabase } from './dadosSupabase'
 import type { RespostasOnboarding } from './tipos'
 
 type Resposta = { data?: unknown; error?: unknown }
+type ChamadaRpc = [string, Record<string, unknown> | undefined]
 
-function clienteFalso(respostas: { select?: Resposta; proprios?: Resposta; rpc?: Resposta | Error }) {
+function clienteFalso(respostas: {
+  select?: Resposta
+  proprios?: Resposta
+  favoritos?: Resposta | Error
+  rpc?: Resposta | Error
+}) {
+  // A tabela das favoritas é lida com "await ...select(...).order(...).limit(...)".
+  const construtorFavoritos = {
+    select: vi.fn(() => construtorFavoritos),
+    order: vi.fn(() => construtorFavoritos),
+    limit: vi.fn(() => construtorFavoritos),
+    then: (resolver: (v: unknown) => unknown, rejeitar?: (e: unknown) => unknown) =>
+      (respostas.favoritos instanceof Error
+        ? Promise.reject(respostas.favoritos)
+        : Promise.resolve({ data: [], error: null, ...respostas.favoritos })
+      ).then(resolver, rejeitar),
+  }
   // A tabela dos exercícios próprios é lida com "await ...select(...)" (sem maybeSingle).
   const construtorProprios = {
     select: vi.fn(() => construtorProprios),
@@ -19,12 +36,14 @@ function clienteFalso(respostas: { select?: Resposta; proprios?: Resposta; rpc?:
     eq: vi.fn(() => construtor),
     maybeSingle: vi.fn(async () => ({ data: null, error: null, ...respostas.select })),
   }
-  const from = vi.fn((tabela: string) => (tabela === 'user_exercises' ? construtorProprios : construtor))
+  const from = vi.fn((tabela: string) =>
+    tabela === 'user_exercises' ? construtorProprios : tabela === 'favorite_quotes' ? construtorFavoritos : construtor,
+  )
   const rpc = vi.fn(async () => {
     if (respostas.rpc instanceof Error) throw respostas.rpc
     return { data: null, error: null, ...respostas.rpc }
   })
-  return { cliente: { from, rpc } as unknown as SupabaseClient, from, rpc, construtor }
+  return { cliente: { from, rpc } as unknown as SupabaseClient, from, rpc, construtor, construtorFavoritos }
 }
 
 const respostas: RespostasOnboarding = {
@@ -107,7 +126,6 @@ describe('carregarPlanoAtivo', () => {
 })
 
 describe('exercícios próprios', () => {
-  type ChamadaRpc = [string, Record<string, unknown> | undefined]
   const planoComProprio = {
     days_per_week: 2,
     plan_days: [
@@ -231,7 +249,6 @@ describe('exercícios próprios', () => {
 })
 
 describe('treinos e séries', () => {
-  type ChamadaRpc = [string, Record<string, unknown> | undefined]
   const chamada = (rpc: ReturnType<typeof clienteFalso>['rpc']) => rpc.mock.calls[0] as unknown as ChamadaRpc
 
   it('carregarTreinos lê o resumo e converte-o', async () => {
@@ -348,6 +365,107 @@ describe('treinos e séries', () => {
       erro: 'Demasiados pedidos seguidos. Espera um minuto e tenta outra vez.',
     })
 
+    const deRede = clienteFalso({ rpc: new TypeError('Failed to fetch') })
+    expect(await executar(criarDadosSupabase(deRede.cliente))).toEqual({
+      ok: false,
+      erro: 'Sem ligação à internet. Tenta outra vez.',
+    })
+  })
+})
+
+describe('histórico de cargas', () => {
+  it('pede ao servidor a melhor carga de cada exercício e converte-a', async () => {
+    const { cliente, rpc } = clienteFalso({
+      rpc: {
+        data: [
+          { exercise_key: 'supino-plano', workout_date: '2026-11-24', best_weight: '62.50', best_reps: 8 },
+          { exercise_key: 'u:abc', workout_date: '2026-11-26', best_weight: 10, best_reps: 12 },
+        ],
+      },
+    })
+    const r = await criarDadosSupabase(cliente).carregarHistoricoDeCargas()
+    expect(rpc.mock.calls[0] as unknown as ChamadaRpc).toEqual(['weight_history'])
+    expect(r).toEqual({
+      ok: true,
+      valor: [
+        { exercicioKey: 'supino-plano', data: '2026-11-24', pesoKg: 62.5, reps: 8 },
+        { exercicioKey: 'u:abc', data: '2026-11-26', pesoKg: 10, reps: 12 },
+      ],
+    })
+  })
+
+  it('uma resposta estranha vira erro, nunca recordes inventados', async () => {
+    const { cliente } = clienteFalso({ rpc: { data: [{ exercise_key: 'x', workout_date: 'ontem', best_weight: 1, best_reps: 1 }] } })
+    expect((await criarDadosSupabase(cliente).carregarHistoricoDeCargas()).ok).toBe(false)
+  })
+
+  it('erros do servidor e falhas de rede viram mensagens em português', async () => {
+    const doServidor = clienteFalso({ rpc: { error: { code: 'over_request_rate_limit', message: 'x' } } })
+    expect(await criarDadosSupabase(doServidor.cliente).carregarHistoricoDeCargas()).toEqual({
+      ok: false,
+      erro: 'Demasiados pedidos seguidos. Espera um minuto e tenta outra vez.',
+    })
+    const deRede = clienteFalso({ rpc: new TypeError('Failed to fetch') })
+    expect(await criarDadosSupabase(deRede.cliente).carregarHistoricoDeCargas()).toEqual({
+      ok: false,
+      erro: 'Sem ligação à internet. Tenta outra vez.',
+    })
+  })
+})
+
+describe('frases favoritas', () => {
+  it('lê os identificadores, as mais recentes primeiro e com limite', async () => {
+    const { cliente, from, construtorFavoritos } = clienteFalso({
+      favoritos: { data: [{ quote_id: 'q7' }, { quote_id: 'q3' }, { quote_id: 'q7' }] },
+    })
+    const r = await criarDadosSupabase(cliente).carregarFavoritos()
+    expect(from).toHaveBeenCalledWith('favorite_quotes')
+    expect(construtorFavoritos.order).toHaveBeenCalledWith('created_at', { ascending: false })
+    expect(construtorFavoritos.limit).toHaveBeenCalledWith(200)
+    expect(r).toEqual({ ok: true, valor: ['q7', 'q3'] }) // sem repetições
+  })
+
+  it('um identificador estranho vindo do servidor vira erro', async () => {
+    const { cliente } = clienteFalso({ favoritos: { data: [{ quote_id: "q1'; drop table x" }] } })
+    expect((await criarDadosSupabase(cliente).carregarFavoritos()).ok).toBe(false)
+  })
+
+  it('erros ao ler viram mensagens em português', async () => {
+    const doServidor = clienteFalso({ favoritos: { error: { code: 'over_request_rate_limit', message: 'x' } } })
+    expect(await criarDadosSupabase(doServidor.cliente).carregarFavoritos()).toEqual({
+      ok: false,
+      erro: 'Demasiados pedidos seguidos. Espera um minuto e tenta outra vez.',
+    })
+    const deRede = clienteFalso({ favoritos: new TypeError('Failed to fetch') })
+    expect(await criarDadosSupabase(deRede.cliente).carregarFavoritos()).toEqual({
+      ok: false,
+      erro: 'Sem ligação à internet. Tenta outra vez.',
+    })
+  })
+
+  it('guardar e tirar chamam as funções seguras com o identificador', async () => {
+    const guardar = clienteFalso({ rpc: { data: null } })
+    expect(await criarDadosSupabase(guardar.cliente).guardarFavorito('q12')).toEqual({ ok: true, valor: null })
+    expect(guardar.rpc.mock.calls[0] as unknown as ChamadaRpc).toEqual(['add_favorite_quote', { p_quote_id: 'q12' }])
+
+    const tirar = clienteFalso({ rpc: { data: true } })
+    expect(await criarDadosSupabase(tirar.cliente).removerFavorito('q12')).toEqual({ ok: true, valor: null })
+    expect(tirar.rpc.mock.calls[0] as unknown as ChamadaRpc).toEqual(['remove_favorite_quote', { p_quote_id: 'q12' }])
+  })
+
+  it('o limite de 200 favoritas chega ao ecrã em português, tal como o servidor o diz', async () => {
+    const { cliente } = clienteFalso({
+      rpc: { error: { code: '54000', message: 'Atingiste o limite de 200 frases favoritas' } },
+    })
+    const r = await criarDadosSupabase(cliente).guardarFavorito('q12')
+    expect(r.ok).toBe(false)
+    if (!r.ok) expect(r.erro).toContain('200 frases favoritas')
+  })
+
+  it.each([
+    ['guardarFavorito', (d: ReturnType<typeof criarDadosSupabase>) => d.guardarFavorito('q1')],
+    ['removerFavorito', (d: ReturnType<typeof criarDadosSupabase>) => d.removerFavorito('q1')],
+  ])('%s: falhas de rede viram mensagens em português', async (_nome, executar) => {
     const deRede = clienteFalso({ rpc: new TypeError('Failed to fetch') })
     expect(await executar(criarDadosSupabase(deRede.cliente))).toEqual({
       ok: false,

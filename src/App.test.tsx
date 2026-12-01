@@ -289,7 +289,7 @@ describe('ecrã Motivação', () => {
   it('começa sem favoritos e guarda e remove', async () => {
     const { user } = abrir('/motivacao')
     await navegacao()
-    expect(screen.getByText(/Ainda não guardaste nenhuma frase/)).toBeInTheDocument()
+    expect(await screen.findByText(/Ainda não guardaste nenhuma frase/)).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
     expect(screen.getByRole('button', { name: 'Guardada' })).toHaveAttribute('aria-pressed', 'true')
@@ -308,7 +308,8 @@ describe('ecrã Conquistas', () => {
     expect(screen.getByRole('progressbar', { name: 'XP para o próximo nível' })).toHaveAttribute('aria-valuenow', '60')
     expect(screen.getByText(/1 treino registado · 60 XP no total/)).toBeInTheDocument()
     expect(screen.getAllByText('Conquistada')).toHaveLength(1) // só o "Primeiro treino"
-    expect(screen.getByText('Cumpriste 5 treinos.')).toBeInTheDocument() // por conquistar mostra como ganhar
+    // por conquistar mostra como ganhar e quanto falta
+    expect(screen.getByText('Cumpriste 5 treinos. Faltam 4 treinos.')).toBeInTheDocument()
   })
 
   it('sem treinos nenhuma medalha está conquistada', async () => {
