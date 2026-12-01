@@ -1,3 +1,6 @@
+/** A mensagem quando não há rede. Outras partes da app comparam com ela para saber que falhou a ligação. */
+export const ERRO_SEM_LIGACAO = 'Sem ligação à internet. Tenta outra vez.'
+
 const POR_CODIGO: Readonly<Record<string, string>> = {
   invalid_credentials: 'Email ou palavra-passe incorretos.',
   email_not_confirmed: 'Ainda não confirmaste o email. Abre a mensagem que te enviámos.',
@@ -29,7 +32,7 @@ export function traduzirErro(erro: unknown): string {
   // Limites do exercício próprio e das frases favoritas (código 54000 da base de dados): a mensagem do servidor já é clara.
   if (e.code === '54000' && /exerc[ií]cios|frases favoritas|alimentos por dia/i.test(texto)) return texto
   if (e.name === 'AuthRetryableFetchError' || /failed to fetch|networkerror|network request failed/i.test(texto)) {
-    return 'Sem ligação à internet. Tenta outra vez.'
+    return ERRO_SEM_LIGACAO
   }
   return 'Algo correu mal. Tenta outra vez dentro de instantes.'
 }

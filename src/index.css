@@ -627,6 +627,21 @@ select.input {
   align-self: flex-start;
 }
 
+.aviso-sem-ligacao {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: var(--amber-soft);
+  border-bottom: 1px solid var(--amber-border);
+  color: var(--amber-strong);
+  font-size: 13px;
+}
+
+.aviso-sem-ligacao span {
+  flex: 1;
+}
+
 .camara-ecra {
   width: 100%;
   aspect-ratio: 4 / 3;

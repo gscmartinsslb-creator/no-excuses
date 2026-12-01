@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { AvisoSemLigacao } from './components/AvisoSemLigacao'
 import { Header } from './components/Header'
 import { TabBar } from './components/TabBar'
 import { dataIsoLisboa } from './lib/datas'
@@ -43,6 +44,7 @@ export default function App({ hoje: hojeFixo, inicio }: { hoje?: Date; inicio?: 
     <ProgressoProvider hoje={hojeIso} meta={plano.diasPorSemana} inicio={inicio ?? hojeIso}>
       <div className="app">
         <Header />
+        <AvisoSemLigacao />
         <main className="main">
           <Routes>
             <Route path="/" element={<Hoje hoje={data} />} />

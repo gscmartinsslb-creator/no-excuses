@@ -12,6 +12,8 @@ export default defineConfig({
     baseURL: 'http://localhost:4173',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
+    // O service worker esconde pedidos do mecanismo de simulação dos testes: só o teste da PWA o ativa.
+    serviceWorkers: 'block',
   },
   projects: [
     {

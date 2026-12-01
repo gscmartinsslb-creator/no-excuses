@@ -8,6 +8,9 @@ import { createClient } from '@supabase/supabase-js'
 export const SUPABASE_URL = 'https://vlepdmkmwaejmnpfhvnh.supabase.co'
 export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_dZV4Dk6uQ8X3x3b05oHrag_5krOSVcA'
 
+/** Onde o Supabase guarda a sessão no telemóvel (localStorage). */
+export const CHAVE_DA_SESSAO = `sb-${new URL(SUPABASE_URL).hostname.split('.')[0]}-auth-token`
+
 export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: {
     // PKCE devolve um "?code=" no endereço, que convive bem com o HashRouter (#/...).

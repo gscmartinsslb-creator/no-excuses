@@ -9,7 +9,8 @@ test.describe('marcar o treino', () => {
 
     await page.getByRole('button', { name: 'Fui ao ginásio' }).tap()
     await expect(page.getByText('Treino registado')).toBeVisible()
-    expect(treinos.map((t) => t.data)).toEqual([hojeIso()])
+    // O ecrã mostra o treino logo (antes de o servidor responder): espera-se pelo servidor.
+    await expect.poll(() => treinos.map((t) => t.data)).toEqual([hojeIso()])
 
     await page.reload()
     await expect(page.getByText('Treino registado')).toBeVisible()
@@ -24,7 +25,7 @@ test.describe('marcar o treino', () => {
 
     await page.getByRole('button', { name: 'Desfazer' }).tap()
     await expect(page.getByRole('button', { name: 'Fui ao ginásio' })).toBeVisible()
-    expect(treinos).toHaveLength(0)
+    await expect.poll(() => treinos.length).toBe(0)
 
     await page.reload()
     await expect(page.getByRole('button', { name: 'Fui ao ginásio' })).toBeVisible()

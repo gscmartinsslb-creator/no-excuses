@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { enderecoDoSite, supabase } from '../lib/supabase'
 import { AuthContext, type Auth, type DadosRegisto, type EstadoAuth, type ResultadoAuth } from './contexto'
 import { traduzirErro } from './erros'
+import { eErroDeLigacao, lerSessaoGuardada } from './sessaoGuardada'
 
 export type AuthApi = SupabaseClient['auth']
 
@@ -20,9 +21,11 @@ export function AuthProvider({ api = supabase.auth, children }: { api?: AuthApi;
   useEffect(() => {
     let ativo = true
 
-    void api.getSession().then(({ data }) => {
+    void api.getSession().then(({ data, error }) => {
       if (!ativo) return
-      setSessao(data.session)
+      // Sem internet e com o acesso expirado o Supabase não consegue renová-lo e devolve \"sem sessão\":
+      // usamos a sessão guardada, para a app abrir com os últimos dados. Com internet, volta tudo ao normal.
+      setSessao(data.session ?? (eErroDeLigacao(error) ? lerSessaoGuardada() : null))
       setCarregou(true)
     })
 

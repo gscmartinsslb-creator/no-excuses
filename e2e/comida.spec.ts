@@ -179,7 +179,7 @@ test.describe('Open Food Facts', () => {
     await page.getByRole('button', { name: 'Ler código de barras' }).tap()
     await page.getByLabel('Ou escreve o código').fill('5601 0099 69135')
     await page.getByRole('button', { name: 'Procurar código' }).tap()
-    expect(pedidos.some((u) => u.includes('/api/v2/product/5601009969135.json'))).toBe(true)
+    await expect.poll(() => pedidos.some((u) => u.includes('/api/v2/product/5601009969135.json'))).toBe(true)
 
     await expect(page.getByLabel('Quantidade em gramas')).toHaveValue('125')
     await page.getByRole('button', { name: 'Adicionar', exact: true }).tap()
