@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import App from './App'
 import { useAuth } from './auth/contexto'
 import { useDados } from './dados/contexto'
 import { Onboarding } from './onboarding/Onboarding'
-import { PlanoContext } from './plano/contexto'
+import { PlanoAcoesContext, PlanoContext, type PlanoAcoes } from './plano/contexto'
 import type { Plano } from './plano/tipos'
 
 type Estado =
@@ -48,6 +48,38 @@ export function ComPerfil() {
     }
   }, [dados, tentativa])
 
+  /** Volta a ler o plano à base de dados (sem fechar a app) para mostrar o que acabou de mudar. */
+  const atualizarPlano = useCallback(async () => {
+    const r = await dados.carregarPlanoAtivo()
+    if (r.ok && r.valor) {
+      const novo = r.valor
+      setEstado((e) => (e.tipo === 'pronto' ? { ...e, plano: novo } : e))
+    }
+    return r
+  }, [dados])
+
+  const acoes = useMemo<PlanoAcoes>(
+    () => ({
+      async adicionarExercicioProprio(diaId, exercicio) {
+        const guardado = await dados.adicionarExercicioProprio(diaId, exercicio)
+        if (!guardado.ok) return guardado
+        const atualizado = await atualizarPlano()
+        return atualizado.ok
+          ? { ok: true, valor: null }
+          : { ok: false, erro: 'O exercício ficou guardado, mas não foi possível atualizar o ecrã. Recarrega a página.' }
+      },
+      async removerExercicioProprio(exercicioDoPlanoId) {
+        const removido = await dados.removerExercicioProprio(exercicioDoPlanoId)
+        if (!removido.ok) return { ok: false, erro: removido.erro }
+        const atualizado = await atualizarPlano()
+        return atualizado.ok
+          ? { ok: true, valor: null }
+          : { ok: false, erro: 'O exercício foi removido, mas não foi possível atualizar o ecrã. Recarrega a página.' }
+      },
+    }),
+    [dados, atualizarPlano],
+  )
+
   switch (estado.tipo) {
     case 'a-carregar':
       return (
@@ -73,11 +105,15 @@ export function ComPerfil() {
         </div>
       )
     case 'questionario':
-      return <Onboarding aoConcluir={(plano) => setEstado({ tipo: 'pronto', plano, inicio: estado.inicio })} />
+      // Depois de guardar, volta-se a ler o plano à base de dados: assim já traz os identificadores
+      // de cada dia e exercício (necessários, por exemplo, para juntar exercícios próprios).
+      return <Onboarding aoConcluir={() => setTentativa((n) => n + 1)} />
     case 'pronto':
       return (
         <PlanoContext.Provider value={estado.plano}>
-          <App inicio={estado.inicio} />
+          <PlanoAcoesContext.Provider value={acoes}>
+            <App inicio={estado.inicio} />
+          </PlanoAcoesContext.Provider>
         </PlanoContext.Provider>
       )
   }

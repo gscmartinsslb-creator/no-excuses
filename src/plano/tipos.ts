@@ -68,7 +68,28 @@ export type RespostasPlano = {
   duracaoMin: DuracaoMin
 }
 
+/** Um exercício criado pelo utilizador. A chave no plano e nos registos é "u:<id>". */
+export type ExercicioProprio = {
+  nome: string
+  grupo: Grupo
+  /** Medido em segundos (ex.: prancha) em vez de repetições. */
+  tempo: boolean
+  /** Link do vídeo no formato de incorporação do YouTube, se houver. */
+  videoUrl: string | null
+}
+
+/** O que o utilizador preenche ao criar um exercício próprio (já validado e convertido). */
+export type NovoExercicioProprio = ExercicioProprio & {
+  series: number
+  repsMin: number
+  repsMax: number
+  descansoSeg: number
+}
+
 export type ExercicioPlano = {
+  /** Identificador na base de dados (só existe em planos já guardados). */
+  id?: string
+  /** Chave da biblioteca ("supino-plano") ou de um exercício próprio ("u:<id>"). */
   exercicioKey: string
   series: number
   repsMin: number
@@ -77,6 +98,8 @@ export type ExercicioPlano = {
 }
 
 export type DiaPlano = {
+  /** Identificador na base de dados (só existe em planos já guardados). */
+  id?: string
   /** Ordem dentro do plano, a começar em 1. */
   posicao: number
   /** 1 = segunda ... 7 = domingo. */
@@ -89,4 +112,6 @@ export type DiaPlano = {
 export type Plano = {
   diasPorSemana: number
   dias: readonly DiaPlano[]
+  /** Os exercícios criados pelo utilizador que aparecem neste plano, pela chave "u:<id>". */
+  proprios?: Readonly<Record<string, ExercicioProprio>>
 }

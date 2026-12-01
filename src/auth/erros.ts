@@ -26,6 +26,8 @@ export function traduzirErro(erro: unknown): string {
   if (/convite/i.test(texto) || /database error saving new user/i.test(texto)) {
     return 'Convite inválido ou já usado. Confirma o código e tenta outra vez.'
   }
+  // Limites do exercício próprio (código 54000 da base de dados): a mensagem do servidor já é clara.
+  if (e.code === '54000' && /exerc[ií]cios/i.test(texto)) return texto
   if (e.name === 'AuthRetryableFetchError' || /failed to fetch|networkerror|network request failed/i.test(texto)) {
     return 'Sem ligação à internet. Tenta outra vez.'
   }

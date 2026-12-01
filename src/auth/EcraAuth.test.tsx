@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { authFalso } from '../test/authFalso'
 import { AuthContext, type Auth, type ResultadoAuth } from './contexto'
 import { EcraAuth } from './EcraAuth'
@@ -85,6 +85,29 @@ describe('Entrar', () => {
     terminar({ ok: false, erro: 'x' })
     expect(await screen.findByRole('alert')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Entrar na conta' })).toBeEnabled()
+  })
+})
+
+describe('toques no mesmo instante', () => {
+  it('três toques simultâneos em "Entrar na conta" só enviam um pedido', async () => {
+    let terminar: (r: ResultadoAuth) => void = () => {}
+    const entrar = vi.fn<Auth['entrar']>(
+      () =>
+        new Promise<ResultadoAuth>((resolve) => {
+          terminar = resolve
+        }),
+    )
+    const { user } = abrir({ entrar })
+    await user.type(screen.getByLabelText('Email'), 'ana@exemplo.pt')
+    await user.type(screen.getByLabelText('Palavra-passe'), 'segredo123')
+    const botao = screen.getByRole('button', { name: 'Entrar na conta' })
+    await act(async () => {
+      botao.click()
+      botao.click()
+      botao.click()
+    })
+    expect(entrar).toHaveBeenCalledTimes(1)
+    await act(async () => terminar({ ok: false, erro: 'x' }))
   })
 })
 

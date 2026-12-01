@@ -3,6 +3,9 @@ import { traduzirErro } from '../auth/erros'
 import { supabase } from '../lib/supabase'
 import type { Dados } from './contexto'
 import {
+  chavesProprias,
+  exercicioProprioParaRpc,
+  exerciciosProprios,
   historicoDeLinhas,
   perfilDeLinha,
   perfilParaRpc,
@@ -14,7 +17,7 @@ import {
 import type { Resultado } from './tipos'
 
 const SELECAO_PLANO =
-  'days_per_week, plan_days(position, weekday, name, focus, plan_exercises(position, exercise_key, sets, reps_min, reps_max, rest_seconds))'
+  'days_per_week, plan_days(id, position, weekday, name, focus, plan_exercises(id, position, exercise_key, user_exercise_id, sets, reps_min, reps_max, rest_seconds))'
 
 /** O limite de pontos do histórico de cada exercício (o gráfico mostra os mais recentes). */
 const PONTOS_DE_HISTORICO = 12
@@ -45,7 +48,29 @@ export function criarDadosSupabase(cliente: SupabaseClient = supabase): Dados {
       executar(async () => {
         const { data, error } = await cliente.from('plans').select(SELECAO_PLANO).eq('is_active', true).maybeSingle()
         if (error) return { ok: false, erro: traduzirErro(error) }
-        return { ok: true, valor: data ? planoDeLinha(data) : null }
+        if (!data) return { ok: true, valor: null }
+
+        const plano = planoDeLinha(data)
+        // Só se vão buscar os exercícios próprios se o plano tiver algum.
+        if (chavesProprias(plano).length === 0) return { ok: true, valor: plano }
+
+        const proprios = await cliente.from('user_exercises').select('id, name, muscle_group, is_timed, video_url')
+        if (proprios.error) return { ok: false, erro: traduzirErro(proprios.error) }
+        return { ok: true, valor: planoDeLinha(data, exerciciosProprios(proprios.data)) }
+      }),
+
+    adicionarExercicioProprio: (diaId, exercicio) =>
+      executar(async () => {
+        const { error } = await cliente.rpc('add_custom_exercise', exercicioProprioParaRpc(diaId, exercicio))
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: null }
+      }),
+
+    removerExercicioProprio: (exercicioDoPlanoId) =>
+      executar(async () => {
+        const { data, error } = await cliente.rpc('remove_custom_exercise', { p_plan_exercise_id: exercicioDoPlanoId })
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: data === true }
       }),
 
     guardarOnboarding: (respostas, plano) =>

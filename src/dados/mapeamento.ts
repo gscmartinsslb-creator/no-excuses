@@ -1,6 +1,14 @@
 import { dataIsoLisboa, eDataIso } from '../lib/datas'
 import type { PontoHistorico, SerieRegistada, TreinoRegistado } from '../progresso/tipos'
-import type { DiaPlano, ExercicioPlano, Plano } from '../plano/tipos'
+import {
+  GRUPOS,
+  type DiaPlano,
+  type ExercicioPlano,
+  type ExercicioProprio,
+  type Grupo,
+  type NovoExercicioProprio,
+  type Plano,
+} from '../plano/tipos'
 import type { PerfilResumo, RespostasOnboarding } from './tipos'
 
 /*
@@ -147,12 +155,20 @@ export function historicoDeLinhas(linhas: unknown): PontoHistorico[] {
   })
 }
 
+/** A chave de um exercício no plano: a da biblioteca, ou "u:<id>" se for um exercício próprio. */
+function chaveDoExercicio(linha: Json): string {
+  if (typeof linha.exercise_key === 'string') return linha.exercise_key
+  if (typeof linha.user_exercise_id === 'string') return `u:${linha.user_exercise_id}`
+  throw new Error('Resposta inesperada do servidor: exercício sem identificação.')
+}
+
 function exercicioDeLinha(linha: unknown): { posicao: number; exercicio: ExercicioPlano } {
   if (!eObjeto(linha)) throw new Error('Resposta inesperada do servidor: exercício inválido.')
   return {
     posicao: numero(linha.position, 'position'),
     exercicio: {
-      exercicioKey: texto(linha.exercise_key, 'exercise_key'),
+      ...(typeof linha.id === 'string' ? { id: linha.id } : {}),
+      exercicioKey: chaveDoExercicio(linha),
       series: numero(linha.sets, 'sets'),
       repsMin: numero(linha.reps_min, 'reps_min'),
       repsMax: numero(linha.reps_max, 'reps_max'),
@@ -168,6 +184,7 @@ function diaDeLinha(linha: unknown): DiaPlano {
     .sort((a, b) => a.posicao - b.posicao)
     .map((x) => x.exercicio)
   return {
+    ...(typeof linha.id === 'string' ? { id: linha.id } : {}),
     posicao: numero(linha.position, 'position'),
     diaSemana: numero(linha.weekday, 'weekday'),
     nome: texto(linha.name, 'name'),
@@ -177,10 +194,55 @@ function diaDeLinha(linha: unknown): DiaPlano {
 }
 
 /** Converte a linha do plano ativo (com dias e exercícios aninhados) num Plano. */
-export function planoDeLinha(linha: unknown): Plano {
+export function planoDeLinha(linha: unknown, proprios: Readonly<Record<string, ExercicioProprio>> = {}): Plano {
   if (!eObjeto(linha)) throw new Error('Resposta inesperada do servidor: plano em falta.')
   const dias = lista(linha.plan_days, 'plan_days')
     .map(diaDeLinha)
     .sort((a, b) => a.posicao - b.posicao)
-  return { diasPorSemana: numero(linha.days_per_week, 'days_per_week'), dias }
+  return {
+    diasPorSemana: numero(linha.days_per_week, 'days_per_week'),
+    dias,
+    ...(Object.keys(proprios).length > 0 ? { proprios } : {}),
+  }
+}
+
+/** As chaves "u:<id>" dos exercícios próprios que aparecem num plano (para ir buscar os seus dados). */
+export function chavesProprias(plano: Plano): string[] {
+  return [...new Set(plano.dias.flatMap((d) => d.exercicios.map((e) => e.exercicioKey)).filter((k) => k.startsWith('u:')))]
+}
+
+const GRUPOS_VALIDOS: readonly string[] = GRUPOS
+
+/** Converte as linhas de user_exercises num mapa por chave ("u:<id>"). */
+export function exerciciosProprios(linhas: unknown): Record<string, ExercicioProprio> {
+  const resultado: Record<string, ExercicioProprio> = {}
+  for (const linha of lista(linhas, 'exercícios próprios')) {
+    if (!eObjeto(linha)) throw new Error('Resposta inesperada do servidor: exercício próprio inválido.')
+    const grupo = texto(linha.muscle_group, 'muscle_group')
+    if (!GRUPOS_VALIDOS.includes(grupo)) {
+      throw new Error(`Resposta inesperada do servidor: grupo muscular desconhecido "${grupo}".`)
+    }
+    const video = linha.video_url
+    resultado[`u:${texto(linha.id, 'id')}`] = {
+      nome: texto(linha.name, 'name'),
+      grupo: grupo as Grupo,
+      tempo: linha.is_timed === true,
+      videoUrl: typeof video === 'string' && video !== '' ? video : null,
+    }
+  }
+  return resultado
+}
+
+export function exercicioProprioParaRpc(diaId: string, v: NovoExercicioProprio): Json {
+  return {
+    p_plan_day_id: diaId,
+    p_name: v.nome,
+    p_group: v.grupo,
+    p_timed: v.tempo,
+    p_sets: v.series,
+    p_reps_min: v.repsMin,
+    p_reps_max: v.repsMax,
+    p_rest: v.descansoSeg,
+    p_video: v.videoUrl,
+  }
 }

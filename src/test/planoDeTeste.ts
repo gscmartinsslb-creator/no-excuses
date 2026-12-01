@@ -5,6 +5,7 @@ export const PLANO_DE_TESTE: Plano = {
   diasPorSemana: 2,
   dias: [
     {
+      id: 'dia-terca',
       posicao: 1,
       diaSemana: 2,
       nome: 'Empurrar',
@@ -19,6 +20,7 @@ export const PLANO_DE_TESTE: Plano = {
       ],
     },
     {
+      id: 'dia-quinta',
       posicao: 2,
       diaSemana: 4,
       nome: 'Puxar',

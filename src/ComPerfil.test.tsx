@@ -6,11 +6,11 @@ import { AuthContext } from './auth/contexto'
 import { ComPerfil } from './ComPerfil'
 import { DadosContext, type Dados } from './dados/contexto'
 import { authFalso } from './test/authFalso'
-import { dadosFalsos } from './test/dadosFalsos'
+import { dadosFalsos, type BaseFalsa } from './test/dadosFalsos'
 import { responderQuestionario } from './test/questionario'
 
-function abrir(parcial: Partial<Dados> = {}) {
-  const dados = dadosFalsos(parcial)
+function abrir(parcial: Partial<Dados> = {}, base: BaseFalsa = {}) {
+  const dados = dadosFalsos(parcial, base)
   const auth = authFalso()
   const user = userEvent.setup()
   render(
@@ -51,16 +51,16 @@ describe('ComPerfil', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Qual é o teu objetivo?' })).toBeInTheDocument()
   })
 
-  it('depois de concluir o questionário, entra na app sem recarregar', async () => {
-    const { user, dados } = abrir({
-      carregarPerfil: async () => ({ ok: true, valor: { nome: 'Ana', onboardingConcluido: false, inicio: '2026-11-30' } }),
-    })
+  it('depois de concluir o questionário, vai ler o plano guardado (com identificadores) e entra na app', async () => {
+    const { user, dados } = abrir({}, { onboardingConcluido: false })
     await screen.findByRole('heading', { level: 1, name: 'Qual é o teu objetivo?' })
     await responderQuestionario(user)
     await user.click(screen.getByRole('button', { name: 'Confirmar e começar' }))
 
     expect(await screen.findByRole('navigation', { name: 'Navegação principal' })).toBeInTheDocument()
     expect(dados.guardarOnboarding).toHaveBeenCalledTimes(1)
+    // O plano mostrado é o que está na base de dados (não o que foi gerado no telemóvel).
+    expect(dados.carregarPlanoAtivo).toHaveBeenCalled()
   })
 
   it('se o perfil falhar a carregar, mostra o erro e permite tentar de novo', async () => {

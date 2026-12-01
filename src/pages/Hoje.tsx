@@ -55,8 +55,8 @@ export function Hoje({ hoje }: { hoje: Date }) {
           <ul className="exercise-preview">
             {treino.exercicios.map((e) => (
               <li key={e.exercicioKey}>
-                <span>{nomeDoExercicio(e.exercicioKey)}</span>
-                <span className="detail">{textoSeries(e)}</span>
+                <span>{nomeDoExercicio(e.exercicioKey, plano.proprios)}</span>
+                <span className="detail">{textoSeries(e, plano.proprios)}</span>
               </li>
             ))}
           </ul>

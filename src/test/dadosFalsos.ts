@@ -1,5 +1,6 @@
 import { vi } from 'vitest'
 import type { Dados } from '../dados/contexto'
+import type { ExercicioProprio, Plano } from '../plano/tipos'
 import type { PontoHistorico, SerieRegistada, TreinoRegistado } from '../progresso/tipos'
 import { PLANO_DE_TESTE } from './planoDeTeste'
 
@@ -7,9 +8,24 @@ import { PLANO_DE_TESTE } from './planoDeTeste'
 export type BaseFalsa = {
   /** Dia de arranque da conta (a semana de arranque está protegida). */
   inicio?: string
+  /** false = a conta ainda não fez o questionário (passa a true quando o guardar). */
+  onboardingConcluido?: boolean
+  plano?: Plano
   treinos?: TreinoRegistado[]
   series?: Array<SerieRegistada & { data: string }>
   historico?: PontoHistorico[]
+}
+
+/** Dá identificadores a um plano acabado de gerar, como a base de dados faria ao guardá-lo. */
+function comIdentificadores(plano: Plano): Plano {
+  return {
+    ...plano,
+    dias: plano.dias.map((d, i) => ({
+      ...d,
+      id: d.id ?? `dia-${i + 1}`,
+      exercicios: d.exercicios.map((e, j) => ({ ...e, id: e.id ?? `ex-${i + 1}-${j + 1}` })),
+    })),
+  }
 }
 
 /**
@@ -21,6 +37,9 @@ export function dadosFalsos(parcial: Partial<Dados> = {}, base: BaseFalsa = {}):
   const treinos: TreinoRegistado[] = (base.treinos ?? []).map((t) => ({ ...t }))
   const series = [...(base.series ?? [])]
   const historico = [...(base.historico ?? [])]
+  let onboardingConcluido = base.onboardingConcluido ?? true
+  let plano: Plano = structuredClone(base.plano ?? PLANO_DE_TESTE)
+  let contador = 0
 
   /** Atualiza as contagens de um dia a partir das séries guardadas. */
   function recontar(data: string, nomeDia: string | null) {
@@ -37,10 +56,63 @@ export function dadosFalsos(parcial: Partial<Dados> = {}, base: BaseFalsa = {}):
   const padrao: Dados = {
     carregarPerfil: vi.fn<Dados['carregarPerfil']>(async () => ({
       ok: true,
-      valor: { nome: 'Guilherme', onboardingConcluido: true, inicio: base.inicio ?? '2026-11-30' },
+      valor: { nome: 'Guilherme', onboardingConcluido, inicio: base.inicio ?? '2026-11-30' },
     })),
-    carregarPlanoAtivo: vi.fn<Dados['carregarPlanoAtivo']>(async () => ({ ok: true, valor: PLANO_DE_TESTE })),
-    guardarOnboarding: vi.fn<Dados['guardarOnboarding']>(async () => ({ ok: true, valor: null })),
+    carregarPlanoAtivo: vi.fn<Dados['carregarPlanoAtivo']>(async () => ({ ok: true, valor: structuredClone(plano) })),
+    guardarOnboarding: vi.fn<Dados['guardarOnboarding']>(async (_respostas, novo) => {
+      plano = comIdentificadores(structuredClone(novo))
+      onboardingConcluido = true
+      return { ok: true, valor: null }
+    }),
+
+    adicionarExercicioProprio: vi.fn<Dados['adicionarExercicioProprio']>(async (diaId, exercicio) => {
+      const dia = plano.dias.find((d) => d.id === diaId)
+      if (!dia) return { ok: false, erro: 'Dia de treino inválido' }
+      if (dia.exercicios.length >= 12) return { ok: false, erro: 'Este dia já tem o máximo de 12 exercícios' }
+      contador += 1
+      const chave = `u:fake-${contador}`
+      const proprio: ExercicioProprio = {
+        nome: exercicio.nome,
+        grupo: exercicio.grupo,
+        tempo: exercicio.tempo,
+        videoUrl: exercicio.videoUrl,
+      }
+      plano = {
+        ...plano,
+        proprios: { ...plano.proprios, [chave]: proprio },
+        dias: plano.dias.map((d) =>
+          d.id === diaId
+            ? {
+                ...d,
+                exercicios: [
+                  ...d.exercicios,
+                  {
+                    id: `pe-${contador}`,
+                    exercicioKey: chave,
+                    series: exercicio.series,
+                    repsMin: exercicio.repsMin,
+                    repsMax: exercicio.repsMax,
+                    descansoSeg: exercicio.descansoSeg,
+                  },
+                ],
+              }
+            : d,
+        ),
+      }
+      return { ok: true, valor: null }
+    }),
+    removerExercicioProprio: vi.fn<Dados['removerExercicioProprio']>(async (idDoPlano) => {
+      let removido = false
+      plano = {
+        ...plano,
+        dias: plano.dias.map((d) => {
+          const resto = d.exercicios.filter((e) => !(e.id === idDoPlano && e.exercicioKey.startsWith('u:')))
+          if (resto.length !== d.exercicios.length) removido = true
+          return { ...d, exercicios: resto }
+        }),
+      }
+      return { ok: true, valor: removido }
+    }),
 
     carregarTreinos: vi.fn<Dados['carregarTreinos']>(async () => ({
       ok: true,

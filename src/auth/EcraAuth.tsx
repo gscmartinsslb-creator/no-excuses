@@ -1,5 +1,5 @@
 import { Dumbbell } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { Campo } from './Campo'
 import { useAuth } from './contexto'
 import {
@@ -30,6 +30,8 @@ export function EcraAuth() {
   const [erroGeral, setErroGeral] = useState<string | null>(null)
   const [sucesso, setSucesso] = useState<string | null>(null)
   const [aEnviar, setAEnviar] = useState(false)
+  // Marca imediata contra toques muito rápidos (o estado só atualiza entre eventos).
+  const emCurso = useRef(false)
 
   function mudarModo(novo: Modo) {
     setModo(novo)
@@ -41,7 +43,7 @@ export function EcraAuth() {
 
   async function submeter(evento: FormEvent) {
     evento.preventDefault()
-    if (aEnviar) return // evita pedidos duplicados com toques repetidos
+    if (emCurso.current) return
 
     const novos: Erros = {}
     const erroEmail = validarEmail(email)
@@ -62,6 +64,7 @@ export function EcraAuth() {
     setErroGeral(null)
     if (Object.keys(novos).length > 0) return
 
+    emCurso.current = true
     setAEnviar(true)
     try {
       const resultado =
@@ -77,6 +80,7 @@ export function EcraAuth() {
         setSucesso(resultado.mensagem)
       }
     } finally {
+      emCurso.current = false
       setAEnviar(false)
     }
   }

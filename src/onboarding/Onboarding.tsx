@@ -51,6 +51,7 @@ export function Onboarding({ aoConcluir }: { aoConcluir: (plano: Plano) => void 
   const [aGuardar, setAGuardar] = useState(false)
   const [erroGuardar, setErroGuardar] = useState<string | null>(null)
   const titulo = useRef<HTMLHeadingElement>(null)
+  const emCurso = useRef(false)
 
   const passo = PASSOS[indice] ?? 'objetivo'
   const erroPasso = validarPasso(passo, rascunho)
@@ -85,7 +86,9 @@ export function Onboarding({ aoConcluir }: { aoConcluir: (plano: Plano) => void 
   }
 
   async function confirmar() {
-    if (aGuardar || !plano) return // evita guardar duas vezes com toques repetidos
+    // A "marca" é imediata (o estado só atualiza entre eventos): toques muito rápidos guardam uma só vez.
+    if (emCurso.current || !plano) return
+    emCurso.current = true
     setAGuardar(true)
     setErroGuardar(null)
     try {
@@ -95,6 +98,7 @@ export function Onboarding({ aoConcluir }: { aoConcluir: (plano: Plano) => void 
     } catch {
       setErroGuardar('Algo correu mal. Tenta outra vez dentro de instantes.')
     } finally {
+      emCurso.current = false
       setAGuardar(false)
     }
   }

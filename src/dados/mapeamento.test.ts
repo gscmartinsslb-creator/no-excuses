@@ -3,6 +3,9 @@ import { BIBLIOTECA } from '../plano/biblioteca'
 import { diasPadrao, gerarPlano } from '../plano/gerador'
 import { DIAS_POR_SEMANA, EQUIPAMENTOS, NIVEIS, OBJETIVOS, type Plano, type RespostasPlano } from '../plano/tipos'
 import {
+  chavesProprias,
+  exercicioProprioParaRpc,
+  exerciciosProprios,
   historicoDeLinhas,
   perfilDeLinha,
   perfilParaRpc,
@@ -152,6 +155,90 @@ describe('planoDeLinha', () => {
     expect(() =>
       planoDeLinha({ ...linha, plan_days: [{ ...linha.plan_days[0], plan_exercises: [{ position: 1 }] }] }),
     ).toThrow()
+  })
+})
+
+describe('exercícios próprios no plano', () => {
+  const linha = {
+    days_per_week: 2,
+    plan_days: [
+      {
+        id: 'dia-1',
+        position: 1,
+        weekday: 2,
+        name: 'A',
+        focus: 'f',
+        plan_exercises: [
+          { id: 'pe-1', position: 1, exercise_key: 'supino-plano', user_exercise_id: null, sets: 3, reps_min: 8, reps_max: 12, rest_seconds: 60 },
+          { id: 'pe-2', position: 2, exercise_key: null, user_exercise_id: 'abc-123', sets: 2, reps_min: 30, reps_max: 45, rest_seconds: 45 },
+        ],
+      },
+    ],
+  }
+
+  it('usa a chave "u:<id>" para os exercícios próprios e guarda os identificadores', () => {
+    const plano = planoDeLinha(linha)
+    expect(plano.dias[0]?.id).toBe('dia-1')
+    expect(plano.dias[0]?.exercicios.map((e) => e.exercicioKey)).toEqual(['supino-plano', 'u:abc-123'])
+    expect(plano.dias[0]?.exercicios.map((e) => e.id)).toEqual(['pe-1', 'pe-2'])
+  })
+
+  it('junta os dados dos exercícios próprios ao plano, só quando existem', () => {
+    expect(planoDeLinha(linha).proprios).toBeUndefined()
+    const proprios = { 'u:abc-123': { nome: 'Prancha lenta', grupo: 'core' as const, tempo: true, videoUrl: null } }
+    expect(planoDeLinha(linha, proprios).proprios).toEqual(proprios)
+  })
+
+  it('recusa uma linha do plano sem nenhum exercício identificado', () => {
+    const mau = structuredClone(linha) as { plan_days: Array<{ plan_exercises: Array<Record<string, unknown>> }> }
+    mau.plan_days[0]!.plan_exercises[1] = { ...mau.plan_days[0]!.plan_exercises[1], user_exercise_id: null }
+    expect(() => planoDeLinha(mau)).toThrow(/sem identificação/)
+  })
+
+  it('chavesProprias encontra só as chaves "u:" sem repetições', () => {
+    const plano = planoDeLinha(linha)
+    expect(chavesProprias(plano)).toEqual(['u:abc-123'])
+    expect(chavesProprias({ diasPorSemana: 2, dias: [] })).toEqual([])
+  })
+
+  it('exerciciosProprios converte as linhas e valida o grupo muscular', () => {
+    expect(
+      exerciciosProprios([
+        { id: 'a', name: 'Remada no TRX', muscle_group: 'costas', is_timed: false, video_url: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ' },
+        { id: 'b', name: 'Prancha', muscle_group: 'core', is_timed: true, video_url: null },
+      ]),
+    ).toEqual({
+      'u:a': { nome: 'Remada no TRX', grupo: 'costas', tempo: false, videoUrl: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ' },
+      'u:b': { nome: 'Prancha', grupo: 'core', tempo: true, videoUrl: null },
+    })
+    expect(() => exerciciosProprios([{ id: 'a', name: 'X', muscle_group: 'dedos', is_timed: false, video_url: null }])).toThrow(/grupo muscular desconhecido/)
+    expect(() => exerciciosProprios(null)).toThrow()
+    expect(() => exerciciosProprios([null])).toThrow()
+  })
+
+  it('exercicioProprioParaRpc converte para os nomes da base de dados', () => {
+    expect(
+      exercicioProprioParaRpc('dia-1', {
+        nome: 'X1',
+        grupo: 'core',
+        tempo: true,
+        videoUrl: null,
+        series: 3,
+        repsMin: 30,
+        repsMax: 45,
+        descansoSeg: 45,
+      }),
+    ).toEqual({
+      p_plan_day_id: 'dia-1',
+      p_name: 'X1',
+      p_group: 'core',
+      p_timed: true,
+      p_sets: 3,
+      p_reps_min: 30,
+      p_reps_max: 45,
+      p_rest: 45,
+      p_video: null,
+    })
   })
 })
 

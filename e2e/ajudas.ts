@@ -33,30 +33,55 @@ export function sessaoFalsa() {
   }
 }
 
+type LinhaExercicioPlano = {
+  id: string
+  position: number
+  exercise_key: string | null
+  user_exercise_id: string | null
+  sets: number
+  reps_min: number
+  reps_max: number
+  rest_seconds: number
+}
+
+type LinhaPlano = {
+  days_per_week: number
+  plan_days: Array<{
+    id: string
+    position: number
+    weekday: number
+    name: string
+    focus: string
+    plan_exercises: LinhaExercicioPlano[]
+  }>
+}
+
 /** O plano ativo como o Supabase o devolve (linhas aninhadas, snake_case): terça e quinta. */
-export const PLANO_LINHA = {
+export const PLANO_LINHA: LinhaPlano = {
   days_per_week: 2,
   plan_days: [
     {
+      id: 'dia-1',
       position: 1,
       weekday: 2,
       name: 'Empurrar',
       focus: 'Peito, ombros e tríceps',
       plan_exercises: [
-        { position: 1, exercise_key: 'supino-plano', sets: 4, reps_min: 6, reps_max: 8, rest_seconds: 90 },
-        { position: 2, exercise_key: 'press-militar', sets: 3, reps_min: 8, reps_max: 10, rest_seconds: 90 },
-        { position: 3, exercise_key: 'extensoes-triceps', sets: 3, reps_min: 10, reps_max: 12, rest_seconds: 60 },
+        { id: 'pe-1-1', position: 1, exercise_key: 'supino-plano', user_exercise_id: null, sets: 4, reps_min: 6, reps_max: 8, rest_seconds: 90 },
+        { id: 'pe-1-2', position: 2, exercise_key: 'press-militar', user_exercise_id: null, sets: 3, reps_min: 8, reps_max: 10, rest_seconds: 90 },
+        { id: 'pe-1-3', position: 3, exercise_key: 'extensoes-triceps', user_exercise_id: null, sets: 3, reps_min: 10, reps_max: 12, rest_seconds: 60 },
       ],
     },
     {
+      id: 'dia-2',
       position: 2,
       weekday: 4,
       name: 'Puxar',
       focus: 'Costas, bíceps e abdominais',
       plan_exercises: [
-        { position: 1, exercise_key: 'remada-barra', sets: 4, reps_min: 6, reps_max: 8, rest_seconds: 90 },
-        { position: 2, exercise_key: 'rosca-direta', sets: 3, reps_min: 8, reps_max: 10, rest_seconds: 60 },
-        { position: 3, exercise_key: 'prancha', sets: 3, reps_min: 30, reps_max: 45, rest_seconds: 45 },
+        { id: 'pe-2-1', position: 1, exercise_key: 'remada-barra', user_exercise_id: null, sets: 4, reps_min: 6, reps_max: 8, rest_seconds: 90 },
+        { id: 'pe-2-2', position: 2, exercise_key: 'rosca-direta', user_exercise_id: null, sets: 3, reps_min: 8, reps_max: 10, rest_seconds: 60 },
+        { id: 'pe-2-3', position: 3, exercise_key: 'prancha', user_exercise_id: null, sets: 3, reps_min: 30, reps_max: 45, rest_seconds: 45 },
       ],
     },
   ],
@@ -113,8 +138,14 @@ type OpcoesDados = {
  * volta a ser lido, mesmo depois de recarregar a página. Devolve o estado vivo para os testes espreitarem.
  */
 export async function simularDados(page: Page, opcoes: OpcoesDados = {}) {
-  const { onboardingConcluido = true, falharAoGuardar = false, falharAoMarcar = false } = opcoes
+  const { falharAoGuardar = false, falharAoMarcar = false } = opcoes
+  let onboardingConcluido = opcoes.onboardingConcluido ?? true
   const guardados: Array<{ p_profile: Record<string, unknown>; p_plan: { days: unknown[] } }> = []
+  // O plano e os exercícios próprios têm memória: o que se cria volta a ser lido ao recarregar.
+  const planoLinha: LinhaPlano = structuredClone(PLANO_LINHA)
+  const proprios: Array<{ id: string; name: string; muscle_group: string; is_timed: boolean; video_url: string | null }> = []
+  const adicoes: Array<Record<string, unknown>> = []
+  let contadorProprios = 0
   const treinos = (opcoes.treinos ?? []).map((t) => ({ data: t.data, planoDia: t.planoDia ?? null }))
   const series: SerieFalsa[] = [...(opcoes.series ?? [])]
   const historico = [...(opcoes.historico ?? [])]
@@ -132,11 +163,58 @@ export async function simularDados(page: Page, opcoes: OpcoesDados = {}) {
       created_at: criadoEm,
     }),
   )
-  await page.route('**/rest/v1/plans*', (rota) => json(rota, PLANO_LINHA))
+  await page.route('**/rest/v1/plans*', (rota) => json(rota, planoLinha))
+  await page.route('**/rest/v1/user_exercises*', (rota) => json(rota, proprios))
   await page.route('**/rest/v1/rpc/save_onboarding', (rota) => {
     guardados.push(rota.request().postDataJSON())
     if (falharAoGuardar) return json(rota, { code: 'XX000', message: 'erro' }, 500)
+    onboardingConcluido = true // a partir daqui o perfil já aparece como concluído
     return json(rota, ID_FALSO)
+  })
+
+  await page.route('**/rest/v1/rpc/add_custom_exercise', (rota) => {
+    const c = corpoDe(rota)
+    adicoes.push(c)
+    const dia = planoLinha.plan_days.find((d) => d.id === c.p_plan_day_id)
+    if (!dia) return json(rota, { code: '22023', message: 'Dia de treino inválido' }, 400)
+    if (dia.plan_exercises.length >= 12) {
+      return json(rota, { code: '54000', message: 'Este dia já tem o máximo de 12 exercícios' }, 400)
+    }
+    contadorProprios += 1
+    const id = `aaaaaaaa-0000-4000-8000-${String(contadorProprios).padStart(12, '0')}`
+    proprios.push({
+      id,
+      name: String(c.p_name).trim(),
+      muscle_group: String(c.p_group),
+      is_timed: c.p_timed === true,
+      video_url: (c.p_video as string | null) ?? null,
+    })
+    dia.plan_exercises.push({
+      id: `pe-novo-${contadorProprios}`,
+      position: Math.max(0, ...dia.plan_exercises.map((e) => e.position)) + 1,
+      exercise_key: null,
+      user_exercise_id: id,
+      sets: Number(c.p_sets),
+      reps_min: Number(c.p_reps_min),
+      reps_max: Number(c.p_reps_max),
+      rest_seconds: Number(c.p_rest),
+    })
+    return json(rota, id)
+  })
+  await page.route('**/rest/v1/rpc/remove_custom_exercise', (rota) => {
+    const alvo = String(corpoDe(rota).p_plan_exercise_id)
+    for (const dia of planoLinha.plan_days) {
+      const indice = dia.plan_exercises.findIndex((e) => e.id === alvo && e.user_exercise_id !== null)
+      if (indice < 0) continue
+      const [removida] = dia.plan_exercises.splice(indice, 1)
+      const temSeries = series.some((s) => s.exercicioKey === `u:${removida?.user_exercise_id}`)
+      if (!temSeries) {
+        const pos = proprios.findIndex((p) => p.id === removida?.user_exercise_id)
+        if (pos >= 0) proprios.splice(pos, 1)
+      }
+      return json(rota, true)
+    }
+    return json(rota, false)
   })
 
   await page.route('**/rest/v1/rpc/workout_summary', (rota) =>
@@ -216,7 +294,7 @@ export async function simularDados(page: Page, opcoes: OpcoesDados = {}) {
     )
   })
 
-  return { guardados, treinos, series }
+  return { guardados, treinos, series, proprios, adicoes, planoLinha }
 }
 
 /** Abre o site já com a sessão iniciada (sem passar pelo ecrã de entrada). */

@@ -3,18 +3,22 @@ import { useEffect, useMemo, useState } from 'react'
 import { ProgressChart } from '../components/ProgressChart'
 import { useDados } from '../dados/contexto'
 import { chaveDia, nomeCompleto } from '../lib/dias'
-import { usePlano } from '../plano/contexto'
+import type { Resultado } from '../dados/tipos'
+import { usePlano, usePlanoAcoes } from '../plano/contexto'
 import {
+  ehProprio,
   eDeTempo,
   nomeDoExercicio,
   pesoEOpcional,
   textoSeries,
   textoUltimaVez,
+  type Proprios,
 } from '../plano/formatar'
 import { proximoTreino, treinoDoDia } from '../plano/semana'
 import type { ExercicioPlano } from '../plano/tipos'
 import { useProgresso } from '../progresso/contexto'
 import type { PontoHistorico, SerieRegistada } from '../progresso/tipos'
+import { ExercicioProprioForm } from './ExercicioProprioForm'
 import { SerieLinha } from './SerieLinha'
 
 type Carga =
@@ -30,8 +34,10 @@ function ExercicioCartao({
   guardadas,
   historico,
   hojeIso,
+  proprios,
   aoGuardada,
   aoApagada,
+  aoRemover,
 }: {
   exercicio: ExercicioPlano
   nomeDia: string
@@ -40,14 +46,33 @@ function ExercicioCartao({
   guardadas: readonly SerieRegistada[]
   historico: readonly PontoHistorico[]
   hojeIso: string
+  proprios: Proprios
   /** Avisa a página de que uma série ficou guardada (para não perder o valor ao fechar o exercício). */
   aoGuardada: (serie: SerieRegistada) => void
   aoApagada: (exercicioKey: string, numero: number) => void
+  /** Só existe nos exercícios próprios: tira-o do plano. */
+  aoRemover?: () => Promise<Resultado<null>>
 }) {
   const { registarSerie, apagarSerie } = useProgresso()
   const chave = exercicio.exercicioKey
   const idCorpo = `corpo-${chave}`
-  const emSegundos = eDeTempo(chave)
+  const emSegundos = eDeTempo(chave, proprios)
+  const nome = nomeDoExercicio(chave, proprios)
+  const [aConfirmarRemocao, setAConfirmarRemocao] = useState(false)
+  const [aRemover, setARemover] = useState(false)
+  const [erroRemover, setErroRemover] = useState<string | null>(null)
+
+  async function remover() {
+    if (!aoRemover || aRemover) return
+    setARemover(true)
+    setErroRemover(null)
+    const r = await aoRemover()
+    if (!r.ok) {
+      setErroRemover(r.erro)
+      setARemover(false)
+    }
+    // Se correu bem, o plano atualiza-se e este cartão desaparece.
+  }
 
   // A última vez é o treino mais recente ANTES de hoje (o de hoje ainda está a ser escrito).
   const anteriores = historico.filter((p) => p.data < hojeIso)
@@ -64,9 +89,12 @@ function ExercicioCartao({
         onClick={aoAlternar}
       >
         <span>
-          <span className="exercise-name">{nomeDoExercicio(chave)}</span>
+          <span className="exercise-name">{nome}</span>
           <br />
-          <span className="muted">{textoSeries(exercicio)}</span>
+          <span className="muted">
+            {ehProprio(chave) ? 'Exercício meu · ' : ''}
+            {textoSeries(exercicio, proprios)}
+          </span>
         </span>
         {aberto ? <ChevronUp size={20} aria-hidden="true" /> : <ChevronDown size={20} aria-hidden="true" />}
       </button>
@@ -74,7 +102,7 @@ function ExercicioCartao({
       {aberto ? (
         <div className="exercise-body" id={idCorpo}>
           <span className="last-time">
-            {ultima ? textoUltimaVez(chave, ultima.pesoKg, ultima.reps) : 'Primeira vez neste exercício'}
+            {ultima ? textoUltimaVez(chave, ultima.pesoKg, ultima.reps, proprios) : 'Primeira vez neste exercício'}
           </span>
 
           <div className="sets">
@@ -91,7 +119,7 @@ function ExercicioCartao({
                   exercicioKey={chave}
                   numero={numero}
                   inicial={guardada ? { kg: guardada.pesoKg > 0 ? String(guardada.pesoKg) : '', reps: String(guardada.reps) } : null}
-                  pesoOpcional={pesoEOpcional(chave)}
+                  pesoOpcional={pesoEOpcional(chave, proprios)}
                   emSegundos={emSegundos}
                   sugestaoKg={ultima && ultima.pesoKg > 0 ? ultima.pesoKg : undefined}
                   aoGuardar={async (serie) => {
@@ -116,6 +144,31 @@ function ExercicioCartao({
               descricao={`Carga: de ${pesos[0]} kg para ${pesos[pesos.length - 1]} kg em ${pesos.length} treinos`}
             />
           ) : null}
+
+          {aoRemover ? (
+            aConfirmarRemocao ? (
+              <div className="remover-confirmacao">
+                <p>Tirar «{nome}» do teu plano? O que já registaste continua guardado no histórico.</p>
+                {erroRemover ? (
+                  <p className="alert alert--error" role="alert">
+                    {erroRemover}
+                  </p>
+                ) : null}
+                <div className="form-acoes">
+                  <button type="button" className="btn" onClick={() => setAConfirmarRemocao(false)} disabled={aRemover}>
+                    Cancelar
+                  </button>
+                  <button type="button" className="btn btn--perigo" onClick={() => void remover()} disabled={aRemover}>
+                    {aRemover ? 'A remover…' : 'Remover do plano'}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button type="button" className="btn btn--ghost" onClick={() => setAConfirmarRemocao(true)}>
+                Remover do plano
+              </button>
+            )
+          ) : null}
         </div>
       ) : null}
     </li>
@@ -124,8 +177,10 @@ function ExercicioCartao({
 
 export function Treino({ hoje }: { hoje: Date }) {
   const plano = usePlano()
+  const acoes = usePlanoAcoes()
   const dados = useDados()
   const { hoje: hojeIso } = useProgresso()
+  const [aAdicionar, setAAdicionar] = useState(false)
   const dia = chaveDia(hoje)
   const treinoDeHoje = treinoDoDia(plano, dia)
   const seguinte = treinoDeHoje ? null : proximoTreino(plano, dia)
@@ -232,11 +287,29 @@ export function Treino({ hoje }: { hoje: Date }) {
               guardadas={carga.series.filter((s) => s.exercicioKey === e.exercicioKey)}
               historico={carga.historico.filter((p) => p.exercicioKey === e.exercicioKey)}
               hojeIso={hojeIso}
+              proprios={plano.proprios}
               aoGuardada={guardouSerie}
               aoApagada={apagouSerie}
+              {...(acoes && e.id && ehProprio(e.exercicioKey)
+                ? { aoRemover: () => acoes.removerExercicioProprio(e.id as string) }
+                : {})}
             />
           ))}
         </ul>
+      ) : null}
+
+      {acoes && treino.id ? (
+        aAdicionar ? (
+          <ExercicioProprioForm
+            nomeDoDia={nomeCompleto(diaDoTreino)}
+            aoGuardar={(exercicio) => acoes.adicionarExercicioProprio(treino.id as string, exercicio)}
+            aoCancelar={() => setAAdicionar(false)}
+          />
+        ) : (
+          <button type="button" className="btn" onClick={() => setAAdicionar(true)}>
+            Adicionar exercício meu
+          </button>
+        )
       ) : null}
     </>
   )

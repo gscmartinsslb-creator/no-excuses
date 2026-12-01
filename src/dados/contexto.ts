@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { Plano } from '../plano/tipos'
+import type { NovoExercicioProprio, Plano } from '../plano/tipos'
 import type { PontoHistorico, SerieRegistada, TreinoRegistado } from '../progresso/tipos'
 import type { PerfilResumo, RespostasOnboarding, Resultado } from './tipos'
 
@@ -9,6 +9,11 @@ export type Dados = {
   /** null = ainda não há plano (a pessoa não fez o questionário). */
   carregarPlanoAtivo: () => Promise<Resultado<Plano | null>>
   guardarOnboarding: (respostas: RespostasOnboarding, plano: Plano) => Promise<Resultado<null>>
+
+  /** Cria um exercício próprio e junta-o ao fim de um dia do plano. */
+  adicionarExercicioProprio: (diaId: string, exercicio: NovoExercicioProprio) => Promise<Resultado<null>>
+  /** Tira um exercício próprio do plano (pelo id da linha do plano). Devolve se algo foi removido. */
+  removerExercicioProprio: (exercicioDoPlanoId: string) => Promise<Resultado<boolean>>
 
   /** Um resumo por treino registado (para o streak, a meta e o XP). */
   carregarTreinos: () => Promise<Resultado<TreinoRegistado[]>>

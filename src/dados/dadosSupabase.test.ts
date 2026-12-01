@@ -7,13 +7,19 @@ import type { RespostasOnboarding } from './tipos'
 
 type Resposta = { data?: unknown; error?: unknown }
 
-function clienteFalso(respostas: { select?: Resposta; rpc?: Resposta | Error }) {
+function clienteFalso(respostas: { select?: Resposta; proprios?: Resposta; rpc?: Resposta | Error }) {
+  // A tabela dos exercícios próprios é lida com "await ...select(...)" (sem maybeSingle).
+  const construtorProprios = {
+    select: vi.fn(() => construtorProprios),
+    then: (resolver: (v: unknown) => unknown, rejeitar?: (e: unknown) => unknown) =>
+      Promise.resolve({ data: [], error: null, ...respostas.proprios }).then(resolver, rejeitar),
+  }
   const construtor = {
     select: vi.fn(() => construtor),
     eq: vi.fn(() => construtor),
     maybeSingle: vi.fn(async () => ({ data: null, error: null, ...respostas.select })),
   }
-  const from = vi.fn(() => construtor)
+  const from = vi.fn((tabela: string) => (tabela === 'user_exercises' ? construtorProprios : construtor))
   const rpc = vi.fn(async () => {
     if (respostas.rpc instanceof Error) throw respostas.rpc
     return { data: null, error: null, ...respostas.rpc }
@@ -97,6 +103,130 @@ describe('carregarPlanoAtivo', () => {
     const { cliente } = clienteFalso({ select: { data: { days_per_week: 2, plan_days: 'estranho' } } })
     const resultado = await criarDadosSupabase(cliente).carregarPlanoAtivo()
     expect(resultado.ok).toBe(false)
+  })
+})
+
+describe('exercícios próprios', () => {
+  type ChamadaRpc = [string, Record<string, unknown> | undefined]
+  const planoComProprio = {
+    days_per_week: 2,
+    plan_days: [
+      {
+        id: 'dia-1',
+        position: 1,
+        weekday: 2,
+        name: 'A',
+        focus: 'f',
+        plan_exercises: [
+          { id: 'pe-1', position: 1, exercise_key: 'supino-plano', user_exercise_id: null, sets: 3, reps_min: 8, reps_max: 12, rest_seconds: 60 },
+          { id: 'pe-2', position: 2, exercise_key: null, user_exercise_id: 'abc', sets: 3, reps_min: 8, reps_max: 12, rest_seconds: 60 },
+        ],
+      },
+    ],
+  }
+
+  it('o plano traz os identificadores e os exercícios próprios', async () => {
+    const { cliente, from } = clienteFalso({
+      select: { data: planoComProprio },
+      proprios: { data: [{ id: 'abc', name: 'Remada no TRX', muscle_group: 'costas', is_timed: false, video_url: null }] },
+    })
+    const r = await criarDadosSupabase(cliente).carregarPlanoAtivo()
+    expect(from).toHaveBeenCalledWith('user_exercises')
+    expect(r.ok).toBe(true)
+    if (r.ok) {
+      const dia = r.valor?.dias[0]
+      expect(dia?.id).toBe('dia-1')
+      expect(dia?.exercicios.map((e) => [e.id, e.exercicioKey])).toEqual([
+        ['pe-1', 'supino-plano'],
+        ['pe-2', 'u:abc'],
+      ])
+      expect(r.valor?.proprios).toEqual({
+        'u:abc': { nome: 'Remada no TRX', grupo: 'costas', tempo: false, videoUrl: null },
+      })
+    }
+  })
+
+  it('sem exercícios próprios no plano, nem sequer pergunta pela tabela deles', async () => {
+    const semProprio = structuredClone(planoComProprio)
+    semProprio.plan_days[0]!.plan_exercises.pop()
+    const { cliente, from } = clienteFalso({ select: { data: semProprio } })
+    const r = await criarDadosSupabase(cliente).carregarPlanoAtivo()
+    expect(r.ok).toBe(true)
+    expect(from).not.toHaveBeenCalledWith('user_exercises')
+    if (r.ok) expect(r.valor?.proprios).toBeUndefined()
+  })
+
+  it('se falhar a ler os exercícios próprios, devolve um erro (e não um plano com nomes em falta)', async () => {
+    const { cliente } = clienteFalso({
+      select: { data: planoComProprio },
+      proprios: { error: { name: 'AuthRetryableFetchError', message: 'x' } },
+    })
+    expect(await criarDadosSupabase(cliente).carregarPlanoAtivo()).toEqual({
+      ok: false,
+      erro: 'Sem ligação à internet. Tenta outra vez.',
+    })
+  })
+
+  it('adicionarExercicioProprio envia todos os campos', async () => {
+    const { cliente, rpc } = clienteFalso({ rpc: { data: 'um-uuid' } })
+    const r = await criarDadosSupabase(cliente).adicionarExercicioProprio('dia-1', {
+      nome: 'Remada no TRX',
+      grupo: 'costas',
+      tempo: false,
+      videoUrl: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
+      series: 3,
+      repsMin: 8,
+      repsMax: 12,
+      descansoSeg: 60,
+    })
+    expect(rpc.mock.calls[0] as unknown as ChamadaRpc).toEqual([
+      'add_custom_exercise',
+      {
+        p_plan_day_id: 'dia-1',
+        p_name: 'Remada no TRX',
+        p_group: 'costas',
+        p_timed: false,
+        p_sets: 3,
+        p_reps_min: 8,
+        p_reps_max: 12,
+        p_rest: 60,
+        p_video: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
+      },
+    ])
+    expect(r).toEqual({ ok: true, valor: null })
+  })
+
+  it('mostra a mensagem clara do servidor quando se atinge um limite', async () => {
+    const { cliente } = clienteFalso({
+      rpc: { error: { code: '54000', message: 'Este dia já tem o máximo de 12 exercícios' } },
+    })
+    const r = await criarDadosSupabase(cliente).adicionarExercicioProprio('dia-1', {
+      nome: 'x1',
+      grupo: 'core',
+      tempo: false,
+      videoUrl: null,
+      series: 3,
+      repsMin: 8,
+      repsMax: 12,
+      descansoSeg: 60,
+    })
+    expect(r).toEqual({ ok: false, erro: 'Este dia já tem o máximo de 12 exercícios' })
+  })
+
+  it('removerExercicioProprio devolve se algo foi removido', async () => {
+    const feito = clienteFalso({ rpc: { data: true } })
+    expect(await criarDadosSupabase(feito.cliente).removerExercicioProprio('pe-2')).toEqual({ ok: true, valor: true })
+    expect(feito.rpc.mock.calls[0] as unknown as ChamadaRpc).toEqual(['remove_custom_exercise', { p_plan_exercise_id: 'pe-2' }])
+    const nada = clienteFalso({ rpc: { data: false } })
+    expect(await criarDadosSupabase(nada.cliente).removerExercicioProprio('pe-2')).toEqual({ ok: true, valor: false })
+  })
+
+  it('falhas de rede viram mensagens em português', async () => {
+    const { cliente } = clienteFalso({ rpc: new TypeError('Failed to fetch') })
+    expect(await criarDadosSupabase(cliente).removerExercicioProprio('pe-2')).toEqual({
+      ok: false,
+      erro: 'Sem ligação à internet. Tenta outra vez.',
+    })
   })
 })
 

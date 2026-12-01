@@ -456,6 +456,52 @@ input {
   gap: 8px;
 }
 
+/* Exercícios próprios */
+.exercicio-form {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.campos-duplos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.form-acoes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.btn--primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-on);
+}
+
+.btn--perigo {
+  background: #b91c1c;
+  border-color: #b91c1c;
+  color: #fff;
+}
+
+.remover-confirmacao {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  background: #fef2f2;
+}
+
+select.input {
+  appearance: auto;
+}
+
 .field::placeholder {
   color: #9ca3af;
   opacity: 1;

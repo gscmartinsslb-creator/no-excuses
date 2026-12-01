@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { DadosContext, type Dados } from '../dados/contexto'
@@ -308,6 +308,23 @@ describe('revisão e guardar', () => {
 
     terminar({ ok: true, valor: null })
     await vi.waitFor(() => expect(aoConcluir).toHaveBeenCalledTimes(1))
+  })
+
+  it('três toques simultâneos em "Confirmar" só guardam uma vez', async () => {
+    let terminar: (r: Resultado<null>) => void = () => {}
+    const guardarOnboarding = vi.fn<Dados['guardarOnboarding']>(
+      () => new Promise<Resultado<null>>((resolve) => (terminar = resolve)),
+    )
+    const { user } = abrir({ guardarOnboarding })
+    await responderQuestionario(user)
+    const botao = screen.getByRole('button', { name: 'Confirmar e começar' })
+    await act(async () => {
+      botao.click()
+      botao.click()
+      botao.click()
+    })
+    expect(guardarOnboarding).toHaveBeenCalledTimes(1)
+    await act(async () => terminar({ ok: true, valor: null }))
   })
 
   it('uma falha inesperada (exceção) também dá uma mensagem em vez de rebentar', async () => {

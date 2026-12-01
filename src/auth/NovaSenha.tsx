@@ -1,5 +1,5 @@
 import { Dumbbell } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { Campo } from './Campo'
 import { useAuth } from './contexto'
 import { validarConfirmacao, validarSenha } from './validacao'
@@ -12,10 +12,11 @@ export function NovaSenha() {
   const [erros, setErros] = useState<{ senha?: string; confirmacao?: string }>({})
   const [erroGeral, setErroGeral] = useState<string | null>(null)
   const [aEnviar, setAEnviar] = useState(false)
+  const emCurso = useRef(false) // marca imediata contra toques muito rápidos
 
   async function submeter(evento: FormEvent) {
     evento.preventDefault()
-    if (aEnviar) return
+    if (emCurso.current) return
 
     const novos: { senha?: string; confirmacao?: string } = {}
     const eSenha = validarSenha(senha)
@@ -26,11 +27,13 @@ export function NovaSenha() {
     setErroGeral(null)
     if (Object.keys(novos).length > 0) return
 
+    emCurso.current = true
     setAEnviar(true)
     try {
       const resultado = await auth.definirNovaSenha(senha)
       if (!resultado.ok) setErroGeral(resultado.erro)
     } finally {
+      emCurso.current = false
       setAEnviar(false)
     }
   }
