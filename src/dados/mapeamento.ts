@@ -9,6 +9,7 @@ import {
   type NovoExercicioProprio,
   type Plano,
 } from '../plano/tipos'
+import { REFEICOES, type AlimentoRegistado, type BaseDasMetas, type MetasDiarias, type NovoAlimento, type Refeicao } from '../nutricao/tipos'
 import type { PerfilResumo, RespostasOnboarding } from './tipos'
 
 /*
@@ -255,5 +256,78 @@ export function exercicioProprioParaRpc(diaId: string, v: NovoExercicioProprio):
     p_reps_max: v.repsMax,
     p_rest: v.descansoSeg,
     p_video: v.videoUrl,
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Nutrição
+// ---------------------------------------------------------------------------
+
+const OBJETIVOS_CONHECIDOS = ['musculo', 'perder-gordura', 'forca', 'saude'] as const
+type ObjetivoConhecido = (typeof OBJETIVOS_CONHECIDOS)[number]
+
+/** Os dados do perfil de que as metas precisam. O corpo só existe se os 4 campos foram dados (com consentimento). */
+export function baseDasMetasDeLinha(linha: unknown): BaseDasMetas {
+  if (linha === null) return { objetivo: null, corpo: null }
+  if (!eObjeto(linha)) throw new Error('Resposta inesperada do servidor: perfil inválido.')
+
+  let objetivo: ObjetivoConhecido | null = null
+  if (linha.goal !== null && linha.goal !== undefined) {
+    const g = texto(linha.goal, 'goal')
+    if (!(OBJETIVOS_CONHECIDOS as readonly string[]).includes(g)) {
+      throw new Error('Resposta inesperada do servidor: objetivo desconhecido.')
+    }
+    objetivo = g as ObjetivoConhecido
+  }
+
+  const campos = [linha.age, linha.height_cm, linha.weight_kg, linha.sex]
+  if (campos.some((c) => c === null || c === undefined)) return { objetivo, corpo: null }
+  const sexo = texto(linha.sex, 'sex')
+  if (sexo !== 'masculino' && sexo !== 'feminino') throw new Error('Resposta inesperada do servidor: sexo inválido.')
+  return {
+    objetivo,
+    corpo: {
+      idade: numero(linha.age, 'age'),
+      alturaCm: numero(linha.height_cm, 'height_cm'),
+      pesoKg: numeroFlex(linha.weight_kg, 'weight_kg'),
+      sexo,
+    },
+  }
+}
+
+/** null = a pessoa ainda não definiu metas. */
+export function metasDeLinha(linha: unknown): MetasDiarias | null {
+  if (linha === null || linha === undefined) return null
+  if (!eObjeto(linha)) throw new Error('Resposta inesperada do servidor: metas inválidas.')
+  return { calorias: numero(linha.calories, 'calories'), proteinaG: numero(linha.protein_g, 'protein_g') }
+}
+
+export function comidaDeLinhas(linhas: unknown): AlimentoRegistado[] {
+  return lista(linhas, 'comida').map((linha) => {
+    if (!eObjeto(linha)) throw new Error('Resposta inesperada do servidor: alimento inválido.')
+    const refeicao = texto(linha.meal, 'meal')
+    if (!(REFEICOES as readonly string[]).includes(refeicao)) {
+      throw new Error('Resposta inesperada do servidor: refeição desconhecida.')
+    }
+    return {
+      id: texto(linha.id, 'id'),
+      data: dataDoServidor(linha.log_date, 'log_date'),
+      refeicao: refeicao as Refeicao,
+      nome: texto(linha.name, 'name'),
+      gramas: linha.grams === null || linha.grams === undefined ? null : numeroFlex(linha.grams, 'grams'),
+      calorias: numero(linha.calories, 'calories'),
+      proteinaG: numeroFlex(linha.protein_g, 'protein_g'),
+    }
+  })
+}
+
+export function comidaParaRpc(data: string, alimento: NovoAlimento): Json {
+  return {
+    p_date: data,
+    p_meal: alimento.refeicao,
+    p_name: alimento.nome,
+    p_grams: alimento.gramas,
+    p_calories: alimento.calorias,
+    p_protein: alimento.proteinaG,
   }
 }

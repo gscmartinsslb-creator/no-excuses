@@ -1,9 +1,10 @@
-import { Dumbbell, House, Quote, Trophy } from 'lucide-react'
+import { Dumbbell, House, Quote, Trophy, Utensils } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 
 const SEPARADORES = [
   { para: '/', nome: 'Hoje', Icone: House, exato: true },
   { para: '/treino', nome: 'Treino', Icone: Dumbbell, exato: false },
+  { para: '/comida', nome: 'Comida', Icone: Utensils, exato: false },
   { para: '/motivacao', nome: 'Motivação', Icone: Quote, exato: false },
   { para: '/conquistas', nome: 'Conquistas', Icone: Trophy, exato: false },
 ] as const

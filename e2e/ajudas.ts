@@ -135,6 +135,10 @@ type OpcoesDados = {
   favoritos?: string[]
   /** true = o servidor recusa guardar ou tirar favoritas. */
   falharAoFavoritar?: boolean
+  /** true = a conta deu os dados do corpo no questionário (homem, 30 anos, 180 cm, 80 kg). */
+  comCorpo?: boolean
+  metas?: { calorias: number; proteinaG: number }
+  comida?: Array<{ data: string; refeicao: string; nome: string; gramas: number | null; calorias: number; proteinaG: number }>
 }
 
 /**
@@ -166,6 +170,8 @@ export async function simularDados(page: Page, opcoes: OpcoesDados = {}) {
       display_name: 'Teste',
       onboarding_completed_at: onboardingConcluido ? '2026-12-01T10:00:00+00:00' : null,
       created_at: criadoEm,
+      goal: 'musculo',
+      ...(opcoes.comCorpo ? { age: 30, height_cm: 180, weight_kg: '80.0', sex: 'masculino' } : {}),
     }),
   )
   await page.route('**/rest/v1/plans*', (rota) => json(rota, planoLinha))
@@ -336,7 +342,52 @@ export async function simularDados(page: Page, opcoes: OpcoesDados = {}) {
     return json(rota, existia)
   })
 
+  // Nutrição: metas e comida têm memória (o que se guarda volta a ser lido ao recarregar).
+  let metas = opcoes.metas ?? null
+  const comida = (opcoes.comida ?? []).map((c, i) => ({ id: `comida-inicial-${i}`, ...c }))
+  let contadorComida = 0
+  await page.route('**/rest/v1/nutrition_goals*', (rota) =>
+    json(rota, metas ? { calories: metas.calorias, protein_g: metas.proteinaG } : null),
+  )
+  await page.route('**/rest/v1/rpc/save_nutrition_goals', (rota) => {
+    const c = corpoDe(rota)
+    metas = { calorias: Number(c.p_calories), proteinaG: Number(c.p_protein) }
+    return json(rota, null)
+  })
+  await page.route('**/rest/v1/food_logs*', (rota) => {
+    const dia = new URL(rota.request().url()).searchParams.get('log_date')?.replace('eq.', '')
+    return json(
+      rota,
+      comida
+        .filter((c) => c.data === dia)
+        .map((c) => ({
+          id: c.id, log_date: c.data, meal: c.refeicao, name: c.nome, grams: c.gramas, calories: c.calorias, protein_g: c.proteinaG,
+        })),
+    )
+  })
+  await page.route('**/rest/v1/rpc/add_food_log', (rota) => {
+    const c = corpoDe(rota)
+    contadorComida += 1
+    comida.push({
+      id: `comida-${contadorComida}`,
+      data: String(c.p_date),
+      refeicao: String(c.p_meal),
+      nome: String(c.p_name),
+      gramas: (c.p_grams as number | null) ?? null,
+      calorias: Number(c.p_calories),
+      proteinaG: Number(c.p_protein),
+    })
+    return json(rota, `comida-${contadorComida}`)
+  })
+  await page.route('**/rest/v1/rpc/delete_food_log', (rota) => {
+    const indice = comida.findIndex((c) => c.id === corpoDe(rota).p_id)
+    if (indice >= 0) comida.splice(indice, 1)
+    return json(rota, indice >= 0)
+  })
+
   return {
+    comida,
+    metasAtuais: () => metas,
     guardados,
     treinos,
     series,

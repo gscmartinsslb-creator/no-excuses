@@ -3,7 +3,11 @@ import { traduzirErro } from '../auth/erros'
 import { supabase } from '../lib/supabase'
 import type { Dados } from './contexto'
 import {
+  baseDasMetasDeLinha,
   chavesProprias,
+  comidaDeLinhas,
+  comidaParaRpc,
+  metasDeLinha,
   exercicioProprioParaRpc,
   exerciciosProprios,
   favoritosDeLinhas,
@@ -153,6 +157,58 @@ export function criarDadosSupabase(cliente: SupabaseClient = supabase): Dados {
         const { data: linhas, error } = await cliente.rpc('weight_history')
         if (error) return { ok: false, erro: traduzirErro(error) }
         return { ok: true, valor: historicoDeLinhas(linhas) }
+      }),
+
+    carregarBaseDasMetas: () =>
+      executar(async () => {
+        const { data, error } = await cliente
+          .from('profiles')
+          .select('goal, age, height_cm, weight_kg, sex')
+          .maybeSingle()
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: baseDasMetasDeLinha(data) }
+      }),
+
+    carregarMetas: () =>
+      executar(async () => {
+        const { data, error } = await cliente.from('nutrition_goals').select('calories, protein_g').maybeSingle()
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: metasDeLinha(data) }
+      }),
+
+    guardarMetas: (metas) =>
+      executar(async () => {
+        const { error } = await cliente.rpc('save_nutrition_goals', {
+          p_calories: metas.calorias,
+          p_protein: metas.proteinaG,
+        })
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: null }
+      }),
+
+    carregarComida: (data) =>
+      executar(async () => {
+        const { data: linhas, error } = await cliente
+          .from('food_logs')
+          .select('id, log_date, meal, name, grams, calories, protein_g')
+          .eq('log_date', data)
+          .order('created_at', { ascending: true })
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: comidaDeLinhas(linhas) }
+      }),
+
+    adicionarComida: (data, alimento) =>
+      executar(async () => {
+        const { error } = await cliente.rpc('add_food_log', comidaParaRpc(data, alimento))
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: null }
+      }),
+
+    apagarComida: (id) =>
+      executar(async () => {
+        const { data, error } = await cliente.rpc('delete_food_log', { p_id: id })
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: data === true }
       }),
 
     carregarFavoritos: () =>

@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react'
+import type { AlimentoRegistado, BaseDasMetas, MetasDiarias, NovoAlimento } from '../nutricao/tipos'
 import type { NovoExercicioProprio, Plano } from '../plano/tipos'
 import type { PontoHistorico, SerieRegistada, TreinoRegistado } from '../progresso/tipos'
 import type { PerfilResumo, RespostasOnboarding, Resultado } from './tipos'
@@ -28,6 +29,17 @@ export type Dados = {
   carregarHistorico: (exercicioKeys: readonly string[]) => Promise<Resultado<PontoHistorico[]>>
   /** A melhor carga de cada exercício em cada treino (só séries com carga), de todos os exercícios. Serve para os recordes. */
   carregarHistoricoDeCargas: () => Promise<Resultado<PontoHistorico[]>>
+
+  /** O objetivo e (se a pessoa os deu) os dados do corpo, para sugerir metas de nutrição. */
+  carregarBaseDasMetas: () => Promise<Resultado<BaseDasMetas>>
+  /** null = ainda não definiu metas. */
+  carregarMetas: () => Promise<Resultado<MetasDiarias | null>>
+  guardarMetas: (metas: MetasDiarias) => Promise<Resultado<null>>
+  /** Os alimentos registados num dia (AAAA-MM-DD), pela ordem em que foram registados. */
+  carregarComida: (data: string) => Promise<Resultado<AlimentoRegistado[]>>
+  adicionarComida: (data: string, alimento: NovoAlimento) => Promise<Resultado<null>>
+  /** Devolve se algo foi apagado. */
+  apagarComida: (id: string) => Promise<Resultado<boolean>>
 
   /** Os identificadores das frases favoritas (as mais recentes primeiro). */
   carregarFavoritos: () => Promise<Resultado<string[]>>

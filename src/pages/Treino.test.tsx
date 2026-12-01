@@ -32,7 +32,8 @@ function abrir(o: { hoje?: Date; base?: BaseFalsa; dados?: Partial<Dados> } = {}
   return { dados, user }
 }
 
-const carga = (n: number) => screen.findByLabelText(`Carga em kg, série ${n}`)
+// Margem larga: com o computador ocupado (suite completa em paralelo) o ecrã demora mais de 1 s a carregar.
+const carga = (n: number) => screen.findByLabelText(`Carga em kg, série ${n}`, {}, { timeout: 4000 })
 const reps = (n: number) => screen.getByLabelText(`Repetições, série ${n}`)
 
 beforeEach(() => {

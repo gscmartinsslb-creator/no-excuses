@@ -1,5 +1,6 @@
 import { vi } from 'vitest'
 import type { Dados } from '../dados/contexto'
+import type { AlimentoRegistado, BaseDasMetas, MetasDiarias } from '../nutricao/tipos'
 import type { ExercicioProprio, Plano } from '../plano/tipos'
 import type { PontoHistorico, SerieRegistada, TreinoRegistado } from '../progresso/tipos'
 import { PLANO_DE_TESTE } from './planoDeTeste'
@@ -16,6 +17,11 @@ export type BaseFalsa = {
   historico?: PontoHistorico[]
   /** Identificadores das frases favoritas (as mais recentes primeiro). */
   favoritos?: string[]
+  /** As metas de nutrição já definidas (por defeito, nenhuma). */
+  metas?: MetasDiarias | null
+  /** O objetivo e o corpo da pessoa (por defeito, objetivo "músculo" e sem dados do corpo). */
+  baseDasMetas?: BaseDasMetas
+  comida?: AlimentoRegistado[]
 }
 
 /** Dá identificadores a um plano acabado de gerar, como a base de dados faria ao guardá-lo. */
@@ -40,6 +46,8 @@ export function dadosFalsos(parcial: Partial<Dados> = {}, base: BaseFalsa = {}):
   const series = [...(base.series ?? [])]
   const historico = [...(base.historico ?? [])]
   let favoritos = [...(base.favoritos ?? [])]
+  let metas: MetasDiarias | null = base.metas ?? null
+  let comida = [...(base.comida ?? [])]
   let onboardingConcluido = base.onboardingConcluido ?? true
   let plano: Plano = structuredClone(base.plano ?? PLANO_DE_TESTE)
   let contador = 0
@@ -178,6 +186,30 @@ export function dadosFalsos(parcial: Partial<Dados> = {}, base: BaseFalsa = {}):
       historico.forEach(considerar)
       series.forEach((s) => considerar({ exercicioKey: s.exercicioKey, data: s.data, pesoKg: s.pesoKg, reps: s.reps }))
       return { ok: true, valor: [...melhores.values()].sort((a, b) => a.data.localeCompare(b.data)) }
+    }),
+
+    carregarBaseDasMetas: vi.fn<Dados['carregarBaseDasMetas']>(async () => ({
+      ok: true,
+      valor: base.baseDasMetas ?? { objetivo: 'musculo', corpo: null },
+    })),
+    carregarMetas: vi.fn<Dados['carregarMetas']>(async () => ({ ok: true, valor: metas ? { ...metas } : null })),
+    guardarMetas: vi.fn<Dados['guardarMetas']>(async (novas) => {
+      metas = { ...novas }
+      return { ok: true, valor: null }
+    }),
+    carregarComida: vi.fn<Dados['carregarComida']>(async (data) => ({
+      ok: true,
+      valor: comida.filter((c) => c.data === data).map((c) => ({ ...c })),
+    })),
+    adicionarComida: vi.fn<Dados['adicionarComida']>(async (data, alimento) => {
+      contador += 1
+      comida = [...comida, { ...alimento, id: `comida-${contador}`, data }]
+      return { ok: true, valor: null }
+    }),
+    apagarComida: vi.fn<Dados['apagarComida']>(async (id) => {
+      const existia = comida.some((c) => c.id === id)
+      comida = comida.filter((c) => c.id !== id)
+      return { ok: true, valor: existia }
     }),
 
     carregarFavoritos: vi.fn<Dados['carregarFavoritos']>(async () => ({ ok: true, valor: [...favoritos] })),
