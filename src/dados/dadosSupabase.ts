@@ -272,6 +272,28 @@ export function criarDadosSupabase(cliente: SupabaseClient = supabase): Dados {
         return { ok: true, valor: resultadoDoTesteDeResposta(data) }
       }),
 
+    exportarDados: () =>
+      executar(async () => {
+        const { data, error } = await cliente.rpc('export_my_data')
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        if (typeof data !== 'object' || data === null) throw new Error('Resposta inesperada do servidor: exportação inválida.')
+        return { ok: true, valor: JSON.stringify(data, null, 2) }
+      }),
+
+    apagarDadosDoCorpo: () =>
+      executar(async () => {
+        const { error } = await cliente.rpc('delete_body_data')
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: null }
+      }),
+
+    apagarConta: () =>
+      executar(async () => {
+        const { error } = await cliente.rpc('delete_my_account')
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: null }
+      }),
+
     carregarFavoritos: () =>      executar(async () => {
         const { data: linhas, error } = await cliente
           .from('favorite_quotes')

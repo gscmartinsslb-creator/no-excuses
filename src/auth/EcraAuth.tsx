@@ -1,7 +1,10 @@
 import { Dumbbell } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
+import { PoliticaDePrivacidade } from '../privacidade/PoliticaDePrivacidade'
 import { Campo } from './Campo'
 import { useAuth } from './contexto'
+import { ERRO_SENHA_EXPOSTA } from './senhaExposta'
+import { verificarSenha } from './verificarSenha'
 import {
   validarConvite,
   validarEmail,
@@ -67,6 +70,10 @@ export function EcraAuth() {
     emCurso.current = true
     setAEnviar(true)
     try {
+      if (modo === 'criar' && (await verificarSenha(senha))) {
+        setErros({ senha: ERRO_SENHA_EXPOSTA })
+        return
+      }
       const resultado =
         modo === 'entrar'
           ? await auth.entrar(email, senha)
@@ -204,6 +211,12 @@ export function EcraAuth() {
                 Voltar a entrar
               </button>
             ) : null}
+
+            {modo === 'criar' ? <p className="muted">Ao criares a conta, aceitas a política de privacidade que está aqui em baixo.</p> : null}
+            <details>
+              <summary>Política de privacidade</summary>
+              <PoliticaDePrivacidade />
+            </details>
           </>
         )}
       </main>

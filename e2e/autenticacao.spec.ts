@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test'
 import { entrarComoUtilizador, simularServidorAuth } from './ajudas'
 
+/** SHA-1 de "segredo123" sem os 5 primeiros caracteres (07980): é o que o Have I Been Pwned devolve numa fuga. */
+const SUFIXO_SEGREDO123 = '1BE13F5D5B7DDB5AE39CC93D596DD4EEF68'
+
 test.describe('sem sessão', () => {
   test.beforeEach(async ({ page }) => {
     await simularServidorAuth(page)
@@ -57,7 +60,28 @@ test.describe('sem sessão', () => {
     await expect(page.getByText('Escreve o código de convite.')).toBeVisible()
   })
 
+  test('uma palavra-passe que já apareceu numa fuga de dados é recusada (só vão 5 caracteres do resumo)', async ({ page }) => {
+    const pedidos: string[] = []
+    await page.route('https://api.pwnedpasswords.com/**', (rota) => {
+      pedidos.push(rota.request().url())
+      // O resumo SHA-1 de "segredo123" acaba com este sufixo (gerado de propósito para o teste não depender da internet).
+      return rota.fulfill({ status: 200, body: `${SUFIXO_SEGREDO123}:12345\r\n` })
+    })
+    await page.route('**/auth/v1/signup*', (rota) => rota.fulfill({ status: 500, json: { message: 'não devia chegar aqui' } }))
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Criar conta', pressed: false }).tap()
+    await page.getByLabel('Nome').fill('Ana')
+    await page.getByLabel('Email').fill('ana@exemplo.pt')
+    await page.getByLabel('Palavra-passe').fill('segredo123')
+    await page.getByLabel('Código de convite').fill('abc12345')
+    await page.getByRole('button', { name: 'Criar a minha conta' }).tap()
+    await expect(page.getByText(/já apareceu em fugas de dados/)).toBeVisible()
+    expect(pedidos).toHaveLength(1)
+    expect(pedidos[0]).toMatch(/\/range\/[0-9A-F]{5}$/)
+  })
+
   test('um convite recusado pelo servidor mostra uma mensagem em português', async ({ page }) => {
+    await page.route('https://api.pwnedpasswords.com/**', (rota) => rota.fulfill({ status: 200, body: '' }))
     await page.route('**/auth/v1/signup*', (rota) =>
       rota.fulfill({
         // Resposta real do servidor, confirmada com um pedido verdadeiro.

@@ -413,6 +413,20 @@ export async function simularDados(page: Page, opcoes: OpcoesDados = {}) {
     if (i >= 0) subscricoes.splice(i, 1)
     return json(rota, i >= 0)
   })
+  // Privacidade: exportar, apagar corpo, apagar conta
+  const pedidosDePrivacidade: string[] = []
+  await page.route('**/rest/v1/rpc/export_my_data', (rota) => {
+    pedidosDePrivacidade.push('exportar')
+    return json(rota, { exportado_em: '2026-12-01T10:00:00Z', perfil: { display_name: 'Teste' }, treinos: [] })
+  })
+  await page.route('**/rest/v1/rpc/delete_body_data', (rota) => {
+    pedidosDePrivacidade.push('corpo')
+    return json(rota, null)
+  })
+  await page.route('**/rest/v1/rpc/delete_my_account', (rota) => {
+    pedidosDePrivacidade.push('conta')
+    return json(rota, null)
+  })
   await page.route('**/functions/v1/lembretes', (rota) => {
     if (rota.request().method() === 'OPTIONS') return rota.fulfill({ status: 204, headers: cors })
     const acao = String(corpoDe(rota).acao)
@@ -422,6 +436,7 @@ export async function simularDados(page: Page, opcoes: OpcoesDados = {}) {
   })
 
   return {
+    pedidosDePrivacidade,
     subscricoes,
     chamadasDaFuncao,
     lembretesAtuais: () => lembretes,

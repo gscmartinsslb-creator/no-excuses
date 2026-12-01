@@ -2,6 +2,8 @@ import { Dumbbell } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 import { Campo } from './Campo'
 import { useAuth } from './contexto'
+import { ERRO_SENHA_EXPOSTA } from './senhaExposta'
+import { verificarSenha } from './verificarSenha'
 import { validarConfirmacao, validarSenha } from './validacao'
 
 /** Ecrã mostrado depois de abrires o link de recuperação enviado por email. */
@@ -30,6 +32,10 @@ export function NovaSenha() {
     emCurso.current = true
     setAEnviar(true)
     try {
+      if (await verificarSenha(senha)) {
+        setErros({ senha: ERRO_SENHA_EXPOSTA })
+        return
+      }
       const resultado = await auth.definirNovaSenha(senha)
       if (!resultado.ok) setErroGeral(resultado.erro)
     } finally {

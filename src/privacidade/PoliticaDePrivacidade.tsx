@@ -1,0 +1,78 @@
+/** Política de privacidade em linguagem simples. Tem de refletir SEMPRE o que a app faz de facto (ver CLAUDE.md, Fase 9). */
+export function PoliticaDePrivacidade() {
+  return (
+    <div className="politica">
+      <p className="muted">Última atualização: dezembro de 2026.</p>
+
+      <h3>Quem trata os teus dados</h3>
+      <p>
+        O No Excuses é um projeto pessoal, gratuito, feito por Guilherme (Portugal). Para qualquer pedido sobre os teus
+        dados, fala com quem te convidou: essa pessoa chega até ao responsável. Podes ainda apresentar queixa à CNPD
+        (Comissão Nacional de Proteção de Dados).
+      </p>
+
+      <h3>Que dados guardamos</h3>
+      <ul>
+        <li>Conta: email, nome e palavra-passe (esta fica cifrada; nem nós a conseguimos ler).</li>
+        <li>Questionário: objetivo, nível, dias, equipamento e duração do treino.</li>
+        <li>
+          Dados do corpo (idade, altura, peso e sexo): só se quiseres e com o teu consentimento. Servem apenas para calcular
+          as metas de calorias e proteína.
+        </li>
+        <li>Treinos e séries que registas (exercício, repetições, carga), e os exercícios que crias.</li>
+        <li>Comida que registas (nome, quantidade, calorias e proteína) e as tuas metas.</li>
+        <li>Frases favoritas e as definições dos lembretes.</li>
+        <li>
+          Se ativares os lembretes: o endereço de notificações do teu telemóvel (não é o teu número nem o teu email).
+        </li>
+      </ul>
+
+      <h3>Para que servem</h3>
+      <p>
+        Apenas para a app funcionar: mostrar o teu plano e progresso, calcular metas, enviar os lembretes que pedires.
+        Não vendemos dados, não há publicidade e não usamos os teus dados para treinar IA.
+      </p>
+
+      <h3>Quem mais os vê</h3>
+      <ul>
+        <li>Supabase (base de dados e contas), servidores na União Europeia (Paris).</li>
+        <li>GitHub Pages (onde o site está alojado): vê o endereço IP de quem abre o site, como qualquer site.</li>
+        <li>
+          Google, só se ativares os lembretes: o serviço de notificações do Android passa as notificações ao teu
+          telemóvel. Se tocares em «Ver vídeo», o YouTube carrega esse vídeo (em modo sem cookies de rastreio).
+        </li>
+        <li>
+          Have I Been Pwned, quando crias uma palavra-passe: recebe apenas 5 caracteres de um resumo (hash) da palavra-passe,
+          nunca a palavra-passe, e serve para te avisar se ela já apareceu numa fuga de dados.
+        </li>
+        <li>
+          Open Food Facts, só se pesquisares um alimento ou ler um código de barras: o texto que escreves ou o número do
+          código é enviado para lá. As fotos da câmara nunca saem do telemóvel.
+        </li>
+      </ul>
+
+      <h3>Cookies e armazenamento</h3>
+      <p>
+        Não usamos cookies de rastreio nem estatísticas. O telemóvel guarda a tua sessão e uma cópia do teu último plano e
+        treino (para abrir sem internet). Isto apaga-se ao terminares a sessão.
+      </p>
+
+      <h3>Durante quanto tempo</h3>
+      <p>Enquanto tiveres conta. Ao apagares a conta, tudo é apagado de imediato e sem volta.</p>
+
+      <h3>Os teus direitos</h3>
+      <ul>
+        <li>Acesso e portabilidade: Conquistas → Privacidade e dados → «Descarregar os meus dados».</li>
+        <li>Retificação: podes alterar o plano e as metas na app.</li>
+        <li>Retirar o consentimento dos dados do corpo: «Apagar dados do corpo».</li>
+        <li>Apagamento: «Apagar a minha conta».</li>
+      </ul>
+
+      <h3>Idade e saúde</h3>
+      <p>
+        A app é para maiores de 16 anos. Não substitui médico, nutricionista ou treinador: as metas e os planos são
+        sugestões gerais.
+      </p>
+    </div>
+  )
+}

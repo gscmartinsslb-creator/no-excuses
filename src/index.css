@@ -295,6 +295,32 @@ input {
   text-underline-offset: 3px;
 }
 
+.btn--danger {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+/* Política de privacidade (texto corrido) */
+.politica h3 {
+  margin: 16px 0 4px;
+  font-size: 1rem;
+}
+.politica p,
+.politica ul {
+  margin: 4px 0;
+}
+.politica ul {
+  padding-left: 20px;
+}
+details > summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+}
+
 /* ==========================================================================
    Ecrã Hoje
    ========================================================================== */

@@ -10,6 +10,7 @@ import type { Medalha } from '../progresso/medalhas'
 import { useProgresso } from '../progresso/contexto'
 import { InstalarApp } from './InstalarApp'
 import { Lembretes } from './Lembretes'
+import { PrivacidadeEDados } from './PrivacidadeEDados'
 
 /** Quantos recordes se mostram na lista (os mais recentes). */
 const RECORDES_VISIVEIS = 5
@@ -144,6 +145,8 @@ export function Conquistas() {
       <InstalarApp />
 
       <Lembretes />
+
+      <PrivacidadeEDados />
 
       <section aria-labelledby="titulo-conta" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <h2 className="section-title" id="titulo-conta">

@@ -53,6 +53,13 @@ export type Dados = {
   /** Pede ao servidor uma notificação de teste para os telemóveis desta conta. */
   enviarNotificacaoDeTeste: () => Promise<Resultado<ResultadoDoTeste>>
 
+  /** Todos os dados da pessoa, em texto JSON legível (direito de acesso e portabilidade). */
+  exportarDados: () => Promise<Resultado<string>>
+  /** Apaga idade, altura, peso, sexo e o consentimento; o resto da conta fica. */
+  apagarDadosDoCorpo: () => Promise<Resultado<null>>
+  /** Apaga a conta e tudo o que é dela. Irreversível. */
+  apagarConta: () => Promise<Resultado<null>>
+
   /** Os identificadores das frases favoritas (as mais recentes primeiro). */
   carregarFavoritos: () => Promise<Resultado<string[]>>
   /** Guarda uma frase como favorita. Repetir não duplica. */

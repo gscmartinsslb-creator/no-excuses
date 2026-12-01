@@ -236,6 +236,10 @@ export function dadosFalsos(parcial: Partial<Dados> = {}, base: BaseFalsa = {}):
       valor: { enviadas: subscricoes.size, removidas: 0, falhadas: 0 },
     })),
 
+    exportarDados: vi.fn<Dados['exportarDados']>(async () => ({ ok: true, valor: JSON.stringify({ favoritos }, null, 2) })),
+    apagarDadosDoCorpo: vi.fn<Dados['apagarDadosDoCorpo']>(async () => ({ ok: true, valor: null })),
+    apagarConta: vi.fn<Dados['apagarConta']>(async () => ({ ok: true, valor: null })),
+
     carregarFavoritos: vi.fn<Dados['carregarFavoritos']>(async () => ({ ok: true, valor: [...favoritos] })),
     guardarFavorito: vi.fn<Dados['guardarFavorito']>(async (id) => {
       if (!favoritos.includes(id)) favoritos = [id, ...favoritos]
