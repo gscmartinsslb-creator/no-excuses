@@ -39,7 +39,7 @@ describe('ComPerfil', () => {
 
   it('sem o questionário feito, mostra-o e nem chega a pedir o plano', async () => {
     const { dados } = abrir({
-      carregarPerfil: async () => ({ ok: true, valor: { nome: 'Ana', onboardingConcluido: false } }),
+      carregarPerfil: async () => ({ ok: true, valor: { nome: 'Ana', onboardingConcluido: false, inicio: '2026-11-30' } }),
     })
     expect(await screen.findByRole('heading', { level: 1, name: 'Qual é o teu objetivo?' })).toBeInTheDocument()
     expect(dados.carregarPlanoAtivo).not.toHaveBeenCalled()
@@ -53,7 +53,7 @@ describe('ComPerfil', () => {
 
   it('depois de concluir o questionário, entra na app sem recarregar', async () => {
     const { user, dados } = abrir({
-      carregarPerfil: async () => ({ ok: true, valor: { nome: 'Ana', onboardingConcluido: false } }),
+      carregarPerfil: async () => ({ ok: true, valor: { nome: 'Ana', onboardingConcluido: false, inicio: '2026-11-30' } }),
     })
     await screen.findByRole('heading', { level: 1, name: 'Qual é o teu objetivo?' })
     await responderQuestionario(user)
@@ -67,7 +67,7 @@ describe('ComPerfil', () => {
     const carregarPerfil = vi
       .fn<Dados['carregarPerfil']>()
       .mockResolvedValueOnce({ ok: false, erro: 'Sem ligação à internet. Tenta outra vez.' })
-      .mockResolvedValueOnce({ ok: true, valor: { nome: 'Ana', onboardingConcluido: true } })
+      .mockResolvedValueOnce({ ok: true, valor: { nome: 'Ana', onboardingConcluido: true, inicio: '2026-11-30' } })
     const { user } = abrir({ carregarPerfil })
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Sem ligação à internet.')

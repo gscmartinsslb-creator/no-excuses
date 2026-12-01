@@ -1,0 +1,181 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useAuth } from '../auth/contexto'
+import { useDados } from '../dados/contexto'
+import type { Resultado } from '../dados/tipos'
+import { ProgressoContext, type Progresso } from './contexto'
+import { calcularResumo } from './resumo'
+import type { SerieRegistada, TreinoRegistado } from './tipos'
+
+type Estado =
+  | { tipo: 'a-carregar' }
+  | { tipo: 'erro'; erro: string }
+  | { tipo: 'pronto'; treinos: TreinoRegistado[] }
+
+/** Espera um pouco antes de voltar a pedir o resumo, para juntar várias séries guardadas seguidas. */
+const ATRASO_DA_RECARGA_MS = 600
+
+type Props = {
+  /** Hoje, AAAA-MM-DD (Lisboa). */
+  hoje: string
+  /** Meta de treinos por semana (os dias do plano). */
+  meta: number
+  /** Dia de arranque (a semana de arranque não perde o streak). */
+  inicio: string
+  children: ReactNode
+}
+
+/**
+ * Carrega os treinos registados e dá ao resto da app o resumo (streak, meta, XP, medalhas)
+ * e as ações para marcar treinos e registar séries.
+ */
+export function ProgressoProvider({ hoje, meta, inicio, children }: Props) {
+  const dados = useDados()
+  const { sair } = useAuth()
+  const [estado, setEstado] = useState<Estado>({ tipo: 'a-carregar' })
+  const [tentativa, setTentativa] = useState(0)
+  const [aGravar, setAGravar] = useState(false)
+  const [erroAcao, setErroAcao] = useState<string | null>(null)
+  const emCurso = useRef(false)
+  const temporizador = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const ativo = useRef(true)
+
+  const recarregar = useCallback(async () => {
+    const r = await dados.carregarTreinos()
+    if (!ativo.current) return
+    if (r.ok) setEstado({ tipo: 'pronto', treinos: r.valor })
+    // Se falhar ao atualizar, mantém o que já se mostra (não deita a app abaixo por causa de um pedido).
+  }, [dados])
+
+  const agendarRecarga = useCallback(() => {
+    clearTimeout(temporizador.current)
+    temporizador.current = setTimeout(() => void recarregar(), ATRASO_DA_RECARGA_MS)
+  }, [recarregar])
+
+  useEffect(() => {
+    ativo.current = true
+    let cancelado = false
+    setEstado({ tipo: 'a-carregar' })
+    void dados.carregarTreinos().then((r) => {
+      if (cancelado) return
+      setEstado(r.ok ? { tipo: 'pronto', treinos: r.valor } : { tipo: 'erro', erro: r.erro })
+    })
+    return () => {
+      cancelado = true
+      ativo.current = false
+      clearTimeout(temporizador.current)
+    }
+  }, [dados, tentativa])
+
+  const treinos = estado.tipo === 'pronto' ? estado.treinos : null
+
+  const resumo = useMemo(
+    () => (treinos ? calcularResumo(treinos, meta, hoje, inicio) : null),
+    [treinos, meta, hoje, inicio],
+  )
+
+  const marcarHoje = useCallback(
+    async (nomeDia: string | null) => {
+      if (emCurso.current) return // evita toques repetidos
+      emCurso.current = true
+      setAGravar(true)
+      setErroAcao(null)
+      // Mostra já o treino marcado; se o servidor recusar, repõe-se o que estava.
+      setEstado((e) =>
+        e.tipo === 'pronto' && !e.treinos.some((t) => t.data === hoje)
+          ? { tipo: 'pronto', treinos: [...e.treinos, { data: hoje, planoDia: nomeDia, exercicios: 0, series: 0 }] }
+          : e,
+      )
+      const r = await dados.marcarTreino(hoje, nomeDia)
+      if (!r.ok) {
+        setErroAcao(r.erro)
+        await recarregar()
+      }
+      emCurso.current = false
+      if (ativo.current) setAGravar(false)
+    },
+    [dados, hoje, recarregar],
+  )
+
+  const desfazerHoje = useCallback(async () => {
+    if (emCurso.current) return
+    emCurso.current = true
+    setAGravar(true)
+    setErroAcao(null)
+    setEstado((e) =>
+      e.tipo === 'pronto'
+        ? { tipo: 'pronto', treinos: e.treinos.filter((t) => !(t.data === hoje && t.series === 0)) }
+        : e,
+    )
+    const r = await dados.desfazerTreino(hoje)
+    if (!r.ok) setErroAcao(r.erro)
+    // Quer tenha falhado, quer o servidor tenha recusado (já tinha séries), volta a ler a verdade.
+    if (!r.ok || !r.valor) await recarregar()
+    emCurso.current = false
+    if (ativo.current) setAGravar(false)
+  }, [dados, hoje, recarregar])
+
+  const registarSerie = useCallback(
+    async (nomeDia: string | null, serie: SerieRegistada): Promise<Resultado<null>> => {
+      const r = await dados.registarSerie(hoje, nomeDia, serie)
+      if (r.ok && ativo.current) {
+        // O treino de hoje passa logo a existir (o streak e a meta atualizam sem esperar).
+        setEstado((e) =>
+          e.tipo === 'pronto' && !e.treinos.some((t) => t.data === hoje)
+            ? {
+                tipo: 'pronto',
+                treinos: [...e.treinos, { data: hoje, planoDia: nomeDia, exercicios: 1, series: 1 }],
+              }
+            : e,
+        )
+        agendarRecarga()
+      }
+      return r
+    },
+    [dados, hoje, agendarRecarga],
+  )
+
+  const apagarSerie = useCallback(
+    async (exercicioKey: string, numero: number): Promise<Resultado<null>> => {
+      const r = await dados.apagarSerie(hoje, exercicioKey, numero)
+      if (r.ok) agendarRecarga()
+      return r
+    },
+    [dados, hoje, agendarRecarga],
+  )
+
+  const valor = useMemo<Progresso | null>(
+    () =>
+      resumo
+        ? { resumo, hoje, aGravar, erroAcao, marcarHoje, desfazerHoje, registarSerie, apagarSerie }
+        : null,
+    [resumo, hoje, aGravar, erroAcao, marcarHoje, desfazerHoje, registarSerie, apagarSerie],
+  )
+
+  if (estado.tipo === 'a-carregar' || !valor) {
+    if (estado.tipo === 'erro') {
+      return (
+        <div className="app">
+          <main className="auth-main">
+            <h1 className="page-title">Não foi possível carregar os teus treinos</h1>
+            <p className="alert alert--error" role="alert">
+              {estado.erro}
+            </p>
+            <button type="button" className="cta" onClick={() => setTentativa((n) => n + 1)}>
+              Tentar outra vez
+            </button>
+            <button type="button" className="btn btn--ghost" onClick={() => void sair()}>
+              Terminar sessão
+            </button>
+          </main>
+        </div>
+      )
+    }
+    return (
+      <div className="app splash" role="status">
+        A carregar os teus treinos…
+      </div>
+    )
+  }
+
+  return <ProgressoContext.Provider value={valor}>{children}</ProgressoContext.Provider>
+}

@@ -49,12 +49,12 @@ test('percorre as 4 abas com toques', async ({ page }) => {
 test('o botão regista o treino e o streak sobe', async ({ page }) => {
   await page.goto('/')
   const cabecalho = page.getByRole('banner')
-  await expect(cabecalho).toContainText('3 treinos seguidos')
+  await expect(cabecalho).toContainText('0 treinos seguidos')
 
   await page.getByRole('button', { name: 'Fui ao ginásio' }).tap()
 
-  await expect(page.getByRole('status')).toContainText('Treino registado')
-  await expect(cabecalho).toContainText('4 treinos seguidos')
+  await expect(page.getByText('Treino registado')).toBeVisible()
+  await expect(cabecalho).toContainText('1 treino seguido')
   await expect(page.getByRole('button', { name: 'Fui ao ginásio' })).toHaveCount(0)
 })
 

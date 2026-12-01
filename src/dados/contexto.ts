@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { Plano } from '../plano/tipos'
+import type { PontoHistorico, SerieRegistada, TreinoRegistado } from '../progresso/tipos'
 import type { PerfilResumo, RespostasOnboarding, Resultado } from './tipos'
 
 /** Tudo o que o site pede à base de dados. Os testes substituem isto por uma versão falsa. */
@@ -8,6 +9,18 @@ export type Dados = {
   /** null = ainda não há plano (a pessoa não fez o questionário). */
   carregarPlanoAtivo: () => Promise<Resultado<Plano | null>>
   guardarOnboarding: (respostas: RespostasOnboarding, plano: Plano) => Promise<Resultado<null>>
+
+  /** Um resumo por treino registado (para o streak, a meta e o XP). */
+  carregarTreinos: () => Promise<Resultado<TreinoRegistado[]>>
+  /** Marca o treino de um dia (AAAA-MM-DD). Repetir não duplica. */
+  marcarTreino: (data: string, nomeDia: string | null) => Promise<Resultado<null>>
+  /** Desfaz o treino de um dia, se ainda não tiver séries. Devolve se algo foi desfeito. */
+  desfazerTreino: (data: string) => Promise<Resultado<boolean>>
+  registarSerie: (data: string, nomeDia: string | null, serie: SerieRegistada) => Promise<Resultado<null>>
+  apagarSerie: (data: string, exercicioKey: string, numero: number) => Promise<Resultado<null>>
+  carregarSeriesDoDia: (data: string) => Promise<Resultado<SerieRegistada[]>>
+  /** A melhor série de cada treino, por exercício (do mais antigo para o mais recente). */
+  carregarHistorico: (exercicioKeys: readonly string[]) => Promise<Resultado<PontoHistorico[]>>
 }
 
 export const DadosContext = createContext<Dados | null>(null)

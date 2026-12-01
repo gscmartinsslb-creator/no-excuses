@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { BIBLIOTECA } from '../plano/biblioteca'
 import { diasPadrao, gerarPlano } from '../plano/gerador'
 import { DIAS_POR_SEMANA, EQUIPAMENTOS, NIVEIS, OBJETIVOS, type Plano, type RespostasPlano } from '../plano/tipos'
-import { perfilDeLinha, perfilParaRpc, planoDeLinha, planoParaRpc } from './mapeamento'
+import {
+  historicoDeLinhas,
+  perfilDeLinha,
+  perfilParaRpc,
+  planoDeLinha,
+  planoParaRpc,
+  seriesDeLinhas,
+  treinosDeLinhas,
+} from './mapeamento'
 import type { RespostasOnboarding } from './tipos'
 
 function respostas(parcial: Partial<RespostasOnboarding> = {}): RespostasOnboarding {
@@ -148,27 +156,102 @@ describe('planoDeLinha', () => {
 })
 
 describe('perfilDeLinha', () => {
-  it('lê o nome e se o questionário está concluído', () => {
-    expect(perfilDeLinha({ display_name: 'Ana', onboarding_completed_at: '2026-12-01T10:00:00Z' })).toEqual({
-      nome: 'Ana',
-      onboardingConcluido: true,
-    })
+  const criado = '2026-11-30T09:00:00+00:00'
+
+  it('lê o nome, se o questionário está concluído e o dia de arranque', () => {
+    expect(
+      perfilDeLinha({ display_name: 'Ana', onboarding_completed_at: '2026-12-01T10:00:00Z', created_at: criado }),
+    ).toEqual({ nome: 'Ana', onboardingConcluido: true, inicio: '2026-11-30' })
   })
 
   it('sem data de conclusão, o questionário está por fazer', () => {
-    expect(perfilDeLinha({ display_name: 'Ana', onboarding_completed_at: null })).toEqual({
+    expect(perfilDeLinha({ display_name: 'Ana', onboarding_completed_at: null, created_at: criado })).toEqual({
       nome: 'Ana',
       onboardingConcluido: false,
+      inicio: '2026-11-30',
     })
   })
 
   it('aceita um nome vazio ou em falta', () => {
-    expect(perfilDeLinha({ display_name: null, onboarding_completed_at: null }).nome).toBeNull()
-    expect(perfilDeLinha({ display_name: '  ', onboarding_completed_at: null }).nome).toBeNull()
+    expect(perfilDeLinha({ display_name: null, onboarding_completed_at: null, created_at: criado }).nome).toBeNull()
+    expect(perfilDeLinha({ display_name: '  ', onboarding_completed_at: null, created_at: criado }).nome).toBeNull()
   })
 
-  it('recusa quando não há perfil', () => {
+  it('o dia de arranque é o dia em Lisboa, não o de UTC', () => {
+    // 23:30 UTC de 14 de julho já é dia 15 em Lisboa
+    const linha = { display_name: 'Ana', onboarding_completed_at: null, created_at: '2026-07-14T23:30:00+00:00' }
+    expect(perfilDeLinha(linha).inicio).toBe('2026-07-15')
+  })
+
+  it('recusa quando não há perfil ou a data de criação falta ou é inválida', () => {
     expect(() => perfilDeLinha(null)).toThrow(/perfil em falta/)
     expect(() => perfilDeLinha([])).toThrow()
+    expect(() => perfilDeLinha({ display_name: 'Ana', onboarding_completed_at: null })).toThrow(/created_at/)
+    expect(() => perfilDeLinha({ display_name: 'Ana', onboarding_completed_at: null, created_at: 'ontem' })).toThrow(
+      /não é uma data/,
+    )
+  })
+})
+
+describe('treinosDeLinhas', () => {
+  it('converte o resumo dos treinos', () => {
+    expect(
+      treinosDeLinhas([
+        { workout_date: '2026-12-01', plan_day: 'Empurrar', exercises: 3, sets: 9 },
+        { workout_date: '2026-11-26', plan_day: null, exercises: 0, sets: 0 },
+      ]),
+    ).toEqual([
+      { data: '2026-12-01', planoDia: 'Empurrar', exercicios: 3, series: 9 },
+      { data: '2026-11-26', planoDia: null, exercicios: 0, series: 0 },
+    ])
+  })
+
+  it('uma lista vazia dá uma lista vazia', () => {
+    expect(treinosDeLinhas([])).toEqual([])
+  })
+
+  it('recusa o que não é uma lista, datas impossíveis e números em falta', () => {
+    expect(() => treinosDeLinhas(null)).toThrow()
+    expect(() => treinosDeLinhas({})).toThrow()
+    expect(() => treinosDeLinhas([null])).toThrow(/treino inválido/)
+    expect(() => treinosDeLinhas([{ workout_date: '2026-02-30', plan_day: null, exercises: 0, sets: 0 }])).toThrow(/data/)
+    expect(() => treinosDeLinhas([{ workout_date: '2026-12-01', plan_day: null, exercises: '2', sets: 0 }])).toThrow(/exercises/)
+  })
+})
+
+describe('seriesDeLinhas', () => {
+  it('converte séries, aceitando a carga como número ou como texto', () => {
+    expect(
+      seriesDeLinhas([
+        { exercise_key: 'supino-plano', set_number: 1, reps: 8, weight_kg: 62.5 },
+        { exercise_key: 'supino-plano', set_number: 2, reps: 6, weight_kg: '62.50' },
+        { exercise_key: 'prancha', set_number: 1, reps: 45, weight_kg: '0' },
+      ]),
+    ).toEqual([
+      { exercicioKey: 'supino-plano', numero: 1, reps: 8, pesoKg: 62.5 },
+      { exercicioKey: 'supino-plano', numero: 2, reps: 6, pesoKg: 62.5 },
+      { exercicioKey: 'prancha', numero: 1, reps: 45, pesoKg: 0 },
+    ])
+  })
+
+  it('recusa cargas que não são números', () => {
+    expect(() => seriesDeLinhas([{ exercise_key: 'x', set_number: 1, reps: 8, weight_kg: 'muito' }])).toThrow(/weight_kg/)
+    expect(() => seriesDeLinhas([{ exercise_key: 'x', set_number: 1, reps: 8, weight_kg: '' }])).toThrow(/weight_kg/)
+    expect(() => seriesDeLinhas([{ exercise_key: 'x', set_number: 1, reps: 8, weight_kg: null }])).toThrow()
+    expect(() => seriesDeLinhas(undefined)).toThrow()
+  })
+})
+
+describe('historicoDeLinhas', () => {
+  it('converte o histórico (melhor série de cada treino)', () => {
+    expect(
+      historicoDeLinhas([{ exercise_key: 'supino-plano', workout_date: '2026-11-24', best_weight: '60.00', best_reps: 8 }]),
+    ).toEqual([{ exercicioKey: 'supino-plano', data: '2026-11-24', pesoKg: 60, reps: 8 }])
+  })
+
+  it('recusa linhas mal formadas', () => {
+    expect(() => historicoDeLinhas([{ exercise_key: 'x', workout_date: 'hoje', best_weight: 1, best_reps: 1 }])).toThrow(/data/)
+    expect(() => historicoDeLinhas([{ exercise_key: 'x', workout_date: '2026-11-24', best_weight: 1 }])).toThrow(/best_reps/)
+    expect(() => historicoDeLinhas('texto')).toThrow()
   })
 })

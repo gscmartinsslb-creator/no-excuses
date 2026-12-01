@@ -1,35 +1,58 @@
 import { ChevronDown, ChevronUp } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ProgressChart } from '../components/ProgressChart'
-import { EVOLUCAO, ULTIMA_VEZ } from '../data/demo'
+import { useDados } from '../dados/contexto'
 import { chaveDia, nomeCompleto } from '../lib/dias'
 import { usePlano } from '../plano/contexto'
-import { nomeDoExercicio, textoSeries } from '../plano/formatar'
+import {
+  eDeTempo,
+  nomeDoExercicio,
+  pesoEOpcional,
+  textoSeries,
+  textoUltimaVez,
+} from '../plano/formatar'
 import { proximoTreino, treinoDoDia } from '../plano/semana'
 import type { ExercicioPlano } from '../plano/tipos'
+import { useProgresso } from '../progresso/contexto'
+import type { PontoHistorico, SerieRegistada } from '../progresso/tipos'
+import { SerieLinha } from './SerieLinha'
 
-type Serie = { kg: string; reps: string }
+type Carga =
+  | { tipo: 'a-carregar' }
+  | { tipo: 'erro'; erro: string }
+  | { tipo: 'pronto'; series: SerieRegistada[]; historico: PontoHistorico[] }
 
 function ExercicioCartao({
   exercicio,
+  nomeDia,
   aberto,
   aoAlternar,
+  guardadas,
+  historico,
+  hojeIso,
+  aoGuardada,
+  aoApagada,
 }: {
   exercicio: ExercicioPlano
+  nomeDia: string
   aberto: boolean
   aoAlternar: () => void
+  guardadas: readonly SerieRegistada[]
+  historico: readonly PontoHistorico[]
+  hojeIso: string
+  /** Avisa a página de que uma série ficou guardada (para não perder o valor ao fechar o exercício). */
+  aoGuardada: (serie: SerieRegistada) => void
+  aoApagada: (exercicioKey: string, numero: number) => void
 }) {
-  const [series, setSeries] = useState<Serie[]>(() =>
-    Array.from({ length: exercicio.series }, () => ({ kg: '', reps: '' })),
-  )
+  const { registarSerie, apagarSerie } = useProgresso()
   const chave = exercicio.exercicioKey
-  const ultima = ULTIMA_VEZ[chave]
-  const evolucao = EVOLUCAO[chave]
   const idCorpo = `corpo-${chave}`
+  const emSegundos = eDeTempo(chave)
 
-  function atualizar(indice: number, campo: keyof Serie, valor: string) {
-    setSeries((atuais) => atuais.map((s, i) => (i === indice ? { ...s, [campo]: valor } : s)))
-  }
+  // A última vez é o treino mais recente ANTES de hoje (o de hoje ainda está a ser escrito).
+  const anteriores = historico.filter((p) => p.data < hojeIso)
+  const ultima = anteriores[anteriores.length - 1]
+  const pesos = historico.map((p) => p.pesoKg)
 
   return (
     <li className="card exercise">
@@ -51,28 +74,46 @@ function ExercicioCartao({
       {aberto ? (
         <div className="exercise-body" id={idCorpo}>
           <span className="last-time">
-            {ultima ? `Última vez: ${ultima.kg} kg × ${ultima.reps}` : 'Primeira vez neste exercício'}
+            {ultima ? textoUltimaVez(chave, ultima.pesoKg, ultima.reps) : 'Primeira vez neste exercício'}
           </span>
 
           <div className="sets">
             <span className="sets-head">Série</span>
             <span className="sets-head">Carga (kg)</span>
-            <span className="sets-head">Repetições</span>
-            {series.map((serie, i) => (
-              <SerieLinha
-                key={i}
-                numero={i + 1}
-                serie={serie}
-                sugestaoKg={ultima?.kg}
-                aoMudar={(campo, valor) => atualizar(i, campo, valor)}
-              />
-            ))}
+            <span className="sets-head">{emSegundos ? 'Segundos' : 'Repetições'}</span>
+            <span className="sets-head" aria-hidden="true" />
+            {Array.from({ length: exercicio.series }, (_, i) => {
+              const numero = i + 1
+              const guardada = guardadas.find((s) => s.numero === numero)
+              return (
+                <SerieLinha
+                  key={numero}
+                  exercicioKey={chave}
+                  numero={numero}
+                  inicial={guardada ? { kg: guardada.pesoKg > 0 ? String(guardada.pesoKg) : '', reps: String(guardada.reps) } : null}
+                  pesoOpcional={pesoEOpcional(chave)}
+                  emSegundos={emSegundos}
+                  sugestaoKg={ultima && ultima.pesoKg > 0 ? ultima.pesoKg : undefined}
+                  aoGuardar={async (serie) => {
+                    const completa = { exercicioKey: chave, ...serie }
+                    const r = await registarSerie(nomeDia, completa)
+                    if (r.ok) aoGuardada(completa)
+                    return r
+                  }}
+                  aoApagar={async () => {
+                    const r = await apagarSerie(chave, numero)
+                    if (r.ok) aoApagada(chave, numero)
+                    return r
+                  }}
+                />
+              )
+            })}
           </div>
 
-          {evolucao && evolucao.length >= 2 ? (
+          {pesos.length >= 2 ? (
             <ProgressChart
-              pontos={evolucao}
-              descricao={`Carga: de ${evolucao[0]} kg para ${evolucao[evolucao.length - 1]} kg em ${evolucao.length} semanas`}
+              pontos={pesos}
+              descricao={`Carga: de ${pesos[0]} kg para ${pesos[pesos.length - 1]} kg em ${pesos.length} treinos`}
             />
           ) : null}
         </div>
@@ -81,54 +122,62 @@ function ExercicioCartao({
   )
 }
 
-function SerieLinha({
-  numero,
-  serie,
-  sugestaoKg,
-  aoMudar,
-}: {
-  numero: number
-  serie: Serie
-  sugestaoKg: number | undefined
-  aoMudar: (campo: keyof Serie, valor: string) => void
-}) {
-  return (
-    <>
-      <span className="set-n">{numero}</span>
-      <input
-        className="field"
-        type="number"
-        inputMode="decimal"
-        min={0}
-        step={0.5}
-        placeholder={sugestaoKg !== undefined ? String(sugestaoKg) : '0'}
-        aria-label={`Carga em kg, série ${numero}`}
-        value={serie.kg}
-        onChange={(e) => aoMudar('kg', e.target.value)}
-      />
-      <input
-        className="field"
-        type="number"
-        inputMode="numeric"
-        min={0}
-        step={1}
-        placeholder="0"
-        aria-label={`Repetições, série ${numero}`}
-        value={serie.reps}
-        onChange={(e) => aoMudar('reps', e.target.value)}
-      />
-    </>
-  )
-}
-
 export function Treino({ hoje }: { hoje: Date }) {
   const plano = usePlano()
+  const dados = useDados()
+  const { hoje: hojeIso } = useProgresso()
   const dia = chaveDia(hoje)
   const treinoDeHoje = treinoDoDia(plano, dia)
   const seguinte = treinoDeHoje ? null : proximoTreino(plano, dia)
   const treino = treinoDeHoje ?? seguinte?.treino
   const diaDoTreino = treinoDeHoje ? dia : seguinte?.dia
-  const [aberto, setAberto] = useState<string | null>(() => treino?.exercicios[0]?.exercicioKey ?? null)
+
+  const chaves = useMemo(() => treino?.exercicios.map((e) => e.exercicioKey) ?? [], [treino])
+  const chavesComoTexto = chaves.join('|')
+  const [aberto, setAberto] = useState<string | null>(() => chaves[0] ?? null)
+  const [carga, setCarga] = useState<Carga>({ tipo: 'a-carregar' })
+  const [tentativa, setTentativa] = useState(0)
+
+  useEffect(() => {
+    if (chaves.length === 0) return
+    let cancelado = false
+    setCarga({ tipo: 'a-carregar' })
+    void Promise.all([dados.carregarSeriesDoDia(hojeIso), dados.carregarHistorico(chaves)]).then(
+      ([series, historico]) => {
+        if (cancelado) return
+        if (!series.ok) return setCarga({ tipo: 'erro', erro: series.erro })
+        if (!historico.ok) return setCarga({ tipo: 'erro', erro: historico.erro })
+        setCarga({ tipo: 'pronto', series: series.valor, historico: historico.valor })
+      },
+    )
+    return () => {
+      cancelado = true
+    }
+    // As chaves entram como texto para só recarregar quando o treino mostrado muda de facto.
+  }, [dados, hojeIso, chavesComoTexto, tentativa])
+
+  /** Mantém na página as séries já guardadas, para aparecerem outra vez se fechares e abrires o exercício. */
+  function guardouSerie(serie: SerieRegistada) {
+    setCarga((c) =>
+      c.tipo === 'pronto'
+        ? {
+            ...c,
+            series: [
+              ...c.series.filter((s) => !(s.exercicioKey === serie.exercicioKey && s.numero === serie.numero)),
+              serie,
+            ],
+          }
+        : c,
+    )
+  }
+
+  function apagouSerie(exercicioKey: string, numero: number) {
+    setCarga((c) =>
+      c.tipo === 'pronto'
+        ? { ...c, series: c.series.filter((s) => !(s.exercicioKey === exercicioKey && s.numero === numero)) }
+        : c,
+    )
+  }
 
   if (!treino || !diaDoTreino) {
     return (
@@ -149,19 +198,46 @@ export function Treino({ hoje }: { hoje: Date }) {
       </header>
 
       {treinoDeHoje ? null : (
-        <p className="muted">Hoje é dia de descanso. Podes já ver o que te espera e preparar-te.</p>
+        <p className="muted">
+          Hoje é dia de descanso. Se treinares na mesma, regista as séries aqui: contam como treino de hoje.
+        </p>
       )}
 
-      <ul className="fav-list" aria-label="Exercícios">
-        {treino.exercicios.map((e) => (
-          <ExercicioCartao
-            key={e.exercicioKey}
-            exercicio={e}
-            aberto={aberto === e.exercicioKey}
-            aoAlternar={() => setAberto(aberto === e.exercicioKey ? null : e.exercicioKey)}
-          />
-        ))}
-      </ul>
+      {carga.tipo === 'a-carregar' ? (
+        <p className="muted" role="status">
+          A carregar os teus registos…
+        </p>
+      ) : null}
+
+      {carga.tipo === 'erro' ? (
+        <>
+          <p className="alert alert--error" role="alert">
+            {carga.erro}
+          </p>
+          <button type="button" className="btn" onClick={() => setTentativa((n) => n + 1)}>
+            Tentar outra vez
+          </button>
+        </>
+      ) : null}
+
+      {carga.tipo === 'pronto' ? (
+        <ul className="fav-list" aria-label="Exercícios">
+          {treino.exercicios.map((e) => (
+            <ExercicioCartao
+              key={e.exercicioKey}
+              exercicio={e}
+              nomeDia={treino.nome}
+              aberto={aberto === e.exercicioKey}
+              aoAlternar={() => setAberto(aberto === e.exercicioKey ? null : e.exercicioKey)}
+              guardadas={carga.series.filter((s) => s.exercicioKey === e.exercicioKey)}
+              historico={carga.historico.filter((p) => p.exercicioKey === e.exercicioKey)}
+              hojeIso={hojeIso}
+              aoGuardada={guardouSerie}
+              aoApagada={apagouSerie}
+            />
+          ))}
+        </ul>
+      ) : null}
     </>
   )
 }

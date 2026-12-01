@@ -1,15 +1,14 @@
 import { Award, Lock } from 'lucide-react'
 import { ProgressBar } from '../components/ProgressBar'
 import { useAuth } from '../auth/contexto'
-import { MEDALHAS } from '../data/demo'
-import { useDemo } from '../state/demo'
+import { useProgresso } from '../progresso/contexto'
 
 export function Conquistas() {
-  const { progresso, xp } = useDemo()
+  const { resumo } = useProgresso()
   const { estado, sair } = useAuth()
-  const identificacao =
-    estado.tipo === 'autenticado' ? (estado.nome ?? estado.email) : null
+  const { progresso, xp, medalhas, totalTreinos } = resumo
   const { nivel, xpNoNivel, xpParaProximo } = progresso
+  const identificacao = estado.tipo === 'autenticado' ? (estado.nome ?? estado.email) : null
 
   return (
     <>
@@ -33,6 +32,9 @@ export function Conquistas() {
             resumo={`${xpNoNivel} de ${xpParaProximo} XP`}
           />
         )}
+        <p className="muted">
+          {totalTreinos === 1 ? '1 treino registado' : `${totalTreinos} treinos registados`} · {xp} XP no total
+        </p>
       </section>
 
       <section aria-labelledby="titulo-medalhas" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -40,13 +42,13 @@ export function Conquistas() {
           Medalhas
         </h2>
         <ul className="badges">
-          {MEDALHAS.map((m) => (
+          {medalhas.map((m) => (
             <li key={m.id} className={m.conquistada ? 'card badge' : 'card badge badge--locked'}>
               <span className="badge-icon" aria-hidden="true">
                 {m.conquistada ? <Award size={20} /> : <Lock size={18} />}
               </span>
               <span className="badge-name">{m.nome}</span>
-              <span className="muted">{m.conquistada ? 'Conquistada' : 'Por conquistar'}</span>
+              <span className="muted">{m.conquistada ? 'Conquistada' : m.descricao}</span>
             </li>
           ))}
         </ul>

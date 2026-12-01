@@ -17,6 +17,8 @@ export type RespostasOnboarding = RespostasPlano & { corpo: DadosCorpo | null }
 export type PerfilResumo = {
   nome: string | null
   onboardingConcluido: boolean
+  /** Dia em que a conta foi criada (AAAA-MM-DD, Lisboa): marca o arranque do streak. */
+  inicio: string
 }
 
 export type Resultado<T> = { ok: true; valor: T } | { ok: false; erro: string }

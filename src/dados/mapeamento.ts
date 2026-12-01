@@ -1,3 +1,5 @@
+import { dataIsoLisboa, eDataIso } from '../lib/datas'
+import type { PontoHistorico, SerieRegistada, TreinoRegistado } from '../progresso/tipos'
 import type { DiaPlano, ExercicioPlano, Plano } from '../plano/tipos'
 import type { PerfilResumo, RespostasOnboarding } from './tipos'
 
@@ -82,10 +84,67 @@ export function perfilDeLinha(linha: unknown): PerfilResumo {
   if (!eObjeto(linha)) throw new Error('Resposta inesperada do servidor: perfil em falta.')
   const nome = linha.display_name
   const concluido = linha.onboarding_completed_at
+  const criado = new Date(texto(linha.created_at, 'created_at'))
+  if (Number.isNaN(criado.getTime())) {
+    throw new Error('Resposta inesperada do servidor: "created_at" não é uma data.')
+  }
   return {
     nome: typeof nome === 'string' && nome.trim() !== '' ? nome : null,
     onboardingConcluido: typeof concluido === 'string' && concluido !== '',
+    inicio: dataIsoLisboa(criado),
   }
+}
+
+/** O Postgres devolve "numeric" como número ou como texto ("62.50"), conforme o caminho. */
+function numeroFlex(valor: unknown, campo: string): number {
+  const n = typeof valor === 'string' && valor.trim() !== '' ? Number(valor) : valor
+  if (typeof n !== 'number' || !Number.isFinite(n)) {
+    throw new Error(`Resposta inesperada do servidor: "${campo}" não é um número.`)
+  }
+  return n
+}
+
+function dataDoServidor(valor: unknown, campo: string): string {
+  const d = texto(valor, campo)
+  if (!eDataIso(d)) throw new Error(`Resposta inesperada do servidor: "${campo}" não é uma data.`)
+  return d
+}
+
+export function treinosDeLinhas(linhas: unknown): TreinoRegistado[] {
+  return lista(linhas, 'treinos').map((linha) => {
+    if (!eObjeto(linha)) throw new Error('Resposta inesperada do servidor: treino inválido.')
+    const plano = linha.plan_day
+    return {
+      data: dataDoServidor(linha.workout_date, 'workout_date'),
+      planoDia: typeof plano === 'string' && plano !== '' ? plano : null,
+      exercicios: numero(linha.exercises, 'exercises'),
+      series: numero(linha.sets, 'sets'),
+    }
+  })
+}
+
+export function seriesDeLinhas(linhas: unknown): SerieRegistada[] {
+  return lista(linhas, 'séries').map((linha) => {
+    if (!eObjeto(linha)) throw new Error('Resposta inesperada do servidor: série inválida.')
+    return {
+      exercicioKey: texto(linha.exercise_key, 'exercise_key'),
+      numero: numero(linha.set_number, 'set_number'),
+      reps: numero(linha.reps, 'reps'),
+      pesoKg: numeroFlex(linha.weight_kg, 'weight_kg'),
+    }
+  })
+}
+
+export function historicoDeLinhas(linhas: unknown): PontoHistorico[] {
+  return lista(linhas, 'histórico').map((linha) => {
+    if (!eObjeto(linha)) throw new Error('Resposta inesperada do servidor: histórico inválido.')
+    return {
+      exercicioKey: texto(linha.exercise_key, 'exercise_key'),
+      data: dataDoServidor(linha.workout_date, 'workout_date'),
+      pesoKg: numeroFlex(linha.best_weight, 'best_weight'),
+      reps: numero(linha.best_reps, 'best_reps'),
+    }
+  })
 }
 
 function exercicioDeLinha(linha: unknown): { posicao: number; exercicio: ExercicioPlano } {

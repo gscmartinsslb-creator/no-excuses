@@ -1,4 +1,5 @@
 import type { DadosCorpo, RespostasOnboarding, Sexo } from '../dados/tipos'
+import { lerNumero } from '../lib/numeros'
 import { diasPadrao } from '../plano/gerador'
 import type { DiasPorSemana, DuracaoMin, Equipamento, Nivel, Objetivo } from '../plano/tipos'
 
@@ -49,11 +50,7 @@ export function comDiaAlternado(rascunho: Rascunho, dia: number): Rascunho {
   return { ...rascunho, diasSemana }
 }
 
-/** Aceita vírgula ou ponto decimal ("80,5"). Devolve NaN se não for um número simples. */
-export function lerNumero(texto: string): number {
-  const limpo = texto.trim().replace(',', '.')
-  return /^\d+(\.\d+)?$/.test(limpo) ? Number(limpo) : Number.NaN
-}
+export { lerNumero }
 
 export type ErrosCorpo = Partial<Record<'idade' | 'altura' | 'peso' | 'sexo' | 'consentimento', string>>
 

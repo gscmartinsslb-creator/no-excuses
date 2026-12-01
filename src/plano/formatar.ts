@@ -16,3 +16,20 @@ export function nomeDoExercicio(key: string): string {
 export function textoSeries(e: Pick<ExercicioPlano, 'exercicioKey' | 'series' | 'repsMin' | 'repsMax'>): string {
   return `${e.series} × ${textoReps(e)}`
 }
+
+/** Exercícios medidos em segundos (ex.: prancha): em vez de repetições regista-se o tempo. */
+export function eDeTempo(key: string): boolean {
+  return exercicioPorKey(key)?.tempo ?? false
+}
+
+/** Só com o peso do corpo ou medidos em tempo: a carga pode ficar em branco (conta como 0 kg). */
+export function pesoEOpcional(key: string): boolean {
+  const e = exercicioPorKey(key)
+  return e !== undefined && (e.requer === 'corpo' || e.tempo)
+}
+
+/** "Última vez: 60 kg × 8", "Última vez: 12 repetições" ou "Última vez: 45 s". */
+export function textoUltimaVez(key: string, pesoKg: number, reps: number): string {
+  if (eDeTempo(key)) return pesoKg > 0 ? `Última vez: ${pesoKg} kg · ${reps} s` : `Última vez: ${reps} s`
+  return pesoKg > 0 ? `Última vez: ${pesoKg} kg × ${reps}` : `Última vez: ${reps} repetições`
+}

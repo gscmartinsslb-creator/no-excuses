@@ -1,7 +1,6 @@
 import { Heart, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
-import { FRASES, type Frase } from '../data/demo'
-import { useDemo } from '../state/demo'
+import { FRASES, type Frase } from '../data/frases'
 
 /** Número do dia no ano (1-366): a frase do dia é a mesma durante todo o dia. */
 function diaDoAno(data: Date): number {
@@ -10,16 +9,18 @@ function diaDoAno(data: Date): number {
   return Math.floor((atual - inicio) / 86_400_000)
 }
 
-function BotaoFavorito({ frase }: { frase: Frase }) {
-  const { favoritos, alternarFavorito } = useDemo()
+function BotaoFavorito({
+  frase,
+  favoritos,
+  aoAlternar,
+}: {
+  frase: Frase
+  favoritos: readonly string[]
+  aoAlternar: (id: string) => void
+}) {
   const guardada = favoritos.includes(frase.id)
   return (
-    <button
-      type="button"
-      className="btn"
-      aria-pressed={guardada}
-      onClick={() => alternarFavorito(frase.id)}
-    >
+    <button type="button" className="btn" aria-pressed={guardada} onClick={() => aoAlternar(frase.id)}>
       <Heart
         size={18}
         aria-hidden="true"
@@ -31,17 +32,20 @@ function BotaoFavorito({ frase }: { frase: Frase }) {
   )
 }
 
+/** Nota: os favoritos ainda só duram enquanto a app está aberta; ficam guardados na conta na Fase 5. */
 export function Motivacao({ hoje }: { hoje: Date }) {
-  const { favoritos } = useDemo()
   const fraseDoDia = FRASES[diaDoAno(hoje) % FRASES.length] as Frase
   const [atual, setAtual] = useState<Frase>(fraseDoDia)
+  const [favoritos, setFavoritos] = useState<readonly string[]>([])
 
   function outra() {
     const outras = FRASES.filter((f) => f.id !== atual.id)
     const escolhida = outras[Math.floor(Math.random() * outras.length)]
-    if (escolhida) {
-      setAtual(escolhida)
-    }
+    if (escolhida) setAtual(escolhida)
+  }
+
+  function alternarFavorito(id: string) {
+    setFavoritos((atuais) => (atuais.includes(id) ? atuais.filter((f) => f !== id) : [...atuais, id]))
   }
 
   const guardadas = FRASES.filter((f) => favoritos.includes(f.id))
@@ -61,7 +65,7 @@ export function Motivacao({ hoje }: { hoje: Date }) {
             <RefreshCw size={18} aria-hidden="true" />
             Outra frase
           </button>
-          <BotaoFavorito frase={atual} />
+          <BotaoFavorito frase={atual} favoritos={favoritos} aoAlternar={alternarFavorito} />
         </div>
       </section>
 

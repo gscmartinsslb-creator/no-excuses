@@ -2,49 +2,125 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { traduzirErro } from '../auth/erros'
 import { supabase } from '../lib/supabase'
 import type { Dados } from './contexto'
-import { perfilDeLinha, perfilParaRpc, planoDeLinha, planoParaRpc } from './mapeamento'
+import {
+  historicoDeLinhas,
+  perfilDeLinha,
+  perfilParaRpc,
+  planoDeLinha,
+  planoParaRpc,
+  seriesDeLinhas,
+  treinosDeLinhas,
+} from './mapeamento'
+import type { Resultado } from './tipos'
 
 const SELECAO_PLANO =
   'days_per_week, plan_days(position, weekday, name, focus, plan_exercises(position, exercise_key, sets, reps_min, reps_max, rest_seconds))'
 
+/** O limite de pontos do histórico de cada exercício (o gráfico mostra os mais recentes). */
+const PONTOS_DE_HISTORICO = 12
+
 /** A ligação real à base de dados. O cliente é injetável para se poder testar. */
 export function criarDadosSupabase(cliente: SupabaseClient = supabase): Dados {
+  /** Corre uma operação e converte qualquer erro (do servidor ou de rede) numa mensagem em português. */
+  async function executar<T>(operacao: () => Promise<Resultado<T>>): Promise<Resultado<T>> {
+    try {
+      return await operacao()
+    } catch (erro) {
+      return { ok: false, erro: traduzirErro(erro) }
+    }
+  }
+
   return {
-    async carregarPerfil() {
-      try {
+    carregarPerfil: () =>
+      executar(async () => {
         const { data, error } = await cliente
           .from('profiles')
-          .select('display_name, onboarding_completed_at')
+          .select('display_name, onboarding_completed_at, created_at')
           .maybeSingle()
         if (error) return { ok: false, erro: traduzirErro(error) }
         return { ok: true, valor: perfilDeLinha(data) }
-      } catch (erro) {
-        return { ok: false, erro: traduzirErro(erro) }
-      }
-    },
+      }),
 
-    async carregarPlanoAtivo() {
-      try {
+    carregarPlanoAtivo: () =>
+      executar(async () => {
         const { data, error } = await cliente.from('plans').select(SELECAO_PLANO).eq('is_active', true).maybeSingle()
         if (error) return { ok: false, erro: traduzirErro(error) }
         return { ok: true, valor: data ? planoDeLinha(data) : null }
-      } catch (erro) {
-        return { ok: false, erro: traduzirErro(erro) }
-      }
-    },
+      }),
 
-    async guardarOnboarding(respostas, plano) {
-      try {
+    guardarOnboarding: (respostas, plano) =>
+      executar(async () => {
         const { error } = await cliente.rpc('save_onboarding', {
           p_profile: perfilParaRpc(respostas),
           p_plan: planoParaRpc(plano),
         })
         if (error) return { ok: false, erro: traduzirErro(error) }
         return { ok: true, valor: null }
-      } catch (erro) {
-        return { ok: false, erro: traduzirErro(erro) }
-      }
-    },
+      }),
+
+    carregarTreinos: () =>
+      executar(async () => {
+        const { data, error } = await cliente.rpc('workout_summary')
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: treinosDeLinhas(data) }
+      }),
+
+    marcarTreino: (data, nomeDia) =>
+      executar(async () => {
+        const { error } = await cliente.rpc('mark_workout', { p_date: data, p_plan_day: nomeDia })
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: null }
+      }),
+
+    desfazerTreino: (data) =>
+      executar(async () => {
+        const { data: apagado, error } = await cliente.rpc('undo_workout', { p_date: data })
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: apagado === true }
+      }),
+
+    registarSerie: (data, nomeDia, serie) =>
+      executar(async () => {
+        const { error } = await cliente.rpc('log_set', {
+          p_date: data,
+          p_exercise_key: serie.exercicioKey,
+          p_set_number: serie.numero,
+          p_reps: serie.reps,
+          p_weight_kg: serie.pesoKg,
+          p_plan_day: nomeDia,
+        })
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: null }
+      }),
+
+    apagarSerie: (data, exercicioKey, numero) =>
+      executar(async () => {
+        const { error } = await cliente.rpc('delete_set', {
+          p_date: data,
+          p_exercise_key: exercicioKey,
+          p_set_number: numero,
+        })
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: null }
+      }),
+
+    carregarSeriesDoDia: (data) =>
+      executar(async () => {
+        const { data: linhas, error } = await cliente.rpc('day_logs', { p_date: data })
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: seriesDeLinhas(linhas) }
+      }),
+
+    carregarHistorico: (exercicioKeys) =>
+      executar(async () => {
+        if (exercicioKeys.length === 0) return { ok: true, valor: [] }
+        const { data: linhas, error } = await cliente.rpc('exercise_history', {
+          p_keys: [...exercicioKeys],
+          p_limit: PONTOS_DE_HISTORICO,
+        })
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: historicoDeLinhas(linhas) }
+      }),
   }
 }
 

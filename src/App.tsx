@@ -2,11 +2,14 @@ import { useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Header } from './components/Header'
 import { TabBar } from './components/TabBar'
+import { dataIsoLisboa } from './lib/datas'
+import { useHoje } from './lib/useHoje'
 import { Conquistas } from './pages/Conquistas'
 import { Hoje } from './pages/Hoje'
 import { Motivacao } from './pages/Motivacao'
 import { Treino } from './pages/Treino'
-import { DemoProvider } from './state/demo'
+import { usePlano } from './plano/contexto'
+import { ProgressoProvider } from './progresso/ProgressoProvider'
 
 const TITULOS: Readonly<Record<string, string>> = {
   '/': 'Hoje',
@@ -24,13 +27,18 @@ function useMudancaDeEcra() {
   }, [pathname])
 }
 
-/** `hoje` existe para os testes poderem simular um dia da semana. */
-export default function App({ hoje }: { hoje?: Date }) {
-  const data = hoje ?? new Date()
+/**
+ * `hoje` e `inicio` existem para os testes poderem simular um dia e uma data de arranque.
+ * Na app real, `hoje` acompanha o relógio (muda sozinho à meia-noite de Lisboa).
+ */
+export default function App({ hoje: hojeFixo, inicio }: { hoje?: Date; inicio?: string }) {
+  const data = useHoje(hojeFixo)
+  const plano = usePlano()
+  const hojeIso = dataIsoLisboa(data)
   useMudancaDeEcra()
 
   return (
-    <DemoProvider>
+    <ProgressoProvider hoje={hojeIso} meta={plano.diasPorSemana} inicio={inicio ?? hojeIso}>
       <div className="app">
         <Header />
         <main className="main">
@@ -44,6 +52,6 @@ export default function App({ hoje }: { hoje?: Date }) {
         </main>
         <TabBar />
       </div>
-    </DemoProvider>
+    </ProgressoProvider>
   )
 }

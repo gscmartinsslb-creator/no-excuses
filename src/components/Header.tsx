@@ -1,10 +1,10 @@
 import { Dumbbell } from 'lucide-react'
-import { useDemo } from '../state/demo'
-import { Chip } from './Chip'
 import { textoStreak } from '../lib/texto'
+import { useProgresso } from '../progresso/contexto'
+import { Chip } from './Chip'
 
 export function Header() {
-  const { streak } = useDemo()
+  const { resumo } = useProgresso()
   return (
     <header className="topbar">
       <span className="wordmark">
@@ -14,8 +14,8 @@ export function Header() {
         No Excuses
       </span>
       <Chip>
-        <span aria-hidden="true">🔥 {streak}</span>
-        <span className="sr-only">{textoStreak(streak)}</span>
+        <span aria-hidden="true">🔥 {resumo.streak}</span>
+        <span className="sr-only">{textoStreak(resumo.streak)}</span>
       </Chip>
     </header>
   )

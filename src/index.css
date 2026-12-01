@@ -425,9 +425,35 @@ input {
 
 .sets {
   display: grid;
-  grid-template-columns: 44px 1fr 1fr;
+  grid-template-columns: 44px 1fr 1fr 24px;
   gap: 8px;
   align-items: center;
+}
+
+.set-estado {
+  display: grid;
+  place-items: center;
+}
+
+.set-erro {
+  grid-column: 1 / -1;
+  margin-top: -2px;
+}
+
+.girar {
+  animation: girar 900ms linear infinite;
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.progress-bloco {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .field::placeholder {

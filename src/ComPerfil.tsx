@@ -9,8 +9,8 @@ import type { Plano } from './plano/tipos'
 type Estado =
   | { tipo: 'a-carregar' }
   | { tipo: 'erro'; erro: string }
-  | { tipo: 'questionario' }
-  | { tipo: 'pronto'; plano: Plano }
+  | { tipo: 'questionario'; inicio: string }
+  | { tipo: 'pronto'; plano: Plano; inicio: string }
 
 /**
  * Depois do login: vê se a pessoa já fez o questionário.
@@ -32,13 +32,14 @@ export function ComPerfil() {
       definir({ tipo: 'a-carregar' })
       const perfil = await dados.carregarPerfil()
       if (!perfil.ok) return definir({ tipo: 'erro', erro: perfil.erro })
-      if (!perfil.valor.onboardingConcluido) return definir({ tipo: 'questionario' })
+      const inicio = perfil.valor.inicio
+      if (!perfil.valor.onboardingConcluido) return definir({ tipo: 'questionario', inicio })
 
       const plano = await dados.carregarPlanoAtivo()
       if (!plano.ok) return definir({ tipo: 'erro', erro: plano.erro })
       // Questionário concluído mas sem plano (não devia acontecer): refaz-se o questionário.
-      if (!plano.valor) return definir({ tipo: 'questionario' })
-      definir({ tipo: 'pronto', plano: plano.valor })
+      if (!plano.valor) return definir({ tipo: 'questionario', inicio })
+      definir({ tipo: 'pronto', plano: plano.valor, inicio })
     }
 
     void carregar()
@@ -72,11 +73,11 @@ export function ComPerfil() {
         </div>
       )
     case 'questionario':
-      return <Onboarding aoConcluir={(plano) => setEstado({ tipo: 'pronto', plano })} />
+      return <Onboarding aoConcluir={(plano) => setEstado({ tipo: 'pronto', plano, inicio: estado.inicio })} />
     case 'pronto':
       return (
         <PlanoContext.Provider value={estado.plano}>
-          <App />
+          <App inicio={estado.inicio} />
         </PlanoContext.Provider>
       )
   }

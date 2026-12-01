@@ -2,25 +2,30 @@ import { CircleCheck, Dumbbell } from 'lucide-react'
 import { Chip } from '../components/Chip'
 import { ProgressBar } from '../components/ProgressBar'
 import { chaveDia, nomeCompleto } from '../lib/dias'
-import { textoStreak, textoTreinos } from '../lib/texto'
+import { textoSemana, textoStreak, textoTreinos } from '../lib/texto'
 import { usePlano } from '../plano/contexto'
 import { nomeDoExercicio, textoSeries } from '../plano/formatar'
 import { proximoTreino, treinoDoDia } from '../plano/semana'
-import { useDemo } from '../state/demo'
+import { useProgresso } from '../progresso/contexto'
 
 export function Hoje({ hoje }: { hoje: Date }) {
-  const { treinoFeito, marcarTreino, desfazerTreino, streak, progresso, treinosSemana, metaSemana } = useDemo()
+  const { resumo, marcarHoje, desfazerHoje, aGravar, erroAcao } = useProgresso()
   const plano = usePlano()
   const dia = chaveDia(hoje)
   const treino = treinoDoDia(plano, dia)
   const seguinte = treino ? null : proximoTreino(plano, dia)
-  const { nivel, xpNoNivel, xpParaProximo } = progresso
+  const { nivel, xpNoNivel, xpParaProximo } = resumo.progresso
+  const { semanaAtual } = resumo
+
+  const feito = resumo.treinoDeHoje !== undefined
+  // Só se pode desfazer um treino marcado com o botão; se já tem séries registadas, é um treino a sério.
+  const podeDesfazer = resumo.treinoDeHoje !== undefined && resumo.treinoDeHoje.series === 0
 
   return (
     <>
       <div className="chips">
         <Chip>
-          <span aria-hidden="true">🔥</span> {textoStreak(streak)}
+          <span aria-hidden="true">🔥</span> {textoStreak(resumo.streak)}
         </Chip>
         <Chip>Nível {nivel.numero}</Chip>
         <Chip tone="neutral">
@@ -28,12 +33,17 @@ export function Hoje({ hoje }: { hoje: Date }) {
         </Chip>
       </div>
 
-      <ProgressBar
-        label="Meta da semana"
-        valor={treinosSemana}
-        max={metaSemana}
-        resumo={`${treinosSemana} de ${textoTreinos(metaSemana)}`}
-      />
+      <div className="progress-bloco">
+        <ProgressBar
+          label="Meta da semana"
+          valor={semanaAtual.feitos}
+          max={semanaAtual.meta}
+          resumo={`${semanaAtual.feitos} de ${textoTreinos(semanaAtual.meta)}`}
+        />
+        <p className="muted" role="status">
+          {textoSemana(semanaAtual)}
+        </p>
+      </div>
 
       <header>
         <h1 className="page-title">{nomeCompleto(dia)}</h1>
@@ -63,19 +73,32 @@ export function Hoje({ hoje }: { hoje: Date }) {
       )}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {treinoFeito ? (
+        {erroAcao ? (
+          <p className="alert alert--error" role="alert">
+            {erroAcao}
+          </p>
+        ) : null}
+
+        {feito ? (
           <>
             <div className="cta cta--done" role="status">
               <CircleCheck className="cta-check" size={26} aria-hidden="true" />
               Treino registado
             </div>
-            <button type="button" className="btn btn--ghost" onClick={desfazerTreino}>
-              Desfazer
-            </button>
+            {podeDesfazer ? (
+              <button type="button" className="btn btn--ghost" onClick={() => void desfazerHoje()} disabled={aGravar}>
+                Desfazer
+              </button>
+            ) : null}
           </>
         ) : (
           <>
-            <button type="button" className="cta" onClick={marcarTreino}>
+            <button
+              type="button"
+              className="cta"
+              onClick={() => void marcarHoje(treino?.nome ?? null)}
+              disabled={aGravar}
+            >
               <Dumbbell size={24} aria-hidden="true" />
               Fui ao ginásio
             </button>
