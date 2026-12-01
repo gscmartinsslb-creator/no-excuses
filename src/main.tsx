@@ -6,6 +6,7 @@ import { AuthProvider } from './auth/AuthProvider.tsx'
 import { DadosComCache } from './dados/DadosComCache.tsx'
 import { dadosSupabase } from './dados/dadosSupabase.ts'
 import './index.css'
+import { iniciarCapturaDeInstalacao } from './lib/instalar.ts'
 import { registarServiceWorker } from './lib/serviceWorker.ts'
 import Raiz from './Raiz.tsx'
 
@@ -15,6 +16,7 @@ if (!raiz) {
 }
 
 registarServiceWorker()
+iniciarCapturaDeInstalacao()
 
 // HashRouter (endereços com #) funciona no GitHub Pages sem configuração extra.
 createRoot(raiz).render(

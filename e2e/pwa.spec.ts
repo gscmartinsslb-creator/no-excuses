@@ -34,6 +34,28 @@ test.describe('instalar a app (PWA)', () => {
   })
 })
 
+test.describe('botão de instalar', () => {
+  test('Conquistas explica onde instalar e mostra o botão quando o Chrome permite', async ({ page }) => {
+    await entrarComoUtilizador(page)
+    await page.goto('/#/conquistas')
+    await expect(page.getByRole('heading', { name: 'Instalar a app' })).toBeVisible()
+    await expect(page.getByText(/três pontos/)).toBeVisible()
+
+    // O Chrome (no Android) avisa a página de que é instalável: simulamos esse aviso.
+    await page.evaluate(() => {
+      const w = window as unknown as Record<string, unknown>
+      const e = new Event('beforeinstallprompt', { cancelable: true }) as Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
+      e.prompt = async () => { w.__mostrouJanela = true }
+      e.userChoice = Promise.resolve({ outcome: 'accepted' })
+      window.dispatchEvent(e)
+    })
+    await page.getByRole('button', { name: 'Instalar a app' }).tap()
+    await expect.poll(() => page.evaluate(() => (window as unknown as Record<string, boolean>).__mostrouJanela)).toBe(true)
+
+    await page.evaluate(() => window.dispatchEvent(new Event('appinstalled')))
+    await expect(page.getByRole('heading', { name: 'Instalar a app' })).toHaveCount(0)
+  })
+})
 test.describe('sem internet', () => {
   test('a app abre sem rede e mostra o último treino e o aviso; registar falha com mensagem clara', async ({ page, context }) => {
     await entrarComoUtilizador(page)

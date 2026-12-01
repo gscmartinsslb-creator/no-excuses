@@ -8,6 +8,7 @@ import { nomeDoExercicio } from '../plano/formatar'
 import { usePlano } from '../plano/contexto'
 import type { Medalha } from '../progresso/medalhas'
 import { useProgresso } from '../progresso/contexto'
+import { InstalarApp } from './InstalarApp'
 import { Lembretes } from './Lembretes'
 
 /** Quantos recordes se mostram na lista (os mais recentes). */
@@ -139,6 +140,8 @@ export function Conquistas() {
           ))}
         </ul>
       </section>
+
+      <InstalarApp />
 
       <Lembretes />
 
