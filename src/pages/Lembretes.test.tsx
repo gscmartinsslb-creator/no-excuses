@@ -113,6 +113,7 @@ describe('ativar', () => {
     const { user, push } = abrir({ parcial: { obterChavePush: async () => ({ ok: false, erro: 'Sem ligação à internet. Tenta outra vez.' }) } })
     await user.click(await screen.findByRole('button', { name: 'Ativar lembretes' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Sem ligação')
+    expect(screen.getByRole('alert')).toHaveTextContent('(passo: chave)')
     expect(push.subscrever).not.toHaveBeenCalled()
   })
 

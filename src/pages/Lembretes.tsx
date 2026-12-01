@@ -64,16 +64,18 @@ export function Lembretes({ push = pushDoBrowser }: { push?: PushApi }) {
         setEstado({ tipo: 'pronto', ativo: false, permissao })
         return setMensagem({ tipo: 'erro', texto: 'Sem a tua permissão não conseguimos enviar notificações.' })
       }
+      // O "passo" no fim da mensagem diz onde falhou (ajuda a perceber a causa quando a pessoa a transmite).
+      const falhou = (erro: string, passo: string) => setMensagem({ tipo: 'erro', texto: `${erro} (passo: ${passo})` })
       const chave = await dados.obterChavePush()
-      if (!chave.ok) return setMensagem({ tipo: 'erro', texto: chave.erro })
+      if (!chave.ok) return falhou(chave.erro, 'chave')
       const sub = await push.subscrever(chave.valor)
       const guardada = await dados.guardarSubscricao(sub)
       if (!guardada.ok) {
         await push.cancelar().catch(() => null) // não deixa o telemóvel "meio ligado"
-        return setMensagem({ tipo: 'erro', texto: guardada.erro })
+        return falhou(guardada.erro, 'guardar telemóvel')
       }
       const definicoes = await dados.guardarLembretes(config)
-      if (!definicoes.ok) return setMensagem({ tipo: 'erro', texto: definicoes.erro })
+      if (!definicoes.ok) return falhou(definicoes.erro, 'guardar definições')
       setEstado({ tipo: 'pronto', ativo: true, permissao: 'granted' })
       setMensagem({ tipo: 'ok', texto: 'Lembretes ativados neste telemóvel.' })
     })
