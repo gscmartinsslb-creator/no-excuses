@@ -96,3 +96,31 @@ self.addEventListener('fetch', (evento) => {
     })(),
   )
 })
+
+// Notificações (lembretes): o servidor envia {title, body}; ao tocar, abre (ou volta a) a app.
+// O endereço a abrir é sempre o da própria app: nunca o que vem na mensagem.
+self.addEventListener('push', (evento) => {
+  let dados = {}
+  try {
+    dados = evento.data ? evento.data.json() : {}
+  } catch {
+    dados = {}
+  }
+  const titulo = typeof dados.title === 'string' && dados.title.trim() ? dados.title.slice(0, 80) : 'No Excuses'
+  const corpo = typeof dados.body === 'string' ? dados.body.slice(0, 200) : ''
+  const icone = new URL('icons/icon-192.png', ESCOPO).href
+  evento.waitUntil(self.registration.showNotification(titulo, { body: corpo, icon: icone, badge: icone, tag: 'no-excuses-lembrete' }))
+})
+
+self.addEventListener('notificationclick', (evento) => {
+  evento.notification.close()
+  evento.waitUntil(
+    (async () => {
+      const janelas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+      for (const janela of janelas) {
+        if (janela.url.startsWith(ESCOPO) && 'focus' in janela) return janela.focus()
+      }
+      return self.clients.openWindow(ESCOPO)
+    })(),
+  )
+})

@@ -9,6 +9,7 @@ import {
   type NovoExercicioProprio,
   type Plano,
 } from '../plano/tipos'
+import type { ConfigLembretes, ResultadoDoTeste } from '../lembretes/tipos'
 import { REFEICOES, type AlimentoRegistado, type BaseDasMetas, type MetasDiarias, type NovoAlimento, type Refeicao } from '../nutricao/tipos'
 import type { PerfilResumo, RespostasOnboarding } from './tipos'
 
@@ -329,5 +330,41 @@ export function comidaParaRpc(data: string, alimento: NovoAlimento): Json {
     p_grams: alimento.gramas,
     p_calories: alimento.calorias,
     p_protein: alimento.proteinaG,
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Lembretes
+// ---------------------------------------------------------------------------
+
+/** null = a pessoa ainda não escolheu. */
+export function lembretesDeLinha(linha: unknown): ConfigLembretes | null {
+  if (linha === null || linha === undefined) return null
+  if (!eObjeto(linha)) throw new Error('Resposta inesperada do servidor: lembretes inválidos.')
+  if (typeof linha.training !== 'boolean' || typeof linha.at_risk !== 'boolean') {
+    throw new Error('Resposta inesperada do servidor: lembretes inválidos.')
+  }
+  const minutos = numero(linha.minute_of_day, 'minute_of_day')
+  if (!Number.isInteger(minutos) || minutos < 0 || minutos > 1439 || minutos % 15 !== 0) {
+    throw new Error('Resposta inesperada do servidor: hora do lembrete inválida.')
+  }
+  return { treino: linha.training, emRisco: linha.at_risk, minutos }
+}
+
+/** A chave pública das notificações (base64url, ~87 caracteres). */
+export function chavePushDeResposta(resposta: unknown): string {
+  const chave = eObjeto(resposta) ? resposta.chave : undefined
+  if (typeof chave !== 'string' || !/^[A-Za-z0-9_-]{60,120}$/.test(chave)) {
+    throw new Error('Resposta inesperada do servidor: chave das notificações inválida.')
+  }
+  return chave
+}
+
+export function resultadoDoTesteDeResposta(resposta: unknown): ResultadoDoTeste {
+  if (!eObjeto(resposta)) throw new Error('Resposta inesperada do servidor: teste inválido.')
+  return {
+    enviadas: numero(resposta.enviadas, 'enviadas'),
+    removidas: numero(resposta.removidas, 'removidas'),
+    falhadas: numero(resposta.falhadas, 'falhadas'),
   }
 }

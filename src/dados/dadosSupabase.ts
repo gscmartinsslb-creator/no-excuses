@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { traduzirErro } from '../auth/erros'
+import { ERRO_SEM_LIGACAO, traduzirErro } from '../auth/erros'
 import { supabase } from '../lib/supabase'
 import type { Dados } from './contexto'
 import {
@@ -12,6 +12,9 @@ import {
   exerciciosProprios,
   favoritosDeLinhas,
   historicoDeLinhas,
+  lembretesDeLinha,
+  chavePushDeResposta,
+  resultadoDoTesteDeResposta,
   perfilDeLinha,
   perfilParaRpc,
   planoDeLinha,
@@ -26,6 +29,11 @@ const SELECAO_PLANO =
 
 /** O limite de pontos do histórico de cada exercício (o gráfico mostra os mais recentes). */
 const PONTOS_DE_HISTORICO = 12
+
+/** Erros das funções de servidor: sem rede é sem rede; o resto é genérico (sem detalhes internos). */
+function erroDaFuncao(erro: unknown): string {
+  return (erro as { name?: unknown } | null)?.name === 'FunctionsFetchError' ? ERRO_SEM_LIGACAO : traduzirErro(erro)
+}
 
 /** A ligação real à base de dados. O cliente é injetável para se poder testar. */
 export function criarDadosSupabase(cliente: SupabaseClient = supabase): Dados {
@@ -211,8 +219,60 @@ export function criarDadosSupabase(cliente: SupabaseClient = supabase): Dados {
         return { ok: true, valor: data === true }
       }),
 
-    carregarFavoritos: () =>
+    carregarLembretes: () =>
       executar(async () => {
+        const { data, error } = await cliente
+          .from('reminder_settings')
+          .select('training, at_risk, minute_of_day')
+          .maybeSingle()
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: lembretesDeLinha(data) }
+      }),
+
+    guardarLembretes: (config) =>
+      executar(async () => {
+        const { error } = await cliente.rpc('save_reminder_settings', {
+          p_training: config.treino,
+          p_at_risk: config.emRisco,
+          p_minute: config.minutos,
+        })
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: null }
+      }),
+
+    guardarSubscricao: (sub) =>
+      executar(async () => {
+        const { error } = await cliente.rpc('save_push_subscription', {
+          p_endpoint: sub.endpoint,
+          p_p256dh: sub.p256dh,
+          p_auth: sub.auth,
+        })
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: null }
+      }),
+
+    removerSubscricao: (endpoint) =>
+      executar(async () => {
+        const { error } = await cliente.rpc('remove_push_subscription', { p_endpoint: endpoint })
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: null }
+      }),
+
+    obterChavePush: () =>
+      executar(async () => {
+        const { data, error } = await cliente.functions.invoke('lembretes', { body: { acao: 'chave' } })
+        if (error) return { ok: false, erro: erroDaFuncao(error) }
+        return { ok: true, valor: chavePushDeResposta(data) }
+      }),
+
+    enviarNotificacaoDeTeste: () =>
+      executar(async () => {
+        const { data, error } = await cliente.functions.invoke('lembretes', { body: { acao: 'teste' } })
+        if (error) return { ok: false, erro: erroDaFuncao(error) }
+        return { ok: true, valor: resultadoDoTesteDeResposta(data) }
+      }),
+
+    carregarFavoritos: () =>      executar(async () => {
         const { data: linhas, error } = await cliente
           .from('favorite_quotes')
           .select('quote_id')

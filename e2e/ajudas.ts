@@ -139,6 +139,8 @@ type OpcoesDados = {
   comCorpo?: boolean
   metas?: { calorias: number; proteinaG: number }
   comida?: Array<{ data: string; refeicao: string; nome: string; gramas: number | null; calorias: number; proteinaG: number }>
+  /** As definições dos lembretes já guardadas. */
+  lembretes?: { treino: boolean; emRisco: boolean; minutos: number }
 }
 
 /**
@@ -385,7 +387,44 @@ export async function simularDados(page: Page, opcoes: OpcoesDados = {}) {
     return json(rota, indice >= 0)
   })
 
+  // Lembretes: definições e telemóveis têm memória; a função de servidor "lembretes" é simulada.
+  let lembretes = opcoes.lembretes ?? null
+  const subscricoes: Array<{ endpoint: string; p256dh: string; auth: string }> = []
+  const chamadasDaFuncao: string[] = []
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST, OPTIONS' }
+  await page.route('**/rest/v1/reminder_settings*', (rota) =>
+    json(rota, lembretes ? { training: lembretes.treino, at_risk: lembretes.emRisco, minute_of_day: lembretes.minutos } : null),
+  )
+  await page.route('**/rest/v1/rpc/save_reminder_settings', (rota) => {
+    const c = corpoDe(rota)
+    lembretes = { treino: c.p_training === true, emRisco: c.p_at_risk === true, minutos: Number(c.p_minute) }
+    return json(rota, null)
+  })
+  await page.route('**/rest/v1/rpc/save_push_subscription', (rota) => {
+    const c = corpoDe(rota)
+    const sub = { endpoint: String(c.p_endpoint), p256dh: String(c.p_p256dh), auth: String(c.p_auth) }
+    const i = subscricoes.findIndex((s) => s.endpoint === sub.endpoint)
+    if (i >= 0) subscricoes[i] = sub
+    else subscricoes.push(sub)
+    return json(rota, null)
+  })
+  await page.route('**/rest/v1/rpc/remove_push_subscription', (rota) => {
+    const i = subscricoes.findIndex((s) => s.endpoint === corpoDe(rota).p_endpoint)
+    if (i >= 0) subscricoes.splice(i, 1)
+    return json(rota, i >= 0)
+  })
+  await page.route('**/functions/v1/lembretes', (rota) => {
+    if (rota.request().method() === 'OPTIONS') return rota.fulfill({ status: 204, headers: cors })
+    const acao = String(corpoDe(rota).acao)
+    chamadasDaFuncao.push(acao)
+    const corpo = acao === 'chave' ? { chave: 'B'.repeat(87) } : { enviadas: subscricoes.length, removidas: 0, falhadas: 0 }
+    return rota.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify(corpo) })
+  })
+
   return {
+    subscricoes,
+    chamadasDaFuncao,
+    lembretesAtuais: () => lembretes,
     comida,
     metasAtuais: () => metas,
     guardados,

@@ -91,5 +91,6 @@ export function comCache(base: Dados, { armazem, utilizador, aoMudarLigacao }: O
     carregarMetas: envolver('metas', base.carregarMetas),
     carregarComida: envolver('comida', base.carregarComida),
     carregarFavoritos: envolver('favoritos', base.carregarFavoritos),
+    carregarLembretes: envolver('lembretes', base.carregarLembretes),
   }
 }

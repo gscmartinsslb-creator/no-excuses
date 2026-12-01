@@ -1,5 +1,6 @@
 import { vi } from 'vitest'
 import type { Dados } from '../dados/contexto'
+import type { ConfigLembretes, SubscricaoPush } from '../lembretes/tipos'
 import type { AlimentoRegistado, BaseDasMetas, MetasDiarias } from '../nutricao/tipos'
 import type { ExercicioProprio, Plano } from '../plano/tipos'
 import type { PontoHistorico, SerieRegistada, TreinoRegistado } from '../progresso/tipos'
@@ -22,6 +23,8 @@ export type BaseFalsa = {
   /** O objetivo e o corpo da pessoa (por defeito, objetivo "músculo" e sem dados do corpo). */
   baseDasMetas?: BaseDasMetas
   comida?: AlimentoRegistado[]
+  /** As definições dos lembretes (por defeito, ainda não escolheu). */
+  lembretes?: ConfigLembretes | null
 }
 
 /** Dá identificadores a um plano acabado de gerar, como a base de dados faria ao guardá-lo. */
@@ -48,6 +51,8 @@ export function dadosFalsos(parcial: Partial<Dados> = {}, base: BaseFalsa = {}):
   let favoritos = [...(base.favoritos ?? [])]
   let metas: MetasDiarias | null = base.metas ?? null
   let comida = [...(base.comida ?? [])]
+  let lembretes: ConfigLembretes | null = base.lembretes ?? null
+  const subscricoes = new Map<string, SubscricaoPush>()
   let onboardingConcluido = base.onboardingConcluido ?? true
   let plano: Plano = structuredClone(base.plano ?? PLANO_DE_TESTE)
   let contador = 0
@@ -211,6 +216,25 @@ export function dadosFalsos(parcial: Partial<Dados> = {}, base: BaseFalsa = {}):
       comida = comida.filter((c) => c.id !== id)
       return { ok: true, valor: existia }
     }),
+
+    carregarLembretes: vi.fn<Dados['carregarLembretes']>(async () => ({ ok: true, valor: lembretes ? { ...lembretes } : null })),
+    guardarLembretes: vi.fn<Dados['guardarLembretes']>(async (nova) => {
+      lembretes = { ...nova }
+      return { ok: true, valor: null }
+    }),
+    guardarSubscricao: vi.fn<Dados['guardarSubscricao']>(async (sub) => {
+      subscricoes.set(sub.endpoint, sub)
+      return { ok: true, valor: null }
+    }),
+    removerSubscricao: vi.fn<Dados['removerSubscricao']>(async (endpoint) => {
+      subscricoes.delete(endpoint)
+      return { ok: true, valor: null }
+    }),
+    obterChavePush: vi.fn<Dados['obterChavePush']>(async () => ({ ok: true, valor: 'B'.repeat(87) })),
+    enviarNotificacaoDeTeste: vi.fn<Dados['enviarNotificacaoDeTeste']>(async () => ({
+      ok: true,
+      valor: { enviadas: subscricoes.size, removidas: 0, falhadas: 0 },
+    })),
 
     carregarFavoritos: vi.fn<Dados['carregarFavoritos']>(async () => ({ ok: true, valor: [...favoritos] })),
     guardarFavorito: vi.fn<Dados['guardarFavorito']>(async (id) => {

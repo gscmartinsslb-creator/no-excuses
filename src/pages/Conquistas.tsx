@@ -2,10 +2,13 @@ import { Award, Lock, Trophy } from 'lucide-react'
 import { ProgressBar } from '../components/ProgressBar'
 import { GraficoSemanas } from '../components/GraficoSemanas'
 import { useAuth } from '../auth/contexto'
+import { useDados } from '../dados/contexto'
+import { pushDoBrowser } from '../lembretes/push'
 import { nomeDoExercicio } from '../plano/formatar'
 import { usePlano } from '../plano/contexto'
 import type { Medalha } from '../progresso/medalhas'
 import { useProgresso } from '../progresso/contexto'
+import { Lembretes } from './Lembretes'
 
 /** Quantos recordes se mostram na lista (os mais recentes). */
 const RECORDES_VISIVEIS = 5
@@ -34,7 +37,20 @@ export function Conquistas() {
   const { nivel, xpNoNivel, xpParaProximo } = progresso
   const identificacao = estado.tipo === 'autenticado' ? (estado.nome ?? estado.email) : null
   const conquistadas = medalhas.filter((m) => m.conquistada).length
+  const dados = useDados()
 
+  /** Ao terminar a sessão, este telemóvel deixa de receber os lembretes desta conta (num telemóvel partilhado, não chegavam à pessoa errada). */
+  async function terminarSessao() {
+    const limpeza = (async () => {
+      const endpoint = pushDoBrowser.suportado() ? await pushDoBrowser.cancelar() : null
+      if (endpoint) await dados.removerSubscricao(endpoint)
+    })().catch(() => {
+      // Se falhar, termina a sessão na mesma.
+    })
+    // Nunca deixa a pessoa presa: se a limpeza demorar, sai na mesma (ao fim de 3 s).
+    await Promise.race([limpeza, new Promise((resolver) => setTimeout(resolver, 3000))])
+    await sair()
+  }
   return (
     <>
       <header>
@@ -124,13 +140,15 @@ export function Conquistas() {
         </ul>
       </section>
 
+      <Lembretes />
+
       <section aria-labelledby="titulo-conta" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <h2 className="section-title" id="titulo-conta">
           Conta
         </h2>
         <div className="card account-card">
           {identificacao ? <p>Sessão iniciada como {identificacao}.</p> : null}
-          <button type="button" className="btn" onClick={() => void sair()}>
+          <button type="button" className="btn" onClick={() => void terminarSessao()}>
             Terminar sessão
           </button>
         </div>

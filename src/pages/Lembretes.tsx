@@ -1,0 +1,165 @@
+import { useEffect, useRef, useState } from 'react'
+import { Campo } from '../auth/Campo'
+import { useDados } from '../dados/contexto'
+import {
+  horaParaMinutos,
+  LEMBRETES_POR_OMISSAO,
+  minutosParaHora,
+  type ConfigLembretes,
+} from '../lembretes/tipos'
+import { pushDoBrowser, type PushApi } from '../lembretes/push'
+
+type Estado =
+  | { tipo: 'a-carregar' }
+  | { tipo: 'pronto'; ativo: boolean; permissao: NotificationPermission }
+
+/** Lembretes por notificação neste telemóvel: ligar, escolher quais e a que horas, testar e desligar. */
+export function Lembretes({ push = pushDoBrowser }: { push?: PushApi }) {
+  const dados = useDados()
+  const [estado, setEstado] = useState<Estado>({ tipo: 'a-carregar' })
+  const [config, setConfig] = useState<ConfigLembretes>(LEMBRETES_POR_OMISSAO)
+  const [hora, setHora] = useState(minutosParaHora(LEMBRETES_POR_OMISSAO.minutos))
+  const [erroHora, setErroHora] = useState<string | null>(null)
+  const [mensagem, setMensagem] = useState<{ tipo: 'ok' | 'erro'; texto: string } | null>(null)
+  const [aTrabalhar, setATrabalhar] = useState(false)
+  const emCurso = useRef(false)
+
+  useEffect(() => {
+    let cancelado = false
+    void (async () => {
+      const [lembretes, sub] = await Promise.all([dados.carregarLembretes(), push.suportado() ? push.subscricaoAtual().catch(() => null) : null])
+      if (cancelado) return
+      if (lembretes.ok && lembretes.valor) {
+        setConfig(lembretes.valor)
+        setHora(minutosParaHora(lembretes.valor.minutos))
+      }
+      setEstado({ tipo: 'pronto', ativo: sub !== null && push.permissao() === 'granted', permissao: push.suportado() ? push.permissao() : 'default' })
+    })()
+    return () => {
+      cancelado = true
+    }
+  }, [dados, push])
+
+  /** Corre uma ação de cada vez (toques repetidos não a repetem) e mostra o erro, se houver. */
+  async function fazer(acao: () => Promise<void>) {
+    if (emCurso.current) return
+    emCurso.current = true
+    setATrabalhar(true)
+    setMensagem(null)
+    try {
+      await acao()
+    } catch {
+      setMensagem({ tipo: 'erro', texto: 'Algo correu mal. Tenta outra vez dentro de instantes.' })
+    } finally {
+      emCurso.current = false
+      setATrabalhar(false)
+    }
+  }
+
+  const ativar = () =>
+    fazer(async () => {
+      const permissao = await push.pedirPermissao()
+      if (permissao !== 'granted') {
+        setEstado({ tipo: 'pronto', ativo: false, permissao })
+        return setMensagem({ tipo: 'erro', texto: 'Sem a tua permissão não conseguimos enviar notificações.' })
+      }
+      const chave = await dados.obterChavePush()
+      if (!chave.ok) return setMensagem({ tipo: 'erro', texto: chave.erro })
+      const sub = await push.subscrever(chave.valor)
+      const guardada = await dados.guardarSubscricao(sub)
+      if (!guardada.ok) {
+        await push.cancelar().catch(() => null) // não deixa o telemóvel "meio ligado"
+        return setMensagem({ tipo: 'erro', texto: guardada.erro })
+      }
+      const definicoes = await dados.guardarLembretes(config)
+      if (!definicoes.ok) return setMensagem({ tipo: 'erro', texto: definicoes.erro })
+      setEstado({ tipo: 'pronto', ativo: true, permissao: 'granted' })
+      setMensagem({ tipo: 'ok', texto: 'Lembretes ativados neste telemóvel.' })
+    })
+
+  const desativar = () =>
+    fazer(async () => {
+      const endpoint = await push.cancelar()
+      setEstado({ tipo: 'pronto', ativo: false, permissao: push.permissao() })
+      if (endpoint) {
+        const r = await dados.removerSubscricao(endpoint)
+        if (!r.ok) return setMensagem({ tipo: 'erro', texto: r.erro })
+      }
+      setMensagem({ tipo: 'ok', texto: 'Lembretes desligados neste telemóvel.' })
+    })
+
+  const guardar = () =>
+    fazer(async () => {
+      const minutos = horaParaMinutos(hora)
+      if (minutos === null) return setErroHora('Escolhe uma hora de 15 em 15 minutos (por exemplo, 17:30).')
+      setErroHora(null)
+      const r = await dados.guardarLembretes({ ...config, minutos })
+      if (!r.ok) return setMensagem({ tipo: 'erro', texto: r.erro })
+      setConfig((c) => ({ ...c, minutos }))
+      setMensagem({ tipo: 'ok', texto: 'Definições guardadas.' })
+    })
+
+  const testar = () =>
+    fazer(async () => {
+      const r = await dados.enviarNotificacaoDeTeste()
+      if (!r.ok) return setMensagem({ tipo: 'erro', texto: r.erro })
+      if (r.valor.enviadas > 0) return setMensagem({ tipo: 'ok', texto: 'Enviámos uma notificação de teste. Deve chegar em segundos.' })
+      setMensagem({ tipo: 'erro', texto: 'Não conseguimos enviar o teste. Desliga e volta a ligar os lembretes.' })
+    })
+
+  if (estado.tipo === 'a-carregar') return null
+
+  return (
+    <section aria-labelledby="titulo-lembretes" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <h2 className="section-title" id="titulo-lembretes">
+        Lembretes
+      </h2>
+      <div className="card account-card">
+        {!push.suportado() ? (
+          <p className="muted">Este browser não suporta notificações. No Android, usa o Chrome.</p>
+        ) : estado.permissao === 'denied' ? (
+          <p className="muted">
+            As notificações estão bloqueadas para este site. Para as ligar, abre as definições do site no browser
+            (o cadeado ao lado do endereço) e permite as notificações.
+          </p>
+        ) : !estado.ativo ? (
+          <>
+            <p>Recebe um aviso no telemóvel num dia de treino e quando a meta da semana estiver em risco.</p>
+            <button type="button" className="btn btn--primary" onClick={() => void ativar()} disabled={aTrabalhar}>
+              {aTrabalhar ? 'A ativar…' : 'Ativar lembretes'}
+            </button>
+          </>
+        ) : (
+          <>
+            <label className="consentimento">
+              <input type="checkbox" checked={config.treino} onChange={(e) => setConfig((c) => ({ ...c, treino: e.target.checked }))} />
+              <span>Dia de treino (se ainda não registaste o treino)</span>
+            </label>
+            <label className="consentimento">
+              <input type="checkbox" checked={config.emRisco} onChange={(e) => setConfig((c) => ({ ...c, emRisco: e.target.checked }))} />
+              <span>Meta da semana em risco</span>
+            </label>
+            <Campo id="lembretes-hora" etiqueta="Hora do lembrete (hora de Lisboa)" type="time" step={900} value={hora}
+              onChange={(e) => setHora(e.target.value)} erro={erroHora ?? undefined} />
+            <div className="form-acoes">
+              <button type="button" className="btn btn--primary" onClick={() => void guardar()} disabled={aTrabalhar}>
+                Guardar
+              </button>
+              <button type="button" className="btn" onClick={() => void testar()} disabled={aTrabalhar}>
+                Enviar teste
+              </button>
+            </div>
+            <button type="button" className="btn btn--ghost" onClick={() => void desativar()} disabled={aTrabalhar}>
+              Desligar neste telemóvel
+            </button>
+          </>
+        )}
+        {mensagem ? (
+          <p className={mensagem.tipo === 'erro' ? 'alert alert--error' : 'muted'} role={mensagem.tipo === 'erro' ? 'alert' : 'status'}>
+            {mensagem.texto}
+          </p>
+        ) : null}
+      </div>
+    </section>
+  )
+}

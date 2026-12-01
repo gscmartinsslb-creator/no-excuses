@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react'
+import type { ConfigLembretes, ResultadoDoTeste, SubscricaoPush } from '../lembretes/tipos'
 import type { AlimentoRegistado, BaseDasMetas, MetasDiarias, NovoAlimento } from '../nutricao/tipos'
 import type { NovoExercicioProprio, Plano } from '../plano/tipos'
 import type { PontoHistorico, SerieRegistada, TreinoRegistado } from '../progresso/tipos'
@@ -40,6 +41,17 @@ export type Dados = {
   adicionarComida: (data: string, alimento: NovoAlimento) => Promise<Resultado<null>>
   /** Devolve se algo foi apagado. */
   apagarComida: (id: string) => Promise<Resultado<boolean>>
+
+  /** null = ainda não escolheu (valem os valores por omissão). */
+  carregarLembretes: () => Promise<Resultado<ConfigLembretes | null>>
+  guardarLembretes: (config: ConfigLembretes) => Promise<Resultado<null>>
+  guardarSubscricao: (sub: SubscricaoPush) => Promise<Resultado<null>>
+  /** Esquece um telemóvel (pelo endereço da subscrição). */
+  removerSubscricao: (endpoint: string) => Promise<Resultado<null>>
+  /** A chave pública que o browser precisa para subscrever notificações. */
+  obterChavePush: () => Promise<Resultado<string>>
+  /** Pede ao servidor uma notificação de teste para os telemóveis desta conta. */
+  enviarNotificacaoDeTeste: () => Promise<Resultado<ResultadoDoTeste>>
 
   /** Os identificadores das frases favoritas (as mais recentes primeiro). */
   carregarFavoritos: () => Promise<Resultado<string[]>>
