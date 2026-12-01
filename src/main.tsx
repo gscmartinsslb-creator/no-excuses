@@ -2,8 +2,9 @@ import '@fontsource-variable/inter'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HashRouter } from 'react-router-dom'
-import App from './App.tsx'
+import { AuthProvider } from './auth/AuthProvider.tsx'
 import './index.css'
+import Raiz from './Raiz.tsx'
 
 const raiz = document.getElementById('root')
 if (!raiz) {
@@ -13,8 +14,10 @@ if (!raiz) {
 // HashRouter (endereços com #) funciona no GitHub Pages sem configuração extra.
 createRoot(raiz).render(
   <StrictMode>
-    <HashRouter>
-      <App />
-    </HashRouter>
+    <AuthProvider>
+      <HashRouter>
+        <Raiz />
+      </HashRouter>
+    </AuthProvider>
   </StrictMode>,
 )

@@ -1,10 +1,14 @@
 import { Award, Lock } from 'lucide-react'
 import { ProgressBar } from '../components/ProgressBar'
+import { useAuth } from '../auth/contexto'
 import { MEDALHAS } from '../data/demo'
 import { useDemo } from '../state/demo'
 
 export function Conquistas() {
   const { progresso, xp } = useDemo()
+  const { estado, sair } = useAuth()
+  const identificacao =
+    estado.tipo === 'autenticado' ? (estado.nome ?? estado.email) : null
   const { nivel, xpNoNivel, xpParaProximo } = progresso
 
   return (
@@ -46,6 +50,18 @@ export function Conquistas() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section aria-labelledby="titulo-conta" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <h2 className="section-title" id="titulo-conta">
+          Conta
+        </h2>
+        <div className="card account-card">
+          {identificacao ? <p>Sessão iniciada como {identificacao}.</p> : null}
+          <button type="button" className="btn" onClick={() => void sair()}>
+            Terminar sessão
+          </button>
+        </div>
       </section>
     </>
   )

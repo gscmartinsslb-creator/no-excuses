@@ -1,0 +1,126 @@
+import { expect, test } from '@playwright/test'
+import { entrarComoUtilizador, simularServidorAuth } from './ajudas'
+
+test.describe('sem sessão', () => {
+  test.beforeEach(async ({ page }) => {
+    await simularServidorAuth(page)
+  })
+
+  test('mostra o ecrã de entrada e nenhuma parte da app', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByRole('heading', { level: 1, name: 'Entra na tua conta' })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Navegação principal' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Fui ao ginásio' })).toHaveCount(0)
+  })
+
+  test('as páginas internas não se abrem escrevendo o endereço', async ({ page }) => {
+    for (const rota of ['/#/treino', '/#/conquistas', '/#/motivacao']) {
+      await page.goto(rota)
+      await expect(page.getByRole('heading', { level: 1, name: 'Entra na tua conta' })).toBeVisible()
+      await expect(page.getByRole('navigation', { name: 'Navegação principal' })).toHaveCount(0)
+    }
+  })
+
+  test('não faz nenhum pedido ao servidor se os campos estiverem vazios', async ({ page }) => {
+    let pedidos = 0
+    await page.route('**/auth/v1/token*', (rota) => {
+      pedidos += 1
+      return rota.fulfill({ status: 200, json: {} })
+    })
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Entrar na conta' }).tap()
+    await expect(page.getByText('Escreve o teu email.')).toBeVisible()
+    await expect(page.getByText('Escreve a tua palavra-passe.')).toBeVisible()
+    expect(pedidos).toBe(0)
+  })
+
+  test('mostra uma mensagem clara quando a palavra-passe está errada', async ({ page }) => {
+    await page.route('**/auth/v1/token*', (rota) =>
+      rota.fulfill({
+        status: 400,
+        json: { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' },
+      }),
+    )
+    await page.goto('/')
+    await page.getByLabel('Email').fill('ana@exemplo.pt')
+    await page.getByLabel('Palavra-passe').fill('errada123')
+    await page.getByRole('button', { name: 'Entrar na conta' }).tap()
+    await expect(page.getByRole('alert')).toHaveText('Email ou palavra-passe incorretos.')
+  })
+
+  test('criar conta mostra os campos extra e valida antes de enviar', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Criar conta', pressed: false }).tap()
+    await expect(page.getByLabel('Código de convite')).toBeVisible()
+    await page.getByRole('button', { name: 'Criar a minha conta' }).tap()
+    await expect(page.getByText('Escreve o teu nome.')).toBeVisible()
+    await expect(page.getByText('Escreve o código de convite.')).toBeVisible()
+  })
+
+  test('um convite recusado pelo servidor mostra uma mensagem em português', async ({ page }) => {
+    await page.route('**/auth/v1/signup*', (rota) =>
+      rota.fulfill({
+        // Resposta real do servidor, confirmada com um pedido verdadeiro.
+        status: 500,
+        json: { code: 'P0001', message: 'Convite inválido ou expirado' },
+      }),
+    )
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Criar conta', pressed: false }).tap()
+    await page.getByLabel('Nome').fill('Ana')
+    await page.getByLabel('Email').fill('ana@exemplo.pt')
+    await page.getByLabel('Palavra-passe').fill('segredo123')
+    await page.getByLabel('Código de convite').fill('errado123')
+    await page.getByRole('button', { name: 'Criar a minha conta' }).tap()
+    await expect(page.getByRole('alert')).toContainText('Convite inválido')
+  })
+
+  test('recuperar palavra-passe dá sempre a mesma resposta', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Esqueci-me da palavra-passe' }).tap()
+    await page.getByLabel('Email').fill('alguem@exemplo.pt')
+    await page.getByRole('button', { name: 'Enviar link' }).tap()
+    await expect(page.getByRole('status')).toContainText('Se existir uma conta')
+  })
+
+  test('o ecrã de entrada cabe no telemóvel sem scroll lateral', async ({ page }) => {
+    await page.goto('/')
+    const transborda = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    )
+    expect(transborda).toBe(false)
+  })
+
+  test('o tipo de campo certo para o Android sugerir email e guardar a palavra-passe', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByLabel('Email')).toHaveAttribute('type', 'email')
+    await expect(page.getByLabel('Email')).toHaveAttribute('autocomplete', 'email')
+    await expect(page.getByLabel('Palavra-passe')).toHaveAttribute('type', 'password')
+    await expect(page.getByLabel('Palavra-passe')).toHaveAttribute('autocomplete', 'current-password')
+  })
+})
+
+test.describe('com sessão', () => {
+  test.beforeEach(async ({ page }) => {
+    await entrarComoUtilizador(page)
+  })
+
+  test('entra directamente na app e mantém a sessão ao recarregar', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByRole('button', { name: 'Fui ao ginásio' })).toBeVisible()
+    await page.reload()
+    await expect(page.getByRole('button', { name: 'Fui ao ginásio' })).toBeVisible()
+  })
+
+  test('terminar sessão volta ao ecrã de entrada e não deixa voltar atrás', async ({ page }) => {
+    await page.goto('/#/conquistas')
+    await expect(page.getByText('Sessão iniciada como Teste.')).toBeVisible()
+    await page.getByRole('button', { name: 'Terminar sessão' }).tap()
+    await expect(page.getByRole('heading', { level: 1, name: 'Entra na tua conta' })).toBeVisible()
+
+    await page.goto('/#/treino')
+    await expect(page.getByRole('heading', { level: 1, name: 'Entra na tua conta' })).toBeVisible()
+    await page.reload()
+    await expect(page.getByRole('heading', { level: 1, name: 'Entra na tua conta' })).toBeVisible()
+  })
+})

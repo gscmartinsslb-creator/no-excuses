@@ -3,16 +3,23 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import App from './App'
+import { AuthContext } from './auth/contexto'
+import { authFalso } from './test/authFalso'
 
 const TERCA = new Date('2026-12-01T12:00:00Z')
 const QUARTA = new Date('2026-12-02T12:00:00Z')
 
+let authAtual = authFalso()
+
 function abrir(rota: string, hoje: Date = TERCA) {
+  authAtual = authFalso()
   const user = userEvent.setup()
   render(
-    <MemoryRouter initialEntries={[rota]}>
-      <App hoje={hoje} />
-    </MemoryRouter>,
+    <AuthContext.Provider value={authAtual}>
+      <MemoryRouter initialEntries={[rota]}>
+        <App hoje={hoje} />
+      </MemoryRouter>
+    </AuthContext.Provider>,
   )
   return user
 }
@@ -166,6 +173,13 @@ describe('ecrã Conquistas', () => {
     expect(screen.getByRole('progressbar', { name: 'XP para o próximo nível' })).toHaveAttribute('aria-valuenow', '40')
     expect(screen.getAllByText('Conquistada')).toHaveLength(3)
     expect(screen.getAllByText('Por conquistar')).toHaveLength(2)
+  })
+
+  it('mostra quem tem a sessão iniciada e permite terminá-la', async () => {
+    const user = abrir('/conquistas')
+    expect(screen.getByText('Sessão iniciada como Guilherme.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Terminar sessão' }))
+    expect(authAtual.sair).toHaveBeenCalledTimes(1)
   })
 
   it('o XP ganho num treino reflete-se aqui', async () => {

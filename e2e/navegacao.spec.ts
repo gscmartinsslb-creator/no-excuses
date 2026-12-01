@@ -1,4 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
+import { entrarComoUtilizador } from './ajudas'
+
+test.beforeEach(async ({ page }) => {
+  await entrarComoUtilizador(page)
+})
 
 /** Regista erros de JavaScript e mensagens de erro da consola durante o teste. */
 function vigiarErros(page: Page) {
