@@ -1,0 +1,122 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import type { OpenFoodFacts } from '../nutricao/openFoodFacts'
+import { AdicionarAlimento } from './AdicionarAlimento'
+
+const produto = { codigo: '5601009969135', nome: 'Iogurte Grego (pingo doce)' }
+const alimentoOff = { id: 'off-5601009969135', nome: 'Iogurte Grego (pingo doce)', kcal: 98, prot: 3.3, porcao: 125 }
+
+function abrir(off: Partial<OpenFoodFacts> = {}, aoGuardar = vi.fn(async () => ({ ok: true as const, valor: null }))) {
+  const falso: OpenFoodFacts = {
+    procurar: vi.fn(async () => ({ ok: true as const, valor: [produto] })),
+    carregar: vi.fn(async () => ({ ok: true as const, valor: alimentoOff })),
+    ...off,
+  }
+  const user = userEvent.setup()
+  render(<AdicionarAlimento refeicao="lanche" aoGuardar={aoGuardar} aoCancelar={vi.fn()} off={falso} />)
+  return { user, off: falso, aoGuardar }
+}
+
+const escrever = (user: ReturnType<typeof userEvent.setup>, texto: string) =>
+  user.type(screen.getByLabelText('Procurar alimento'), texto)
+
+describe('procurar no Open Food Facts', () => {
+  it('só aparece o botão depois de escreveres, e nada é pedido enquanto escreves', async () => {
+    const { user, off } = abrir()
+    expect(screen.queryByRole('button', { name: 'Procurar no Open Food Facts' })).not.toBeInTheDocument()
+    await escrever(user, 'iogurte grego')
+    expect(screen.getByRole('button', { name: 'Procurar no Open Food Facts' })).toBeInTheDocument()
+    expect(off.procurar).not.toHaveBeenCalled() // sem pesquisa a cada letra
+  })
+
+  it('pesquisa, escolhe o produto, vê os valores por 100 g e regista com a atribuição visível', async () => {
+    const { user, off, aoGuardar } = abrir()
+    await escrever(user, 'iogurte grego')
+    await user.click(screen.getByRole('button', { name: 'Procurar no Open Food Facts' }))
+    expect(off.procurar).toHaveBeenCalledWith('iogurte grego')
+    expect(screen.getByText(/© Open Food Facts contributors/)).toBeInTheDocument() // atribuição nos resultados
+    expect(screen.getByText(/O texto que escreveste é enviado para lá/)).toBeInTheDocument()
+
+    await user.click(await screen.findByRole('button', { name: /Iogurte Grego \(pingo doce\)/ }))
+    expect(off.carregar).toHaveBeenCalledWith('5601009969135')
+    expect(screen.getByLabelText('Quantidade em gramas')).toHaveValue('125') // a porção do produto
+    expect(screen.getByRole('status')).toHaveTextContent('123 kcal · 4,1 g de proteína')
+    expect(screen.getByText(/Valores de Open Food Facts/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Adicionar' }))
+    expect(aoGuardar).toHaveBeenCalledWith({
+      refeicao: 'lanche', nome: 'Iogurte Grego (pingo doce)', gramas: 125, calorias: 123, proteinaG: 4.1,
+    })
+  })
+
+  it('o link de atribuição abre num separador novo, sem ligar à janela de origem', async () => {
+    const { user } = abrir()
+    await escrever(user, 'iogurte')
+    await user.click(screen.getByRole('button', { name: 'Procurar no Open Food Facts' }))
+    const ligacao = await screen.findByRole('link', { name: 'Open Food Facts' })
+    expect(ligacao).toHaveAttribute('target', '_blank')
+    expect(ligacao).toHaveAttribute('rel', expect.stringContaining('noopener'))
+  })
+
+  it('sem produtos em Portugal, diz-o', async () => {
+    const { user } = abrir({ procurar: async () => ({ ok: true, valor: [] }) })
+    await escrever(user, 'zzzz')
+    await user.click(screen.getByRole('button', { name: 'Procurar no Open Food Facts' }))
+    expect(await screen.findByText('Nenhum produto encontrado em Portugal.')).toBeInTheDocument()
+  })
+
+  it('se a pesquisa falhar, mostra o erro e deixa tentar outra vez', async () => {
+    const procurar = vi
+      .fn<OpenFoodFacts['procurar']>()
+      .mockResolvedValueOnce({ ok: false, erro: 'Sem ligação à internet. Tenta outra vez.' })
+      .mockResolvedValueOnce({ ok: true, valor: [produto] })
+    const { user } = abrir({ procurar })
+    await escrever(user, 'iogurte')
+    await user.click(screen.getByRole('button', { name: 'Procurar no Open Food Facts' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Sem ligação')
+    await user.click(screen.getByRole('button', { name: 'Procurar no Open Food Facts' }))
+    expect(await screen.findByRole('button', { name: /Iogurte Grego/ })).toBeInTheDocument()
+  })
+
+  it('produto sem valores completos: mostra o erro e continua nos resultados', async () => {
+    const { user } = abrir({
+      carregar: async () => ({ ok: false, erro: 'Este produto não tem valores nutricionais completos. Escreve os valores à mão.' }),
+    })
+    await escrever(user, 'iogurte')
+    await user.click(screen.getByRole('button', { name: 'Procurar no Open Food Facts' }))
+    await user.click(await screen.findByRole('button', { name: /Iogurte Grego/ }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('não tem valores nutricionais completos')
+    expect(screen.queryByLabelText('Quantidade em gramas')).not.toBeInTheDocument()
+  })
+
+  it('mudar o texto limpa os resultados antigos', async () => {
+    const { user } = abrir()
+    await escrever(user, 'iogurte')
+    await user.click(screen.getByRole('button', { name: 'Procurar no Open Food Facts' }))
+    await screen.findByRole('button', { name: /Iogurte Grego/ })
+    await user.type(screen.getByLabelText('Procurar alimento'), ' natural')
+    expect(screen.queryByRole('button', { name: /Iogurte Grego/ })).not.toBeInTheDocument()
+  })
+
+  it('toques repetidos no botão só fazem uma pesquisa (o limite deles é baixo)', async () => {
+    let terminar: () => void = () => {}
+    const procurar = vi.fn<OpenFoodFacts['procurar']>(
+      () => new Promise((resolve) => { terminar = () => resolve({ ok: true, valor: [] }) }),
+    )
+    const { user } = abrir({ procurar })
+    await escrever(user, 'iogurte')
+    await user.tripleClick(screen.getByRole('button', { name: /Procurar no Open Food Facts|A procurar/ }))
+    terminar()
+    await waitFor(() => expect(procurar).toHaveBeenCalledTimes(1))
+  })
+
+  it('a tabela própria continua a funcionar sem tocar no Open Food Facts', async () => {
+    const { user, off } = abrir()
+    await escrever(user, 'frango')
+    await user.click(await screen.findByRole('button', { name: /Peito de frango grelhado/ }))
+    expect(screen.queryByText(/Valores de Open Food Facts/)).not.toBeInTheDocument()
+    expect(off.procurar).not.toHaveBeenCalled()
+    expect(off.carregar).not.toHaveBeenCalled()
+  })
+})

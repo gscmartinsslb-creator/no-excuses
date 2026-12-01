@@ -3,18 +3,27 @@ import { Campo } from '../auth/Campo'
 import type { Resultado } from '../dados/tipos'
 import { procurarAlimentos, valoresPara, type Alimento } from '../nutricao/alimentos'
 import { formatar, lerGramas, validarAlimento, type CamposAlimento } from '../nutricao/formularios'
+import { ATRIBUICAO_OFF, openFoodFacts, type OpenFoodFacts, type ProdutoEncontrado } from '../nutricao/openFoodFacts'
 import { NOMES_DAS_REFEICOES, type NovoAlimento, type Refeicao } from '../nutricao/tipos'
 
 type Props = {
   refeicao: Refeicao
   aoGuardar: (alimento: NovoAlimento) => Promise<Resultado<null>>
   aoCancelar: () => void
+  /** A ligação ao Open Food Facts (os testes trocam-na por uma falsa). */
+  off?: OpenFoodFacts
 }
+
+type Externo =
+  | { tipo: 'nenhum' }
+  | { tipo: 'a-procurar' }
+  | { tipo: 'erro'; erro: string }
+  | { tipo: 'resultados'; lista: ProdutoEncontrado[] }
 
 const CAMPOS_VAZIOS: CamposAlimento = { nome: '', gramas: '', calorias: '', proteina: '' }
 
 /** Adiciona um alimento a uma refeição: escolhido da tabela (com gramas) ou escrito à mão. */
-export function AdicionarAlimento({ refeicao, aoGuardar, aoCancelar }: Props) {
+export function AdicionarAlimento({ refeicao, aoGuardar, aoCancelar, off = openFoodFacts }: Props) {
   const [procura, setProcura] = useState('')
   const [escolhido, setEscolhido] = useState<Alimento | null>(null)
   const [gramas, setGramas] = useState('')
@@ -25,6 +34,9 @@ export function AdicionarAlimento({ refeicao, aoGuardar, aoCancelar }: Props) {
   const [aGuardar, setAGuardar] = useState(false)
   // Marca imediata: toques muito rápidos em "Adicionar" só registam uma vez.
   const emCurso = useRef(false)
+  const [externo, setExterno] = useState<Externo>({ tipo: 'nenhum' })
+  const [aCarregarProduto, setACarregarProduto] = useState<string | null>(null)
+  const emCursoOff = useRef(false)
 
   const resultados = escolhido ? [] : procurarAlimentos(procura)
   const gramasLidas = escolhido ? lerGramas(gramas) : null
@@ -44,6 +56,32 @@ export function AdicionarAlimento({ refeicao, aoGuardar, aoCancelar }: Props) {
     } finally {
       emCurso.current = false
       setAGuardar(false)
+    }
+  }
+
+  async function procurarNoOff() {
+    if (emCursoOff.current || procura.trim() === '') return
+    emCursoOff.current = true
+    setExterno({ tipo: 'a-procurar' })
+    try {
+      const r = await off.procurar(procura)
+      setExterno(r.ok ? { tipo: 'resultados', lista: r.valor } : { tipo: 'erro', erro: r.erro })
+    } finally {
+      emCursoOff.current = false
+    }
+  }
+
+  async function escolherDoOff(produto: ProdutoEncontrado) {
+    if (emCursoOff.current) return
+    emCursoOff.current = true
+    setACarregarProduto(produto.codigo)
+    try {
+      const r = await off.carregar(produto.codigo)
+      if (r.ok) escolher(r.valor)
+      else setExterno({ tipo: 'erro', erro: r.erro })
+    } finally {
+      emCursoOff.current = false
+      setACarregarProduto(null)
     }
   }
 
@@ -111,6 +149,7 @@ export function AdicionarAlimento({ refeicao, aoGuardar, aoCancelar }: Props) {
               <Campo id="comida-gramas-tabela" etiqueta="Quantidade em gramas" type="text" inputMode="decimal"
                 autoComplete="off" value={gramas} onChange={(e) => setGramas(e.target.value)}
                 erro={gramasLidas === null ? 'Escreve um número entre 1 e 5000.' : undefined} />
+              {escolhido.id.startsWith('off-') ? <p className="muted">Valores de Open Food Facts ({ATRIBUICAO_OFF}). Confirma-os na embalagem.</p> : null}
               {previa ? (
                 <p role="status">
                   {previa.calorias} kcal · {formatar(previa.proteinaG)} g de proteína
@@ -129,7 +168,7 @@ export function AdicionarAlimento({ refeicao, aoGuardar, aoCancelar }: Props) {
           ) : (
             <>
               <Campo id="comida-procura" etiqueta="Procurar alimento" type="search" autoComplete="off" value={procura}
-                onChange={(e) => setProcura(e.target.value)} ajuda="Por exemplo: frango, arroz, banana." />
+                onChange={(e) => { setProcura(e.target.value); setExterno({ tipo: 'nenhum' }) }} ajuda="Por exemplo: frango, arroz, banana." />
               {resultados.length > 0 ? (
                 <ul className="fav-list" aria-label="Resultados">
                   {resultados.map((a) => (
@@ -142,7 +181,35 @@ export function AdicionarAlimento({ refeicao, aoGuardar, aoCancelar }: Props) {
                   ))}
                 </ul>
               ) : procura.trim() !== '' ? (
-                <p className="muted">Nenhum alimento encontrado. Podes escrever os valores à mão.</p>
+                <p className="muted">Nenhum alimento na tua tabela. Podes procurar no Open Food Facts ou escrever à mão.</p>
+              ) : null}
+
+              {procura.trim() !== '' ? (
+                <button type="button" className="btn" onClick={() => void procurarNoOff()} disabled={externo.tipo === 'a-procurar' || aCarregarProduto !== null}>
+                  {externo.tipo === 'a-procurar' ? 'A procurar…' : 'Procurar no Open Food Facts'}
+                </button>
+              ) : null}
+              {externo.tipo === 'erro' ? <p className="alert alert--error" role="alert">{externo.erro}</p> : null}
+              {externo.tipo === 'resultados' ? (
+                <>
+                  {externo.lista.length === 0 ? (
+                    <p className="muted">Nenhum produto encontrado em Portugal.</p>
+                  ) : (
+                    <ul className="fav-list" aria-label="Resultados do Open Food Facts">
+                      {externo.lista.map((p) => (
+                        <li key={p.codigo}>
+                          <button type="button" className="btn resultado-alimento" onClick={() => void escolherDoOff(p)} disabled={aCarregarProduto !== null}>
+                            <span>{p.nome}</span>
+                            {aCarregarProduto === p.codigo ? <span className="muted">A carregar os valores…</span> : null}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <p className="muted">
+                    Dados de <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener noreferrer">Open Food Facts</a> ({ATRIBUICAO_OFF}), licença ODbL. O texto que escreveste é enviado para lá.
+                  </p>
+                </>
               ) : null}
               <div className="form-acoes">
                 <button type="button" className="btn" onClick={aoCancelar}>

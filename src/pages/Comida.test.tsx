@@ -140,7 +140,7 @@ describe('adicionar um alimento da tabela', () => {
     await aguardar()
     await user.click(screen.getByRole('button', { name: 'Adicionar ao almoço' }))
     await user.type(screen.getByLabelText('Procurar alimento'), 'zzzz')
-    expect(screen.getByText(/Nenhum alimento encontrado/)).toBeInTheDocument()
+    expect(screen.getByText(/Nenhum alimento na tua tabela/)).toBeInTheDocument()
 
     await user.clear(screen.getByLabelText('Procurar alimento'))
     await user.type(screen.getByLabelText('Procurar alimento'), 'arroz')

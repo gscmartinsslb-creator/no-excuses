@@ -119,3 +119,76 @@ test('o ecrã Comida e a barra de 5 separadores cabem no telemóvel', async ({ p
   // Todos na mesma linha (nenhum "caiu" para uma segunda linha).
   expect(new Set(caixas.map((c) => Math.round(c!.y))).size).toBe(1)
 })
+
+test.describe('Open Food Facts', () => {
+  /** Simula o Open Food Facts (o browser exige os cabeçalhos CORS, como os verdadeiros). */
+  async function simularOff(page: Page, opcoes: { semValores?: boolean } = {}) {
+    const pedidos: string[] = []
+    const cors = { 'access-control-allow-origin': '*' }
+    await page.route('https://search.openfoodfacts.org/**', (rota) => {
+      pedidos.push(rota.request().url())
+      return rota.fulfill({
+        status: 200, headers: cors, contentType: 'application/json',
+        body: JSON.stringify({ hits: [{ code: '5601009969135', product_name: 'Iogurte Grego', brands: ['xx:pingo-doce'] }] }),
+      })
+    })
+    await page.route('https://world.openfoodfacts.org/**', (rota) => {
+      pedidos.push(rota.request().url())
+      const nutriments = opcoes.semValores ? {} : { 'energy-kcal_100g': 98, proteins_100g: 3.3 }
+      return rota.fulfill({
+        status: 200, headers: cors, contentType: 'application/json',
+        body: JSON.stringify({ status: 1, product: { product_name: 'Iogurte Grego', brands: 'Pingo Doce', nutriments, serving_quantity: 125 } }),
+      })
+    })
+    return pedidos
+  }
+
+  async function pesquisar(page: Page) {
+    await page.getByRole('button', { name: 'Adicionar ao lanche' }).tap()
+    await page.getByLabel('Procurar alimento').fill('iogurte grego')
+    await page.getByRole('button', { name: 'Procurar no Open Food Facts' }).tap()
+  }
+
+  test('só pesquisa ao tocar no botão e regista o produto com os valores certos', async ({ page }) => {
+    const pedidos = await simularOff(page)
+    const { comida } = await entrarComoUtilizador(page)
+    await page.goto('/#/comida')
+    await page.getByRole('button', { name: 'Adicionar ao lanche' }).tap()
+    await page.getByLabel('Procurar alimento').fill('iogurte grego')
+    expect(pedidos).toHaveLength(0) // escrever não pesquisa
+
+    await page.getByRole('button', { name: 'Procurar no Open Food Facts' }).tap()
+    await expect(page.getByText(/© Open Food Facts contributors/)).toBeVisible()
+    expect(decodeURIComponent(pedidos[0]!)).toContain('iogurte grego countries:"en:portugal"')
+
+    await page.getByRole('button', { name: /Iogurte Grego \(pingo doce\)/ }).tap()
+    await expect(page.getByLabel('Quantidade em gramas')).toHaveValue('125')
+    await expect(page.getByRole('status')).toContainText('123 kcal · 4,1 g de proteína')
+    await page.getByRole('button', { name: 'Adicionar', exact: true }).tap()
+
+    await expect(page.getByRole('list', { name: 'Alimentos: Lanche' })).toContainText('123 kcal')
+    // O nome guardado vem da ficha do produto (a marca com maiúsculas), não da lista da pesquisa.
+    expect(comida[0]).toMatchObject({ nome: 'Iogurte Grego (Pingo Doce)', gramas: 125, calorias: 123, proteinaG: 4.1 })
+  })
+
+  test('produto sem valores nutricionais pede para escrever à mão', async ({ page }) => {
+    await simularOff(page, { semValores: true })
+    await entrarComoUtilizador(page)
+    await page.goto('/#/comida')
+    await pesquisar(page)
+    await page.getByRole('button', { name: /Iogurte Grego/ }).tap()
+    await expect(page.getByRole('alert')).toContainText('não tem valores nutricionais completos')
+  })
+
+  test('se o Open Food Facts estiver em baixo, a app continua a funcionar', async ({ page }) => {
+    await page.route('https://search.openfoodfacts.org/**', (rota) =>
+      rota.fulfill({ status: 503, headers: { 'access-control-allow-origin': '*' }, body: '' }),
+    )
+    await entrarComoUtilizador(page)
+    await page.goto('/#/comida')
+    await pesquisar(page)
+    await expect(page.getByRole('alert')).toContainText('está ocupado')
+    await page.getByRole('button', { name: 'Escrever à mão' }).tap()
+    await expect(page.getByLabel('Nome do alimento')).toBeVisible()
+  })
+})
