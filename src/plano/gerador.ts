@@ -13,6 +13,12 @@ import type {
   RespostasPlano,
 } from './tipos'
 import { DIAS_POR_SEMANA, DURACOES, EQUIPAMENTOS, NIVEIS, OBJETIVOS } from './tipos'
+import { minutosEstimados } from './duracao'
+
+/** Um treino pode passar até 10% do tempo escolhido; acima disso é encurtado. */
+export const TOLERANCIA_DE_TEMPO = 1.1
+const MIN_EXERCICIOS_POR_DIA = 3
+const MIN_SERIES = 2
 
 /*
  * Gerador de plano POR REGRAS. Não usa IA: o mesmo questionário dá sempre o mesmo plano,
@@ -254,6 +260,39 @@ function prescricao(objetivo: Objetivo, nivel: Nivel, e: ExercicioBiblioteca): P
   return { series, repsMin: reps[0], repsMax: reps[1], descansoSeg }
 }
 
+/**
+ * Faz o treino caber no tempo escolhido, por esta ordem:
+ *  1. tira os últimos exercícios (os menos prioritários), mantendo pelo menos 3;
+ *  2. reduz séries, a começar pelo exercício que tem mais;
+ *  3. encurta os descansos.
+ */
+function ajustarAoTempo(
+  exercicios: readonly ExercicioPlano[],
+  duracaoMin: number,
+  ehDeTempo: (key: string) => boolean,
+): ExercicioPlano[] {
+  const limite = duracaoMin * TOLERANCIA_DE_TEMPO
+  let lista = exercicios.map((e) => ({ ...e }))
+  const demasiado = () => minutosEstimados(lista, ehDeTempo) > limite
+
+  while (demasiado() && lista.length > MIN_EXERCICIOS_POR_DIA) lista.pop()
+
+  while (demasiado()) {
+    let alvo = -1
+    lista.forEach((e, i) => {
+      if (e.series > MIN_SERIES && (alvo === -1 || e.series >= (lista[alvo] as ExercicioPlano).series)) alvo = i
+    })
+    if (alvo === -1) break
+    ;(lista[alvo] as ExercicioPlano).series -= 1
+  }
+
+  for (const tecto of [90, 60]) {
+    if (!demasiado()) break
+    lista = lista.map((e) => ({ ...e, descansoSeg: Math.min(e.descansoSeg, tecto) }))
+  }
+  return lista
+}
+
 function validarRespostas(r: RespostasPlano): void {
   if (!OBJETIVOS.includes(r.objetivo)) throw new Error(`Objetivo inválido: ${String(r.objetivo)}`)
   if (!NIVEIS.includes(r.nivel)) throw new Error(`Nível inválido: ${String(r.nivel)}`)
@@ -283,6 +322,8 @@ export function gerarPlano(respostas: RespostasPlano, biblioteca: readonly Exerc
 
   const usadosNoPlano = new Set<string>()
   const resultado: DiaPlano[] = []
+  const tempoPorKey = new Map(biblioteca.map((e) => [e.key, e.tempo]))
+  const ehDeTempo = (key: string) => tempoPorKey.get(key) ?? false
 
   tipos.forEach((tipo, indice) => {
     const def = TIPOS_DIA[tipo]
@@ -320,17 +361,20 @@ export function gerarPlano(respostas: RespostasPlano, biblioteca: readonly Exerc
       usadosNoDia.add(extra.key)
     }
 
-    escolhidos.forEach((e) => usadosNoPlano.add(e.key))
+    const prescritos = escolhidos.map((e) => ({
+      exercicioKey: e.key,
+      ...prescricao(respostas.objetivo, respostas.nivel, e),
+    }))
+    const exercicios = ajustarAoTempo(prescritos, respostas.duracaoMin, ehDeTempo)
+    // Só conta como "já usado no plano" o que ficou mesmo no treino.
+    exercicios.forEach((e) => usadosNoPlano.add(e.exercicioKey))
 
     resultado.push({
       posicao: indice + 1,
       diaSemana: dias[indice] as number,
       nome,
       foco: def.foco,
-      exercicios: escolhidos.map((e) => ({
-        exercicioKey: e.key,
-        ...prescricao(respostas.objetivo, respostas.nivel, e),
-      })),
+      exercicios,
     })
   })
 

@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Campo } from '../auth/Campo'
 import { useDados } from '../dados/contexto'
 import { nomeCompleto } from '../lib/dias'
-import { BIBLIOTECA } from '../plano/biblioteca'
+import { BIBLIOTECA, exercicioPorKey } from '../plano/biblioteca'
+import { minutosEstimados } from '../plano/duracao'
 import { nomeDoExercicio, textoSeries } from '../plano/formatar'
 import { gerarPlano } from '../plano/gerador'
 import { diaDeIso } from '../plano/semana'
@@ -320,7 +321,10 @@ export function Onboarding({ aoConcluir }: { aoConcluir: (plano: Plano) => void 
                     <h2 className="section-title">
                       {nomeCompleto(diaDeIso(dia.diaSemana))} · {dia.nome}
                     </h2>
-                    <p className="muted">{dia.foco}</p>
+                    <p className="muted">
+                      {dia.foco} · cerca de{' '}
+                      {Math.round(minutosEstimados(dia.exercicios, (k) => exercicioPorKey(k)?.tempo ?? false))} min
+                    </p>
                     <ul className="exercise-preview">
                       {dia.exercicios.map((e) => (
                         <li key={e.exercicioKey}>

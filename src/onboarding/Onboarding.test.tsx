@@ -211,6 +211,18 @@ describe('revisão e guardar', () => {
     expect(screen.queryByText(/trabalho de costas é limitado/)).not.toBeInTheDocument()
   })
 
+  it('mostra a duração estimada de cada treino, dentro do tempo escolhido', async () => {
+    const { user } = abrir()
+    await responderQuestionario(user) // 60 minutos
+    const estimativas = screen.getAllByText(/cerca de \d+ min/)
+    expect(estimativas).toHaveLength(2)
+    for (const e of estimativas) {
+      const minutos = Number(/cerca de (\d+) min/.exec(e.textContent ?? '')?.[1])
+      expect(minutos).toBeGreaterThan(20)
+      expect(minutos).toBeLessThanOrEqual(66)
+    }
+  })
+
   it('em casa sem material, avisa que o trabalho de costas é limitado', async () => {
     const { user } = abrir()
     await responderQuestionario(user, { equipamento: /Em casa, sem material/, nivel: /Iniciante/ })

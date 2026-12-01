@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BIBLIOTECA, exercicioPorKey } from './biblioteca'
+import { minutosEstimados } from './duracao'
 import { diasPadrao, gerarPlano } from './gerador'
 import {
   DIAS_POR_SEMANA,
@@ -153,6 +154,16 @@ describe('gerarPlano: todas as 720 combinações do questionário', () => {
     }
   })
 
+  it('cada treino cabe no tempo escolhido (no máximo 10% acima), em todas as combinações', () => {
+    const ehDeTempo = (key: string) => exercicioPorKey(key)?.tempo ?? false
+    for (const r of combinacoes) {
+      for (const dia of gerarPlano(r, BIBLIOTECA).dias) {
+        const minutos = minutosEstimados(dia.exercicios, ehDeTempo)
+        expect(minutos, `${descrever(r)} ${dia.nome}: ${minutos.toFixed(0)} min`).toBeLessThanOrEqual(r.duracaoMin * 1.1)
+      }
+    }
+  })
+
   it('é determinístico: as mesmas respostas dão sempre o mesmo plano', () => {
     for (const r of combinacoes.filter((_, i) => i % 7 === 0)) {
       expect(gerarPlano(r, BIBLIOTECA)).toEqual(gerarPlano(r, BIBLIOTECA))
@@ -272,6 +283,50 @@ describe('gerarPlano: ajustes por objetivo, nível e duração', () => {
         expect(['supino-plano', 'agachamento-barra', 'peso-morto', 'barra-fixa']).not.toContain(e.exercicioKey)
       }
     }
+  })
+})
+
+describe('gerarPlano: respeitar o tempo disponível', () => {
+  const ehDeTempo = (key: string) => exercicioPorKey(key)?.tempo ?? false
+
+  it('um treino de força curto é encurtado, mantendo pelo menos 3 exercícios', () => {
+    const plano = gerarPlano(
+      respostas({ objetivo: 'forca', nivel: 'avancado', diasPorSemana: 3, duracaoMin: 30 }),
+      BIBLIOTECA,
+    )
+    for (const dia of plano.dias) {
+      expect(dia.exercicios.length).toBeGreaterThanOrEqual(3)
+      expect(minutosEstimados(dia.exercicios, ehDeTempo)).toBeLessThanOrEqual(33)
+    }
+  })
+
+  it('quando o treino já cabe, não é alterado (o plano do Guilherme mantém 6 exercícios com 4 séries)', () => {
+    const plano = gerarPlano(
+      respostas({ objetivo: 'forca', nivel: 'intermedio', diasPorSemana: 2, diasSemana: [2, 4], duracaoMin: 60 }),
+      BIBLIOTECA,
+    )
+    expect(plano.dias.map((d) => d.exercicios.length)).toEqual([6, 6])
+    expect(plano.dias[0]!.exercicios.filter((e) => e.series === 4)).toHaveLength(5)
+    expect(plano.dias[0]!.exercicios.every((e) => e.descansoSeg === 150 || ehDeTempo(e.exercicioKey))).toBe(true)
+  })
+
+  it('tira os exercícios do fim da lista, não os do princípio (os de base ficam)', () => {
+    const longo = gerarPlano(respostas({ objetivo: 'forca', diasPorSemana: 3, duracaoMin: 90 }), BIBLIOTECA)
+    const curto = gerarPlano(respostas({ objetivo: 'forca', diasPorSemana: 3, duracaoMin: 30 }), BIBLIOTECA)
+    for (let i = 0; i < 3; i++) {
+      const k = (p: typeof longo) => p.dias[i]!.exercicios.map((e) => e.exercicioKey)
+      expect(k(curto)[0]).toBe(k(longo)[0])
+    }
+  })
+
+  it('a duração estimada é igual ou menor com menos tempo disponível', () => {
+    const minutos = (duracaoMin: 30 | 45 | 60 | 90) =>
+      gerarPlano(respostas({ objetivo: 'forca', diasPorSemana: 3, duracaoMin }), BIBLIOTECA).dias.map((d) =>
+        minutosEstimados(d.exercicios, ehDeTempo),
+      )
+    const m30 = minutos(30)
+    const m90 = minutos(90)
+    m30.forEach((m, i) => expect(m).toBeLessThanOrEqual(m90[i]!))
   })
 })
 
