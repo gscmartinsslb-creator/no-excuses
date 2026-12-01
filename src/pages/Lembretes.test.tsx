@@ -126,11 +126,12 @@ describe('ativar', () => {
     expect(screen.getByRole('button', { name: 'Ativar lembretes' })).toBeInTheDocument()
   })
 
-  it('se o browser falhar a subscrever, mostra um erro simples', async () => {
-    const push = pushFalso({ subscrever: vi.fn(async () => { throw new Error('AbortError') }) })
+  it('se o browser falhar a subscrever, explica a causa e mostra o nome técnico do erro', async () => {
+    const push = pushFalso({ subscrever: vi.fn(async () => { throw new DOMException('push service error', 'AbortError') }) })
     const { user } = abrir({ push })
     await user.click(await screen.findByRole('button', { name: 'Ativar lembretes' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Algo correu mal')
+    expect(await screen.findByRole('alert')).toHaveTextContent('serviço de notificações do Google não respondeu')
+    expect(screen.getByRole('alert')).toHaveTextContent('(AbortError)')
   })
 
   it('toques repetidos só ativam uma vez', async () => {

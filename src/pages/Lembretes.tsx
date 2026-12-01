@@ -7,6 +7,7 @@ import {
   minutosParaHora,
   type ConfigLembretes,
 } from '../lembretes/tipos'
+import { explicarErroDePush } from '../lembretes/erros'
 import { pushDoBrowser, type PushApi } from '../lembretes/push'
 
 type Estado =
@@ -48,8 +49,8 @@ export function Lembretes({ push = pushDoBrowser }: { push?: PushApi }) {
     setMensagem(null)
     try {
       await acao()
-    } catch {
-      setMensagem({ tipo: 'erro', texto: 'Algo correu mal. Tenta outra vez dentro de instantes.' })
+    } catch (erro) {
+      setMensagem({ tipo: 'erro', texto: explicarErroDePush(erro) })
     } finally {
       emCurso.current = false
       setATrabalhar(false)

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { criarDadosSupabase } from '../dados/dadosSupabase'
 import { chavePushDeResposta, lembretesDeLinha, resultadoDoTesteDeResposta } from '../dados/mapeamento'
 import { afterEach } from 'vitest'
+import { explicarErroDePush } from './erros'
 import { chaveEmBytes, pushDoBrowser } from './push'
 import { horaParaMinutos, minutosParaHora } from './tipos'
 
@@ -208,5 +209,23 @@ describe('pushDoBrowser', () => {
   it('cancelar sem subscrição devolve null', async () => {
     instalar({ registo: { pushManager: { getSubscription: async () => null } } })
     expect(await pushDoBrowser.cancelar()).toBeNull()
+  })
+})
+describe('explicarErroDePush', () => {
+  it.each([
+    ['NotAllowedError', /não deixou ativar as notificações/],
+    ['AbortError', /serviço de notificações do Google não respondeu/],
+    ['InvalidStateError', /recuperar de uma ativação anterior/],
+    ['NotSupportedError', /não deixa ativar as notificações/],
+    ['SecurityError', /não deixa ativar as notificações/],
+  ])('%s tem uma explicação própria e mostra o nome técnico', (nome, parte) => {
+    const texto = explicarErroDePush(new DOMException('x', nome))
+    expect(texto).toMatch(parte)
+    expect(texto).toContain(`(${nome})`)
+  })
+
+  it('um erro desconhecido tem a mensagem geral, com o nome técnico', () => {
+    expect(explicarErroDePush(new TypeError('x'))).toBe('Não foi possível ativar as notificações. Tenta outra vez dentro de instantes. (TypeError)')
+    expect(explicarErroDePush('texto')).toContain('(string)')
   })
 })
