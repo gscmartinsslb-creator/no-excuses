@@ -77,6 +77,42 @@ test.describe('criar um exercício meu', () => {
   })
 })
 
+test.describe('vídeo de um exercício meu', () => {
+  test('não contacta o YouTube até tocares em "Ver vídeo"', async ({ page }) => {
+    const pedidosAoYoutube: string[] = []
+    await page.route(/youtube(-nocookie)?\.com/, (rota) => {
+      pedidosAoYoutube.push(rota.request().url())
+      return rota.fulfill({ contentType: 'text/html', body: '<p>vídeo simulado</p>' })
+    })
+    await entrarComoUtilizador(page)
+    await abrirFormulario(page)
+    await criar(page, 'Remada no TRX', 'costas', 'https://youtu.be/dQw4w9WgXcQ')
+    await page.getByRole('button', { name: /Remada no TRX/ }).tap()
+
+    await expect(page.getByRole('button', { name: 'Ver vídeo' })).toBeVisible()
+    expect(pedidosAoYoutube).toHaveLength(0)
+
+    await page.getByRole('button', { name: 'Ver vídeo' }).tap()
+    const quadro = page.locator('iframe[title="Vídeo: Remada no TRX"]')
+    await expect(quadro).toHaveAttribute('src', /^https:\/\/www\.youtube-nocookie\.com\/embed\/dQw4w9WgXcQ/)
+    await expect.poll(() => pedidosAoYoutube.length).toBeGreaterThan(0)
+    expect(pedidosAoYoutube.every((u) => u.includes('youtube-nocookie.com'))).toBe(true)
+
+    const caixa = await quadro.boundingBox()
+    expect(caixa!.width).toBeLessThanOrEqual(412)
+    expect(caixa!.height / caixa!.width).toBeCloseTo(9 / 16, 1)
+  })
+
+  test('um exercício sem link não mostra o botão de vídeo', async ({ page }) => {
+    await entrarComoUtilizador(page)
+    await abrirFormulario(page)
+    await criar(page)
+    await page.getByRole('button', { name: /Remada no TRX/ }).tap()
+    await expect(page.getByLabel('Repetições, série 1')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Ver vídeo' })).toHaveCount(0)
+  })
+})
+
 test.describe('usar e remover um exercício meu', () => {
   test('regista séries nele e continuam lá depois de recarregar', async ({ page }) => {
     const { series } = await entrarComoUtilizador(page)

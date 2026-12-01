@@ -18,8 +18,10 @@ import { proximoTreino, treinoDoDia } from '../plano/semana'
 import type { ExercicioPlano } from '../plano/tipos'
 import { useProgresso } from '../progresso/contexto'
 import type { PontoHistorico, SerieRegistada } from '../progresso/tipos'
+import { videoDoExercicio } from '../plano/videos'
 import { ExercicioProprioForm } from './ExercicioProprioForm'
 import { SerieLinha } from './SerieLinha'
+import { VideoExercicio } from './VideoExercicio'
 
 type Carga =
   | { tipo: 'a-carregar' }
@@ -58,6 +60,7 @@ function ExercicioCartao({
   const idCorpo = `corpo-${chave}`
   const emSegundos = eDeTempo(chave, proprios)
   const nome = nomeDoExercicio(chave, proprios)
+  const video = videoDoExercicio(chave, proprios)
   const [aConfirmarRemocao, setAConfirmarRemocao] = useState(false)
   const [aRemover, setARemover] = useState(false)
   const [erroRemover, setErroRemover] = useState<string | null>(null)
@@ -104,6 +107,8 @@ function ExercicioCartao({
           <span className="last-time">
             {ultima ? textoUltimaVez(chave, ultima.pesoKg, ultima.reps, proprios) : 'Primeira vez neste exercício'}
           </span>
+
+          {video ? <VideoExercicio key={video.id} video={video} nomeDoExercicio={nome} /> : null}
 
           <div className="sets">
             <span className="sets-head">Série</span>
