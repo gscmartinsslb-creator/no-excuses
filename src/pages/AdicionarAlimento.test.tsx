@@ -120,3 +120,45 @@ describe('procurar no Open Food Facts', () => {
     expect(off.carregar).not.toHaveBeenCalled()
   })
 })
+
+describe('ler código de barras', () => {
+  async function abrirLeitor(off: Partial<OpenFoodFacts> = {}) {
+    const r = abrir(off)
+    await r.user.click(screen.getByRole('button', { name: 'Ler código de barras' }))
+    return r
+  }
+
+  it('o código escrito leva ao produto e daí às gramas, com a atribuição', async () => {
+    const { user, off, aoGuardar } = await abrirLeitor()
+    await user.type(screen.getByLabelText('Ou escreve o código'), '5601009969135')
+    await user.click(screen.getByRole('button', { name: 'Procurar código' }))
+    expect(off.carregar).toHaveBeenCalledWith('5601009969135')
+    expect(await screen.findByLabelText('Quantidade em gramas')).toHaveValue('125')
+    expect(screen.getByText(/Valores de Open Food Facts/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Adicionar' }))
+    expect(aoGuardar).toHaveBeenCalledWith(expect.objectContaining({ nome: 'Iogurte Grego (pingo doce)', gramas: 125 }))
+  })
+
+  it('um código desconhecido mostra o erro e fica no leitor para tentar outro', async () => {
+    const carregar = vi
+      .fn<OpenFoodFacts['carregar']>()
+      .mockResolvedValueOnce({ ok: false, erro: 'Não encontrámos este código no Open Food Facts. Escreve os valores à mão.' })
+      .mockResolvedValueOnce({ ok: true, valor: alimentoOff })
+    const { user } = await abrirLeitor({ carregar })
+    await user.type(screen.getByLabelText('Ou escreve o código'), '1234567890123')
+    await user.click(screen.getByRole('button', { name: 'Procurar código' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não encontrámos este código')
+
+    await user.clear(screen.getByLabelText('Ou escreve o código'))
+    await user.type(screen.getByLabelText('Ou escreve o código'), '5601009969135')
+    await user.click(screen.getByRole('button', { name: 'Procurar código' }))
+    expect(await screen.findByLabelText('Quantidade em gramas')).toBeInTheDocument()
+  })
+
+  it('"Voltar" regressa à procura sem pedir nada', async () => {
+    const { user, off } = await abrirLeitor()
+    await user.click(screen.getByRole('button', { name: 'Voltar' }))
+    expect(screen.getByLabelText('Procurar alimento')).toBeInTheDocument()
+    expect(off.carregar).not.toHaveBeenCalled()
+  })
+})

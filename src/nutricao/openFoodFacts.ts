@@ -19,6 +19,7 @@ const ERRO_REDE = 'Sem ligação à internet. Tenta outra vez.'
 const ERRO_OCUPADO = 'O Open Food Facts está ocupado. Tenta outra vez daqui a um minuto.'
 const ERRO_GERAL = 'O Open Food Facts não respondeu como esperado. Tenta outra vez ou escreve os valores à mão.'
 const ERRO_LIMITE = 'Fizeste muitas pesquisas seguidas. Espera um minuto e tenta outra vez.'
+const ERRO_NAO_ENCONTRADO = 'Não encontrámos este código no Open Food Facts. Escreve os valores à mão.'
 const ERRO_SEM_VALORES = 'Este produto não tem valores nutricionais completos. Escreve os valores à mão.'
 
 const CODIGO_DE_BARRAS = /^\d{8,14}$/
@@ -140,6 +141,7 @@ export function criarOpenFoodFacts({ pedir = (...a) => fetch(...a), agora = Date
       if (!podeLer()) return { ok: false, erro: ERRO_LIMITE }
       const r = await obterJson(`${URL_PRODUTO}/${codigo}.json?fields=product_name,brands,nutriments,serving_quantity`)
       if (!r.ok) return r
+      if (eObjeto(r.valor) && r.valor.status === 0) return { ok: false, erro: ERRO_NAO_ENCONTRADO }
       const alimento = alimentoDoProduto(r.valor, codigo)
       return alimento ? { ok: true, valor: alimento } : { ok: false, erro: ERRO_SEM_VALORES }
     },

@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '../auth/contexto'
@@ -55,21 +55,20 @@ describe('o que se mostra ao abrir', () => {
 
   it('mostra "a carregar" e só depois os campos', async () => {
     let terminar: () => void = () => {}
-    abrir({
-      dados: {
-        carregarSeriesDoDia: () =>
-          new Promise((resolve) => {
-            terminar = () => resolve({ ok: true, valor: [] })
-          }),
-      },
-    })
-    // Margem larga: este teste já falhou uma vez numa corrida com o computador muito ocupado.
+    const carregarSeriesDoDia = vi.fn<Dados['carregarSeriesDoDia']>(
+      () =>
+        new Promise((resolve) => {
+          terminar = () => resolve({ ok: true, valor: [] })
+        }),
+    )
+    abrir({ dados: { carregarSeriesDoDia } })
     expect(await screen.findByText('A carregar os teus registos…', {}, { timeout: 4000 })).toBeInTheDocument()
+    // O texto aparece antes de o pedido sair (o efeito corre logo a seguir): só se "termina" depois de ele existir.
+    await waitFor(() => expect(carregarSeriesDoDia).toHaveBeenCalled(), { timeout: 4000 })
     expect(screen.queryByLabelText('Carga em kg, série 1')).not.toBeInTheDocument()
     await act(async () => terminar())
     expect(await carga(1)).toBeInTheDocument()
   })
-
   it('"última vez" é o treino mais recente ANTES de hoje e o gráfico mostra a evolução', async () => {
     abrir({
       base: {

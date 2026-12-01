@@ -627,6 +627,20 @@ select.input {
   align-self: flex-start;
 }
 
+.camara-ecra {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #0f172a;
+}
+
+.camara-ecra video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .refeicao {
   display: flex;
   flex-direction: column;

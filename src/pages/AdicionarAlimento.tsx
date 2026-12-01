@@ -3,8 +3,10 @@ import { Campo } from '../auth/Campo'
 import type { Resultado } from '../dados/tipos'
 import { procurarAlimentos, valoresPara, type Alimento } from '../nutricao/alimentos'
 import { formatar, lerGramas, validarAlimento, type CamposAlimento } from '../nutricao/formularios'
+import type { SuporteDeCamara } from '../nutricao/camara'
 import { ATRIBUICAO_OFF, openFoodFacts, type OpenFoodFacts, type ProdutoEncontrado } from '../nutricao/openFoodFacts'
 import { NOMES_DAS_REFEICOES, type NovoAlimento, type Refeicao } from '../nutricao/tipos'
+import { LeitorDeCodigo } from './LeitorDeCodigo'
 
 type Props = {
   refeicao: Refeicao
@@ -12,6 +14,8 @@ type Props = {
   aoCancelar: () => void
   /** A ligação ao Open Food Facts (os testes trocam-na por uma falsa). */
   off?: OpenFoodFacts
+  /** Só para os testes: a câmara falsa (null = sem câmara). */
+  camara?: SuporteDeCamara | null
 }
 
 type Externo =
@@ -23,7 +27,7 @@ type Externo =
 const CAMPOS_VAZIOS: CamposAlimento = { nome: '', gramas: '', calorias: '', proteina: '' }
 
 /** Adiciona um alimento a uma refeição: escolhido da tabela (com gramas) ou escrito à mão. */
-export function AdicionarAlimento({ refeicao, aoGuardar, aoCancelar, off = openFoodFacts }: Props) {
+export function AdicionarAlimento({ refeicao, aoGuardar, aoCancelar, off = openFoodFacts, camara }: Props) {
   const [procura, setProcura] = useState('')
   const [escolhido, setEscolhido] = useState<Alimento | null>(null)
   const [gramas, setGramas] = useState('')
@@ -37,6 +41,9 @@ export function AdicionarAlimento({ refeicao, aoGuardar, aoCancelar, off = openF
   const [externo, setExterno] = useState<Externo>({ tipo: 'nenhum' })
   const [aCarregarProduto, setACarregarProduto] = useState<string | null>(null)
   const emCursoOff = useRef(false)
+  const [lerCodigo, setLerCodigo] = useState(false)
+  const [erroCodigo, setErroCodigo] = useState<string | null>(null)
+  const [aProcurarCodigo, setAProcurarCodigo] = useState(false)
 
   const resultados = escolhido ? [] : procurarAlimentos(procura)
   const gramasLidas = escolhido ? lerGramas(gramas) : null
@@ -85,6 +92,25 @@ export function AdicionarAlimento({ refeicao, aoGuardar, aoCancelar, off = openF
     }
   }
 
+  async function lerProdutoPorCodigo(codigo: string) {
+    if (emCursoOff.current) return
+    emCursoOff.current = true
+    setAProcurarCodigo(true)
+    setErroCodigo(null)
+    try {
+      const r = await off.carregar(codigo)
+      if (r.ok) {
+        setLerCodigo(false)
+        escolher(r.valor)
+      } else {
+        setErroCodigo(r.erro)
+      }
+    } finally {
+      emCursoOff.current = false
+      setAProcurarCodigo(false)
+    }
+  }
+
   function escolher(a: Alimento) {
     setEscolhido(a)
     setGramas(String(a.porcao))
@@ -106,6 +132,17 @@ export function AdicionarAlimento({ refeicao, aoGuardar, aoCancelar, off = openF
   }
 
   const nomeDaRefeicao = NOMES_DAS_REFEICOES[refeicao]
+  if (lerCodigo) {
+    return (
+      <LeitorDeCodigo
+        aoLer={(codigo) => void lerProdutoPorCodigo(codigo)}
+        aoCancelar={() => { setLerCodigo(false); setErroCodigo(null) }}
+        erro={erroCodigo}
+        aOcupar={aProcurarCodigo}
+        {...(camara !== undefined ? { suporte: camara } : {})}
+      />
+    )
+  }
   const mudar = (campo: keyof CamposAlimento, valor: string) => setCampos((c) => ({ ...c, [campo]: valor }))
 
   return (
@@ -214,6 +251,9 @@ export function AdicionarAlimento({ refeicao, aoGuardar, aoCancelar, off = openF
               <div className="form-acoes">
                 <button type="button" className="btn" onClick={aoCancelar}>
                   Cancelar
+                </button>
+                <button type="button" className="btn" onClick={() => setLerCodigo(true)}>
+                  Ler código de barras
                 </button>
                 <button type="button" className="btn" onClick={() => setAMao(true)}>
                   Escrever à mão

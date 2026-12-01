@@ -171,6 +171,62 @@ test.describe('Open Food Facts', () => {
     expect(comida[0]).toMatchObject({ nome: 'Iogurte Grego (Pingo Doce)', gramas: 125, calorias: 123, proteinaG: 4.1 })
   })
 
+  test('código de barras escrito: encontra o produto e regista-o', async ({ page }) => {
+    const pedidos = await simularOff(page)
+    const { comida } = await entrarComoUtilizador(page)
+    await page.goto('/#/comida')
+    await page.getByRole('button', { name: 'Adicionar ao lanche' }).tap()
+    await page.getByRole('button', { name: 'Ler código de barras' }).tap()
+    await page.getByLabel('Ou escreve o código').fill('5601 0099 69135')
+    await page.getByRole('button', { name: 'Procurar código' }).tap()
+    expect(pedidos.some((u) => u.includes('/api/v2/product/5601009969135.json'))).toBe(true)
+
+    await expect(page.getByLabel('Quantidade em gramas')).toHaveValue('125')
+    await page.getByRole('button', { name: 'Adicionar', exact: true }).tap()
+    await expect(page.getByRole('list', { name: 'Alimentos: Lanche' })).toContainText('123 kcal')
+    expect(comida).toHaveLength(1)
+  })
+
+  test('com câmara (simulada no browser): lê o código sozinho e desliga a câmara', async ({ page }) => {
+    await simularOff(page)
+    await page.addInitScript(() => {
+      const w = window as unknown as Record<string, unknown>
+      w.__camaraParada = false
+      w.BarcodeDetector = class {
+        async detect() {
+          return [{ rawValue: '5601009969135' }]
+        }
+      }
+      const faixa = { stop: () => { w.__camaraParada = true } }
+      const fluxo = new MediaStream()
+      fluxo.getTracks = () => [faixa as unknown as MediaStreamTrack]
+      Object.defineProperty(navigator, 'mediaDevices', {
+        configurable: true,
+        value: { getUserMedia: async () => fluxo },
+      })
+    })
+    await entrarComoUtilizador(page)
+    await page.goto('/#/comida')
+    await page.getByRole('button', { name: 'Adicionar ao lanche' }).tap()
+    await page.getByRole('button', { name: 'Ler código de barras' }).tap()
+    await page.getByRole('button', { name: 'Abrir a câmara' }).tap()
+
+    await expect(page.getByLabel('Quantidade em gramas')).toHaveValue('125', { timeout: 8000 })
+    expect(await page.evaluate(() => (window as unknown as Record<string, boolean>).__camaraParada)).toBe(true)
+  })
+
+  test('código desconhecido: mostra a mensagem e deixa escrever os valores à mão', async ({ page }) => {
+    await page.route('https://world.openfoodfacts.org/**', (rota) =>
+      rota.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify({ status: 0 }) }),
+    )
+    await entrarComoUtilizador(page)
+    await page.goto('/#/comida')
+    await page.getByRole('button', { name: 'Adicionar ao lanche' }).tap()
+    await page.getByRole('button', { name: 'Ler código de barras' }).tap()
+    await page.getByLabel('Ou escreve o código').fill('0000000000000')
+    await page.getByRole('button', { name: 'Procurar código' }).tap()
+    await expect(page.getByRole('alert')).toContainText('Não encontrámos este código')
+  })
   test('produto sem valores nutricionais pede para escrever à mão', async ({ page }) => {
     await simularOff(page, { semValores: true })
     await entrarComoUtilizador(page)

@@ -139,6 +139,11 @@ describe('cliente do Open Food Facts', () => {
     })
   })
 
+  it('carregar: um código que o Open Food Facts não conhece tem a sua própria mensagem', async () => {
+    const off = criarOpenFoodFacts({ pedir: (async () => resposta({ status: 0, status_verbose: 'no code or invalid code' })) as unknown as typeof fetch })
+    expect(await off.carregar('0000000000000')).toEqual({ ok: false, erro: 'Não encontrámos este código no Open Food Facts. Escreve os valores à mão.' })
+  })
+
   it.each([
     ['429', () => resposta({}, 429), 'ocupado'],
     ['503', () => resposta({}, 503), 'ocupado'],
