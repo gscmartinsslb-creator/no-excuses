@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest'
 import {
   camposIniciais,
   NOMES_DOS_GRUPOS,
+  parametrosPorOmissao,
   validarExercicioProprio,
+  validarParametros,
   type CamposExercicioProprio,
 } from './exercicioProprio'
+import { BIBLIOTECA } from './biblioteca'
 import { GRUPOS } from './tipos'
 
 function campos(parcial: Partial<CamposExercicioProprio> = {}): CamposExercicioProprio {
@@ -108,5 +111,50 @@ describe('validarExercicioProprio', () => {
 
   it('os valores por defeito, só com nome e grupo, são válidos', () => {
     expect(validarExercicioProprio({ ...camposIniciais(), nome: 'Teste', grupo: 'core' }).ok).toBe(true)
+  })
+})
+
+describe('validarParametros', () => {
+  const ok = { series: '3', repsMin: '8', repsMax: '10', descanso: '90' }
+
+  it('converte os textos em números', () => {
+    expect(validarParametros(ok, false)).toEqual({
+      ok: true,
+      valor: { series: 3, repsMin: 8, repsMax: 10, descansoSeg: 90 },
+    })
+  })
+
+  it('usa as mesmas mensagens do exercício próprio, com segundos se for de tempo', () => {
+    const r = validarParametros({ series: '0', repsMin: '0', repsMax: '300', descanso: '601' }, true)
+    expect(r.ok).toBe(false)
+    if (!r.ok) {
+      expect(r.erros.series).toBe('As séries têm de ser um número inteiro entre 1 e 10.')
+      expect(r.erros.repsMin).toBe('O mínimo de segundos tem de ser um número inteiro entre 1 e 200.')
+      expect(r.erros.repsMax).toBe('O máximo de segundos tem de ser um número inteiro entre 1 e 200.')
+      expect(r.erros.descanso).toBe('O descanso tem de ser um número inteiro de segundos entre 0 e 600.')
+    }
+  })
+
+  it('o mínimo não pode passar o máximo', () => {
+    const r = validarParametros({ ...ok, repsMin: '12', repsMax: '8' }, false)
+    expect(r.ok).toBe(false)
+    if (!r.ok) expect(r.erros.repsMax).toBe('O máximo tem de ser igual ou maior do que o mínimo.')
+  })
+})
+
+describe('parametrosPorOmissao', () => {
+  it('composto: 3 × 8-10 com 90 s', () => {
+    expect(parametrosPorOmissao({ composto: true, tempo: false })).toEqual({ series: '3', repsMin: '8', repsMax: '10', descanso: '90' })
+  })
+  it('isolamento: 3 × 10-15 com 60 s', () => {
+    expect(parametrosPorOmissao({ composto: false, tempo: false })).toEqual({ series: '3', repsMin: '10', repsMax: '15', descanso: '60' })
+  })
+  it('tempo: 3 × 30-45 s com 45 s de descanso', () => {
+    expect(parametrosPorOmissao({ composto: false, tempo: true })).toEqual({ series: '3', repsMin: '30', repsMax: '45', descanso: '45' })
+  })
+  it('os valores por omissão são sempre válidos para todos os exercícios da biblioteca', () => {
+    for (const e of BIBLIOTECA) {
+      expect(validarParametros(parametrosPorOmissao(e), e.tempo).ok, e.key).toBe(true)
+    }
   })
 })

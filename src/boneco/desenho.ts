@@ -101,6 +101,11 @@ export function desenhar(juntas: Juntas, adereco: readonly Adereco[], camara: Ca
         }
       }
       poligono([v3(x1, y1, -w), v3(x2, y2, -w), v3(x2, y2, w), v3(x1, y1, w)], COR.banco, COR.bancoBorda, -0.02)
+    } else if (a.tipo === 'paralelas') {
+      for (const z of [-0.25, 0.25]) {
+        for (const dx of [-0.4, 0.4]) linha(v3(a.x + dx, 0, z), v3(a.x + dx, a.y, z), 3, COR.bancoBorda, -0.02)
+        linha(v3(a.x - 0.4, a.y, z), v3(a.x + 0.4, a.y, z), 4, COR.placa)
+      }
     } else if (a.tipo === 'barraFixa') {
       for (const s of [-0.6, 0.6]) linha(v3(a.x, 0, s), v3(a.x, a.y, s), 3, COR.bancoBorda, -0.02)
       linha(v3(a.x, a.y, -0.6), v3(a.x, a.y, 0.6), 4, COR.placa)

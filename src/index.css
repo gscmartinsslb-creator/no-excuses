@@ -1424,3 +1424,14 @@ body[data-descanso='ativo'] .main {
 .resumo-treino h2 {
   scroll-margin-top: calc(var(--topbar-h) + 12px);
 }
+
+/* Adicionar da biblioteca */
+.lista-escolha {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 16px;
+  text-align: left;
+}

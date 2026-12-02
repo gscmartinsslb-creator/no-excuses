@@ -135,10 +135,10 @@ test.describe('usar e remover um exercício meu', () => {
     expect(proprios).toHaveLength(1)
   })
 
-  test('os exercícios da biblioteca não têm botão de remover', async ({ page }) => {
+  test('os exercícios da biblioteca também têm botão de remover (ver biblioteca-plano.spec.ts)', async ({ page }) => {
     await entrarComoUtilizador(page)
     await page.goto('/#/treino')
     await expect(page.getByLabel('Carga em kg, série 1')).toBeVisible() // primeiro exercício aberto
-    await expect(page.getByRole('button', { name: 'Remover do plano' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Remover do plano' })).toHaveCount(1)
   })
 })

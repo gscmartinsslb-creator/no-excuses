@@ -31,6 +31,8 @@ export function traduzirErro(erro: unknown): string {
   }
   // Limites do exercício próprio e das frases favoritas (código 54000 da base de dados): a mensagem do servidor já é clara.
   if (e.code === '54000' && /exerc[ií]cios|frases favoritas|alimentos por dia|telemóveis com lembretes/i.test(texto)) return texto
+  // Avisos de plano (exercício repetido no dia, último exercício do dia): as mensagens do servidor já são claras.
+  if ((e.code === '23505' || e.code === '23514') && /^(Este exercício já está|Cada dia precisa)/.test(texto)) return texto
   if (e.name === 'AuthRetryableFetchError' || /failed to fetch|networkerror|network request failed/i.test(texto)) {
     return ERRO_SEM_LIGACAO
   }

@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { Resultado } from '../dados/tipos'
-import type { NovoExercicioProprio, Plano } from './tipos'
+import type { NovoExercicioProprio, ParametrosExercicio, Plano } from './tipos'
 
 export const PlanoContext = createContext<Plano | null>(null)
 
@@ -16,7 +16,9 @@ export function usePlano(): Plano {
 /** O que se pode fazer ao plano (cada ação guarda na base de dados e atualiza o plano mostrado). */
 export type PlanoAcoes = {
   adicionarExercicioProprio: (diaId: string, exercicio: NovoExercicioProprio) => Promise<Resultado<null>>
-  removerExercicioProprio: (exercicioDoPlanoId: string) => Promise<Resultado<null>>
+  adicionarExercicioDaBiblioteca: (diaId: string, exercicioKey: string, parametros: ParametrosExercicio) => Promise<Resultado<null>>
+  /** Tira qualquer exercício do plano (o histórico fica). */
+  removerExercicioDoPlano: (exercicioDoPlanoId: string) => Promise<Resultado<null>>
 }
 
 export const PlanoAcoesContext = createContext<PlanoAcoes | null>(null)

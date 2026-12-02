@@ -78,13 +78,13 @@ function criar(id: string, a: Omit<Animacao, 'id'>) {
 
 /* ═══════════════════ Empurrar na horizontal ═══════════════════ */
 
-function supinoDeitado(nome: string, adereco: readonly Adereco[]): Omit<Animacao, 'id'> {
+function supinoDeitado(nome: string, adereco: readonly Adereco[], zCima = 0.28, zBaixo = 0.28): Omit<Animacao, 'id'> {
   const base = { tronco: -90, pelve: [0, 0.52] as const, perna: pe(0.45, TY, 0.14, CIMA) }
   return {
     nome,
     chaves: [
-      { ...base, braco: maoEm(-0.5, 1.12, 0.28, [0, -1, 0.5]) },
-      { ...base, braco: maoEm(-0.5, 0.74, 0.28, [0, -1, 0.7]) },
+      { ...base, braco: maoEm(-0.5, 1.12, zCima, [0, -1, 0.5]) },
+      { ...base, braco: maoEm(-0.5, 0.74, zBaixo, [0, -1, 0.7]) },
     ],
     adereco: [banco([-0.66, 0.4], [0.3, 0.4]), ...adereco],
     vista: 35,
@@ -92,6 +92,7 @@ function supinoDeitado(nome: string, adereco: readonly Adereco[]): Omit<Animacao
   }
 }
 criar('supino-barra', supinoDeitado('Supino com barra', [{ tipo: 'barra' }]))
+criar('supino-halteres', supinoDeitado('Supino com halteres', [{ tipo: 'halteres' }], 0.2, 0.34))
 
 {
   const P = [0, 0.5] as const
@@ -467,21 +468,27 @@ criar('rosca-polia', rosca('Rosca na polia', [{ tipo: 'cabo', x: 0.3, y: 0.08 }]
 
 /* ═══════════════════ Pernas ═══════════════════ */
 
-function agachamento(nome: string, peso: 'barra' | 'goblet' | 'livre'): Omit<Animacao, 'id'> {
+function agachamento(
+  nome: string,
+  peso: 'barra' | 'frontal' | 'goblet' | 'livre',
+  afastamento = 0.17,
+): Omit<Animacao, 'id'> {
   const mao =
     peso === 'barra'
       ? braco({ x: -0.1, y: 0.05, z: 0.22 }, [-0.5, -1, 0.3])
-      : peso === 'goblet'
+      : peso === 'frontal'
+        ? braco({ x: 0.17, y: 0.0, z: 0.1 }, [0.4, -1, 0.3])
+        : peso === 'goblet'
         ? braco({ x: 0.2, y: 0.02, z: 0.04 }, [0, -1, 0.1])
         : braco({ x: 0.5, y: 0.05, z: 0.06 }, [0, -1, 0.1])
-  const lean = peso === 'barra' ? 40 : 28
+  const lean = peso === 'barra' ? 40 : peso === 'frontal' ? 22 : 28
   return {
     nome,
     chaves: [
-      { pelve: [0, EM_PE_Y], tronco: peso === 'barra' ? 4 : 0, perna: pe(0, TY, 0.17), braco: mao },
-      { pelve: [-0.27, 0.52], tronco: lean, perna: pe(0, TY, 0.17), braco: mao },
+      { pelve: [0, EM_PE_Y], tronco: peso === 'barra' ? 4 : 0, perna: pe(0, TY, afastamento), braco: mao },
+      { pelve: [-0.27, 0.52], tronco: lean, perna: pe(0, TY, afastamento), braco: mao },
     ],
-    adereco: peso === 'barra' ? [{ tipo: 'barra' }] : peso === 'goblet' ? [{ tipo: 'halteres' }] : [],
+    adereco: peso === 'barra' || peso === 'frontal' ? [{ tipo: 'barra' }] : peso === 'goblet' ? [{ tipo: 'halteres' }] : [],
     vista: 30,
     segundos: 1.6,
   }
@@ -489,6 +496,8 @@ function agachamento(nome: string, peso: 'barra' | 'goblet' | 'livre'): Omit<Ani
 criar('agachamento-barra', agachamento('Agachamento com barra', 'barra'))
 criar('agachamento-goblet', agachamento('Agachamento goblet', 'goblet'))
 criar('agachamento-livre', agachamento('Agachamento livre', 'livre'))
+criar('agachamento-frontal', agachamento('Agachamento frontal', 'frontal'))
+criar('agachamento-sumo', agachamento('Agachamento sumo', 'goblet', 0.3))
 
 {
   const P = [0, 0.46] as const
@@ -815,6 +824,219 @@ criar('agachamento-livre', agachamento('Agachamento livre', 'livre'))
     ],
     adereco: [{ tipo: 'cabo', x: 0.05, y: 2.1 }],
     vista: 30,
+  })
+}
+
+/* ═══════════════════ Mais exercícios de ginásio ═══════════════════ */
+
+{
+  const base = { tronco: -90, pelve: [0, 0.52] as const, perna: pe(0.45, TY, 0.14, CIMA) }
+  const bancoFlat = banco([-0.66, 0.4], [0.3, 0.4])
+  criar('crucifixo-banco', {
+    nome: 'Crucifixo com halteres',
+    chaves: [
+      { ...base, braco: braco({ x: 0, y: 0.56, z: 0.04 }, CIMA) },
+      { ...base, braco: braco({ x: 0, y: -0.06, z: 0.55 }, [0, 0.3, 1]) },
+    ],
+    adereco: [bancoFlat, { tipo: 'halteres' }],
+    vista: 65,
+    centroX: -0.1,
+  })
+  criar('pullover-halter', {
+    nome: 'Pullover com haltere',
+    chaves: [
+      { ...base, braco: braco({ x: 0, y: 0.56, z: 0.07 }, CIMA) },
+      { ...base, braco: braco({ x: -0.5, y: 0.1, z: 0.07 }, CIMA) },
+    ],
+    adereco: [bancoFlat, { tipo: 'halteres' }],
+    vista: 40,
+    centroX: -0.15,
+  })
+  criar('skullcrusher', {
+    nome: 'Extensão de tríceps deitado',
+    chaves: [
+      { ...base, braco: braco({ x: 0, y: 0.56, z: 0.1 }, CIMA) },
+      { ...base, braco: braco({ x: -0.22, y: 0.2, z: 0.1 }, [0, 1, 0.1]) },
+    ],
+    adereco: [bancoFlat, { tipo: 'barra', placas: false }],
+    vista: 35,
+    centroX: -0.15,
+  })
+}
+
+{
+  const maos = maoEm(0, 1.0, 0.25, [-1, 0, 0.4])
+  const pernas = perna(-0.3, -0.62, [1, -0.3, 0])
+  criar('fundos-paralelas', {
+    nome: 'Fundos nas paralelas',
+    chaves: [
+      { pelve: [-0.13, 1.1], tronco: 15, perna: pernas, braco: maos },
+      { pelve: [-0.1, 0.72], tronco: 20, perna: pernas, braco: maos },
+    ],
+    adereco: [{ tipo: 'paralelas', x: 0, y: 1.0 }],
+    vista: 40,
+    segundos: 1.6,
+  })
+}
+
+{
+  const base = {
+    pelve: [0, 0.85] as const,
+    perna: pe(-0.62, 0.22, 0.1, [1, 0.2, 0]),
+    braco: braco({ x: 0.12, y: -0.12, z: 0.14 }, [0.3, -1, 0.5]),
+  }
+  criar('hiperextensao', {
+    nome: 'Hiperextensões',
+    chaves: [
+      { ...base, tronco: 130, pescoco: 10 },
+      { ...base, tronco: 88 },
+    ],
+    adereco: [banco([-0.2, 0.76], [0.18, 0.76], 0.34)],
+    vista: 35,
+    centroX: 0.1,
+  })
+}
+
+criar('elevacao-frontal', {
+  nome: 'Elevações frontais',
+  chaves: [
+    { ...emPe, tronco: 2, perna: pe(0, TY, 0.12), braco: braco({ x: 0.04, y: -0.55, z: 0.06 }, [0, -1, 0.3]) },
+    { ...emPe, tronco: 2, perna: pe(0, TY, 0.12), braco: braco({ x: 0.55, y: 0.05, z: 0.06 }, [0, -1, 0.3]) },
+  ],
+  adereco: [{ tipo: 'halteres' }],
+  vista: 40,
+})
+
+criar('remada-alta', {
+  nome: 'Remada alta',
+  chaves: [
+    { ...emPe, perna: pe(0, TY, 0.12), braco: braco({ x: 0.08, y: -0.5, z: 0.14 }, [0, -1, 0.5]) },
+    { ...emPe, perna: pe(0, TY, 0.12), braco: braco({ x: 0.1, y: -0.14, z: 0.12 }, [0, 0.6, 1]) },
+  ],
+  adereco: [{ tipo: 'barra' }],
+  vista: 35,
+})
+
+{
+  const base = { pelve: [0, 0.5] as const, tronco: 4, perna: pe(0.4, TY, 0.14, FRENTE) }
+  criar('rosca-scott', {
+    nome: 'Rosca scott',
+    chaves: [
+      { ...base, braco: braco({ x: 0.42, y: -0.42, z: 0.1 }, [0.7, -1, 0.1]) },
+      { ...base, braco: braco({ x: 0.1, y: 0.02, z: 0.1 }, [0.7, -1, 0.1]) },
+    ],
+    adereco: [assento(-0.22, 0.26, 0.45), banco([0, 0.82], [0.42, 0.46], 0.34, false), { tipo: 'barra', placas: false }],
+    vista: 40,
+    centroX: 0.1,
+  })
+}
+
+{
+  const base = {
+    pelve: [0, 0.5] as const,
+    tronco: 40,
+    pernaE: pe(0.42, TY, 0.3),
+    pernaD: pe(0.42, TY, 0.3),
+    bracoE: braco({ x: 0.12, y: -0.4, z: 0 }, [0, -1, 0.2]),
+  }
+  criar('rosca-concentrada', {
+    nome: 'Rosca concentrada',
+    chaves: [
+      { ...base, bracoD: braco({ x: 0.02, y: -0.55, z: 0.02 }, [0.3, -1, 0]) },
+      { ...base, bracoD: braco({ x: 0.12, y: -0.05, z: 0.02 }, [0.3, -1, 0]) },
+    ],
+    adereco: [assento(-0.22, 0.26, 0.45), { tipo: 'halteres', lado: 'd' }],
+    vista: 55,
+    centroX: 0.1,
+  })
+}
+
+{
+  const base = {
+    pelve: [-0.42, 0.78] as const,
+    tronco: 60,
+    perna: pe(0, TY, 0.14, FRENTE),
+    bracoE: braco({ x: 0.08, y: -0.56, z: 0.04 }),
+  }
+  criar('kickback-triceps', {
+    nome: 'Kickback de tríceps',
+    chaves: [
+      { ...base, bracoD: braco({ x: -0.3, y: -0.27, z: 0.04 }, [-1, 0.3, 0]) },
+      { ...base, bracoD: braco({ x: -0.57, y: 0, z: 0.04 }, [-1, 0.3, 0]) },
+    ],
+    adereco: [banco([0, 0.42], [0.5, 0.42], 0.3), { tipo: 'halteres', lado: 'd' }],
+    vista: 50,
+    centroX: -0.1,
+  })
+}
+
+{
+  const base = { pelve: [0, 0.55] as const, tronco: -8, braco: braco({ x: 0.1, y: -0.36, z: 0.06 }) }
+  criar('flexao-pernas-sentado', {
+    nome: 'Flexão de pernas sentado',
+    chaves: [
+      { ...base, perna: pe(0.85, 0.5, 0.14, [0.5, 1, 0]) },
+      { ...base, perna: pe(0.22, 0.12, 0.14, [0.5, 1, 0]) },
+    ],
+    adereco: [assento(-0.2, 0.3, 0.44), costas(-0.2, 0.44, 1.2)],
+    vista: 40,
+    centroX: 0.2,
+  })
+}
+
+{
+  const base = { pelve: [0, 0.55] as const, tronco: 0, braco: braco({ x: 0.3, y: -0.42, z: 0.14 }, [0, -1, 0.3]) }
+  criar('gemeos-sentado', {
+    nome: 'Gémeos sentado',
+    chaves: [
+      { ...base, pe: 0, perna: pe(0.45, TY, 0.14, [0.3, 1, 0]) },
+      { ...base, pe: -40, perna: pe(0.45, TY + 0.09, 0.14, [0.3, 1, 0]) },
+    ],
+    adereco: [assento(-0.22, 0.26, 0.44)],
+    vista: 40,
+    segundos: 1.2,
+    centroX: 0.1,
+  })
+}
+
+{
+  const base = { pelve: [0, 0.55] as const, tronco: -8, braco: braco({ x: 0.12, y: -0.32, z: 0.2 }, [0, -1, 0.3]) }
+  criar('abducao-ancas', {
+    nome: 'Abdução de ancas na máquina',
+    chaves: [
+      { ...base, perna: pe(0.38, 0.1, 0.12, [0.4, 1, 0.3]) },
+      { ...base, perna: pe(0.38, 0.1, 0.5, [0.4, 1, 0.9]) },
+    ],
+    adereco: [assento(-0.2, 0.3, 0.44), costas(-0.2, 0.44, 1.2)],
+    vista: 70,
+    centroX: 0.1,
+  })
+}
+
+{
+  const joelhos = pe(-0.45, 0.11, 0.1, [0.2, -1, 0])
+  criar('rolo-abdominal', {
+    nome: 'Rolo abdominal',
+    chaves: [
+      { pelve: [-0.1, 0.46], tronco: 62, perna: joelhos, braco: maoEm(0.3, 0.1, 0.15, [0, -1, 0.3]) },
+      { pelve: [-0.05, 0.46], tronco: 84, perna: joelhos, braco: maoEm(0.85, 0.1, 0.15, [0, -1, 0.3]) },
+    ],
+    vista: 35,
+    centroX: 0.15,
+    segundos: 1.7,
+  })
+}
+
+{
+  const maos = maoEm(0.1, 2.02, 0.28, [0, -1, 0.9])
+  criar('elevacao-joelhos', {
+    nome: 'Elevação de joelhos suspenso',
+    chaves: [
+      { pelve: [0, 1.0], tronco: 0, perna: perna(-0.12, -0.8, FRENTE), braco: maos },
+      { pelve: [0, 1.0], tronco: -8, perna: perna(0.3, -0.5, [1, 0.2, 0]), braco: maos },
+    ],
+    adereco: [{ tipo: 'barraFixa', x: 0.1, y: 2.02 }],
+    vista: 40,
   })
 }
 

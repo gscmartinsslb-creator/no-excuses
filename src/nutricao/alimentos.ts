@@ -1,4 +1,5 @@
 import dados from '../data/alimentos.json'
+import { normalizar } from '../lib/normalizar'
 
 /** Um alimento da tabela própria. Os valores são aproximados e por 100 g. */
 export type Alimento = {
@@ -12,12 +13,6 @@ export type Alimento = {
 
 export const ALIMENTOS: readonly Alimento[] = dados
 
-const normalizar = (texto: string) =>
-  texto
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .trim()
 
 /**
  * Procura na tabela por nome, sem ligar a acentos nem a maiúsculas. Todas as palavras escritas têm de aparecer.

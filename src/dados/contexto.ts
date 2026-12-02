@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react'
 import type { Acesso, NovoCorpo, NovoDiario, NovoSono, RegistoCorpo, RegistoDiario, RegistoSono, TipoBemEstar } from '../bemestar/tipos'
 import type { ConfigDeitar, ConfigLembretes, ResultadoDoTeste, SubscricaoPush } from '../lembretes/tipos'
 import type { AlimentoRegistado, BaseDasMetas, MetasDiarias, NovoAlimento } from '../nutricao/tipos'
-import type { NovoExercicioProprio, Plano } from '../plano/tipos'
+import type { NovoExercicioProprio, ParametrosExercicio, Plano } from '../plano/tipos'
 import type { PontoHistorico, SerieRegistada, TreinoRegistado } from '../progresso/tipos'
 import type { PerfilResumo, RespostasOnboarding, Resultado } from './tipos'
 
@@ -15,8 +15,10 @@ export type Dados = {
 
   /** Cria um exercício próprio e junta-o ao fim de um dia do plano. */
   adicionarExercicioProprio: (diaId: string, exercicio: NovoExercicioProprio) => Promise<Resultado<null>>
-  /** Tira um exercício próprio do plano (pelo id da linha do plano). Devolve se algo foi removido. */
-  removerExercicioProprio: (exercicioDoPlanoId: string) => Promise<Resultado<boolean>>
+  /** Junta um exercício da biblioteca ao fim de um dia do plano. */
+  adicionarExercicioDaBiblioteca: (diaId: string, exercicioKey: string, parametros: ParametrosExercicio) => Promise<Resultado<null>>
+  /** Tira qualquer exercício do plano (pelo id da linha do plano). Devolve se algo foi removido. */
+  removerExercicioDoPlano: (exercicioDoPlanoId: string) => Promise<Resultado<boolean>>
 
   /** Um resumo por treino registado (para o streak, a meta e o XP). */
   carregarTreinos: () => Promise<Resultado<TreinoRegistado[]>>

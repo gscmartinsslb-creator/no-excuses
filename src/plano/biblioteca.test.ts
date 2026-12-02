@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { BIBLIOTECA, exercicioPorKey } from './biblioteca'
+import { BIBLIOTECA, exercicioPorKey, procurarNaBiblioteca } from './biblioteca'
 import { gerarSqlBiblioteca } from './sqlBiblioteca'
 import { GRUPOS, MOVIMENTOS, NIVEIS, REQUISITOS } from './tipos'
 
@@ -55,5 +55,45 @@ describe('biblioteca de exercícios', () => {
   it('o ficheiro SQL da base de dados está sincronizado com a biblioteca', () => {
     const ficheiro = readFileSync('supabase/seed/biblioteca.sql', 'utf-8').replace(/\r\n/g, '\n')
     expect(ficheiro, 'Corre "npm run gerar:biblioteca" para atualizar o SQL').toBe(gerarSqlBiblioteca(BIBLIOTECA))
+  })
+})
+
+describe('procurarNaBiblioteca', () => {
+  const nenhum = new Set<string>()
+
+  it('sem filtros devolve toda a biblioteca por ordem alfabética', () => {
+    const r = procurarNaBiblioteca('', '', nenhum)
+    expect(r).toHaveLength(BIBLIOTECA.length)
+    const nomes = r.map((e) => e.nome)
+    expect(nomes).toEqual([...nomes].sort((a, b) => a.localeCompare(b, 'pt')))
+  })
+
+  it('esconde os exercícios que já estão no dia', () => {
+    const r = procurarNaBiblioteca('', '', new Set(['supino-plano']))
+    expect(r.some((e) => e.key === 'supino-plano')).toBe(false)
+    expect(r).toHaveLength(BIBLIOTECA.length - 1)
+  })
+
+  it('filtra por grupo muscular', () => {
+    const r = procurarNaBiblioteca('', 'biceps', nenhum)
+    expect(r.length).toBeGreaterThan(2)
+    expect(r.every((e) => e.grupo === 'biceps')).toBe(true)
+  })
+
+  it('pesquisa sem ligar a acentos nem a maiúsculas, e todas as palavras têm de aparecer', () => {
+    expect(procurarNaBiblioteca('GEMEOS', '', nenhum).some((e) => e.key === 'gemeos-sentado')).toBe(true)
+    const r = procurarNaBiblioteca('rosca scott', '', nenhum)
+    expect(r.map((e) => e.key)).toEqual(['rosca-scott'])
+  })
+
+  it('combina texto e grupo; sem resultados devolve lista vazia', () => {
+    expect(procurarNaBiblioteca('rosca', 'peito', nenhum)).toEqual([])
+    expect(procurarNaBiblioteca('zzzz', '', nenhum)).toEqual([])
+  })
+
+  it('os exercícios novos estão na biblioteca', () => {
+    for (const chave of ['supino-halteres', 'remada-t', 'arnold-press', 'rolo-abdominal', 'elevacao-joelhos-suspenso']) {
+      expect(exercicioPorKey(chave), chave).toBeDefined()
+    }
   })
 })

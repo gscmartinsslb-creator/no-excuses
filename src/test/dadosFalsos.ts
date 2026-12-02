@@ -148,17 +148,33 @@ export function dadosFalsos(parcial: Partial<Dados> = {}, base: BaseFalsa = {}):
       }
       return { ok: true, valor: null }
     }),
-    removerExercicioProprio: vi.fn<Dados['removerExercicioProprio']>(async (idDoPlano) => {
-      let removido = false
+    adicionarExercicioDaBiblioteca: vi.fn<Dados['adicionarExercicioDaBiblioteca']>(async (diaId, exercicioKey, parametros) => {
+      const dia = plano.dias.find((d) => d.id === diaId)
+      if (!dia) return { ok: false, erro: 'Dia de treino inválido' }
+      if (dia.exercicios.some((e) => e.exercicioKey === exercicioKey)) {
+        return { ok: false, erro: 'Este exercício já está neste dia' }
+      }
+      if (dia.exercicios.length >= 12) return { ok: false, erro: 'Este dia já tem o máximo de 12 exercícios' }
+      contador += 1
       plano = {
         ...plano,
-        dias: plano.dias.map((d) => {
-          const resto = d.exercicios.filter((e) => !(e.id === idDoPlano && e.exercicioKey.startsWith('u:')))
-          if (resto.length !== d.exercicios.length) removido = true
-          return { ...d, exercicios: resto }
-        }),
+        dias: plano.dias.map((d) =>
+          d.id === diaId
+            ? { ...d, exercicios: [...d.exercicios, { id: `pe-${contador}`, exercicioKey, ...parametros }] }
+            : d,
+        ),
       }
-      return { ok: true, valor: removido }
+      return { ok: true, valor: null }
+    }),
+    removerExercicioDoPlano: vi.fn<Dados['removerExercicioDoPlano']>(async (idDoPlano) => {
+      const dia = plano.dias.find((d) => d.exercicios.some((e) => e.id === idDoPlano))
+      if (!dia) return { ok: true, valor: false }
+      if (dia.exercicios.length <= 1) return { ok: false, erro: 'Cada dia precisa de pelo menos 1 exercício' }
+      plano = {
+        ...plano,
+        dias: plano.dias.map((d) => (d === dia ? { ...d, exercicios: d.exercicios.filter((e) => e.id !== idDoPlano) } : d)),
+      }
+      return { ok: true, valor: true }
     }),
 
     carregarTreinos: vi.fn<Dados['carregarTreinos']>(async () => ({

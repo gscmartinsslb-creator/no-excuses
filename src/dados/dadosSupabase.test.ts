@@ -229,17 +229,59 @@ describe('exercícios próprios', () => {
     expect(r).toEqual({ ok: false, erro: 'Este dia já tem o máximo de 12 exercícios' })
   })
 
-  it('removerExercicioProprio devolve se algo foi removido', async () => {
+  it('adicionarExercicioDaBiblioteca envia a chave e os valores escolhidos', async () => {
+    const { cliente, rpc } = clienteFalso({ rpc: { data: 'um-uuid' } })
+    const r = await criarDadosSupabase(cliente).adicionarExercicioDaBiblioteca('dia-1', 'rosca-scott', {
+      series: 4,
+      repsMin: 10,
+      repsMax: 15,
+      descansoSeg: 60,
+    })
+    expect(rpc.mock.calls[0] as unknown as ChamadaRpc).toEqual([
+      'add_library_exercise',
+      { p_plan_day_id: 'dia-1', p_exercise_key: 'rosca-scott', p_sets: 4, p_reps_min: 10, p_reps_max: 15, p_rest: 60 },
+    ])
+    expect(r).toEqual({ ok: true, valor: null })
+  })
+
+  it('exercício repetido no dia e último exercício do dia mostram a mensagem clara do servidor', async () => {
+    const repetido = clienteFalso({ rpc: { error: { code: '23505', message: 'Este exercício já está neste dia' } } })
+    expect(
+      await criarDadosSupabase(repetido.cliente).adicionarExercicioDaBiblioteca('d', 'rosca-scott', {
+        series: 3,
+        repsMin: 8,
+        repsMax: 10,
+        descansoSeg: 60,
+      }),
+    ).toEqual({ ok: false, erro: 'Este exercício já está neste dia' })
+    const ultimo = clienteFalso({ rpc: { error: { code: '23514', message: 'Cada dia precisa de pelo menos 1 exercício' } } })
+    expect(await criarDadosSupabase(ultimo.cliente).removerExercicioDoPlano('pe-1')).toEqual({
+      ok: false,
+      erro: 'Cada dia precisa de pelo menos 1 exercício',
+    })
+  })
+
+  it('outros erros de restrição continuam genéricos (nunca expõem detalhes internos)', async () => {
+    const { cliente } = clienteFalso({
+      rpc: { error: { code: '23514', message: 'new row violates check constraint "plan_exercises_sets_check"' } },
+    })
+    expect(await criarDadosSupabase(cliente).removerExercicioDoPlano('pe-1')).toEqual({
+      ok: false,
+      erro: 'Algo correu mal. Tenta outra vez dentro de instantes.',
+    })
+  })
+
+  it('removerExercicioDoPlano devolve se algo foi removido', async () => {
     const feito = clienteFalso({ rpc: { data: true } })
-    expect(await criarDadosSupabase(feito.cliente).removerExercicioProprio('pe-2')).toEqual({ ok: true, valor: true })
-    expect(feito.rpc.mock.calls[0] as unknown as ChamadaRpc).toEqual(['remove_custom_exercise', { p_plan_exercise_id: 'pe-2' }])
+    expect(await criarDadosSupabase(feito.cliente).removerExercicioDoPlano('pe-2')).toEqual({ ok: true, valor: true })
+    expect(feito.rpc.mock.calls[0] as unknown as ChamadaRpc).toEqual(['remove_plan_exercise', { p_plan_exercise_id: 'pe-2' }])
     const nada = clienteFalso({ rpc: { data: false } })
-    expect(await criarDadosSupabase(nada.cliente).removerExercicioProprio('pe-2')).toEqual({ ok: true, valor: false })
+    expect(await criarDadosSupabase(nada.cliente).removerExercicioDoPlano('pe-2')).toEqual({ ok: true, valor: false })
   })
 
   it('falhas de rede viram mensagens em português', async () => {
     const { cliente } = clienteFalso({ rpc: new TypeError('Failed to fetch') })
-    expect(await criarDadosSupabase(cliente).removerExercicioProprio('pe-2')).toEqual({
+    expect(await criarDadosSupabase(cliente).removerExercicioDoPlano('pe-2')).toEqual({
       ok: false,
       erro: 'Sem ligação à internet. Tenta outra vez.',
     })

@@ -197,7 +197,7 @@ describe('registar séries num exercício meu', () => {
           nome: 'Empurrar',
           foco: 'Peito, ombros e tríceps',
           exercicios: [
-            { exercicioKey: 'supino-plano', series: 2, repsMin: 6, repsMax: 8, descansoSeg: 90 },
+            { id: 'pe-0', exercicioKey: 'supino-plano', series: 2, repsMin: 6, repsMax: 8, descansoSeg: 90 },
             { id: 'pe-1', exercicioKey: 'u:abc', series: 2, repsMin: 8, repsMax: 12, descansoSeg: 60 },
           ],
         },
@@ -264,7 +264,7 @@ describe('remover um exercício meu', () => {
           nome: 'Empurrar',
           foco: 'Peito, ombros e tríceps',
           exercicios: [
-            { exercicioKey: 'supino-plano', series: 2, repsMin: 6, repsMax: 8, descansoSeg: 90 },
+            { id: 'pe-0', exercicioKey: 'supino-plano', series: 2, repsMin: 6, repsMax: 8, descansoSeg: 90 },
             { id: 'pe-1', exercicioKey: 'u:abc', series: 2, repsMin: 8, repsMax: 12, descansoSeg: 60 },
           ],
         },
@@ -286,10 +286,10 @@ describe('remover um exercício meu', () => {
     return r
   }
 
-  it('só os exercícios meus têm o botão de remover', async () => {
+  it('todos os exercícios têm o botão de remover, também os da biblioteca', async () => {
     const { user } = abrir({ base })
-    await user.click(await screen.findByRole('button', { name: /Supino plano/ }))
-    expect(screen.queryByRole('button', { name: 'Remover do plano' })).not.toBeInTheDocument()
+    await screen.findByRole('button', { name: /Supino plano/ }) // o primeiro já vem aberto
+    expect(screen.getByRole('button', { name: 'Remover do plano' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /Remada no TRX/ }))
     expect(screen.getByRole('button', { name: 'Remover do plano' })).toBeInTheDocument()
   })
@@ -298,14 +298,14 @@ describe('remover um exercício meu', () => {
     const { user, dados } = await abrirOExercicio()
     await user.click(screen.getByRole('button', { name: 'Remover do plano' }))
     expect(screen.getByText(/Tirar «Remada no TRX» do teu plano\? O que já registaste continua guardado/)).toBeInTheDocument()
-    expect(dados.removerExercicioProprio).not.toHaveBeenCalled()
+    expect(dados.removerExercicioDoPlano).not.toHaveBeenCalled()
   })
 
   it('cancelar não remove nada', async () => {
     const { user, dados } = await abrirOExercicio()
     await user.click(screen.getByRole('button', { name: 'Remover do plano' }))
     await user.click(screen.getByRole('button', { name: 'Cancelar' }))
-    expect(dados.removerExercicioProprio).not.toHaveBeenCalled()
+    expect(dados.removerExercicioDoPlano).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Remover do plano' })).toBeInTheDocument()
   })
 
@@ -314,15 +314,15 @@ describe('remover um exercício meu', () => {
     await user.click(screen.getByRole('button', { name: 'Remover do plano' }))
     await user.click(screen.getByRole('button', { name: 'Remover do plano' }))
     await vi.waitFor(() => expect(screen.queryByRole('button', { name: /Remada no TRX/ })).not.toBeInTheDocument())
-    expect(dados.removerExercicioProprio).toHaveBeenCalledWith('pe-1')
+    expect(dados.removerExercicioDoPlano).toHaveBeenCalledWith('pe-1')
     expect(screen.getByRole('button', { name: /Supino plano/ })).toBeInTheDocument() // os outros ficam
   })
 
   it('se falhar, mostra o erro e o exercício continua lá', async () => {
-    const removerExercicioProprio = vi
-      .fn<Dados['removerExercicioProprio']>()
+    const removerExercicioDoPlano = vi
+      .fn<Dados['removerExercicioDoPlano']>()
       .mockResolvedValue({ ok: false, erro: 'Sem ligação à internet. Tenta outra vez.' })
-    const r = abrir({ base, parcial: { removerExercicioProprio } })
+    const r = abrir({ base, parcial: { removerExercicioDoPlano } })
     await r.user.click(await screen.findByRole('button', { name: /Remada no TRX/ }))
     await r.user.click(screen.getByRole('button', { name: 'Remover do plano' }))
     await r.user.click(screen.getByRole('button', { name: 'Remover do plano' }))

@@ -87,9 +87,23 @@ export function criarDadosSupabase(cliente: SupabaseClient = supabase): Dados {
         return { ok: true, valor: null }
       }),
 
-    removerExercicioProprio: (exercicioDoPlanoId) =>
+    adicionarExercicioDaBiblioteca: (diaId, exercicioKey, parametros) =>
       executar(async () => {
-        const { data, error } = await cliente.rpc('remove_custom_exercise', { p_plan_exercise_id: exercicioDoPlanoId })
+        const { error } = await cliente.rpc('add_library_exercise', {
+          p_plan_day_id: diaId,
+          p_exercise_key: exercicioKey,
+          p_sets: parametros.series,
+          p_reps_min: parametros.repsMin,
+          p_reps_max: parametros.repsMax,
+          p_rest: parametros.descansoSeg,
+        })
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: null }
+      }),
+
+    removerExercicioDoPlano: (exercicioDoPlanoId) =>
+      executar(async () => {
+        const { data, error } = await cliente.rpc('remove_plan_exercise', { p_plan_exercise_id: exercicioDoPlanoId })
         if (error) return { ok: false, erro: traduzirErro(error) }
         return { ok: true, valor: data === true }
       }),

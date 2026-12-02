@@ -45,6 +45,8 @@ export type Adereco =
   | { tipo: 'halteres'; lado?: Lado }
   /** Barra fixa (ou barra do rack) a uma altura. */
   | { tipo: 'barraFixa'; x: number; y: number }
+  /** Paralelas (fundos): duas barras ao longo do corpo, centradas em x, a uma altura. */
+  | { tipo: 'paralelas'; x: number; y: number }
   /** Banco, caixa ou assento: uma superfície que vai de um ponto a outro. */
   | { tipo: 'banco'; de: readonly [number, number]; ate: readonly [number, number]; largura?: number; pernas?: boolean }
   /** Plataforma onde os pés empurram (prensa de pernas): acompanha os pés. */

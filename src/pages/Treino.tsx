@@ -22,6 +22,7 @@ import { melhorCarga } from '../progresso/recordes'
 import type { PontoHistorico, SerieRegistada } from '../progresso/tipos'
 import { BonecoExercicio } from '../boneco/BonecoExercicio'
 import { animacaoDoExercicio } from '../boneco/mapa'
+import { AdicionarDaBiblioteca } from './AdicionarDaBiblioteca'
 import { ExercicioProprioForm } from './ExercicioProprioForm'
 import { useDescanso } from '../treino/contexto'
 import { CalculadoraDeDiscos } from '../treino/CalculadoraDeDiscos'
@@ -48,6 +49,7 @@ function ExercicioCartao({
   aoGuardada,
   aoApagada,
   aoRemover,
+  ultimoDoDia,
 }: {
   exercicio: ExercicioPlano
   nomeDia: string
@@ -60,8 +62,10 @@ function ExercicioCartao({
   /** Avisa a página de que uma série ficou guardada (para não perder o valor ao fechar o exercício). */
   aoGuardada: (serie: SerieRegistada) => void
   aoApagada: (exercicioKey: string, numero: number) => void
-  /** Só existe nos exercícios próprios: tira-o do plano. */
+  /** Tira o exercício do plano (o histórico fica). */
   aoRemover?: () => Promise<Resultado<null>>
+  /** É o único exercício deste dia: o dia nunca fica vazio. */
+  ultimoDoDia: boolean
 }) {
   const { registarSerie, apagarSerie, cargas, resumo } = useProgresso()
   const descanso = useDescanso()
@@ -76,6 +80,10 @@ function ExercicioCartao({
 
   async function remover() {
     if (!aoRemover || aRemover) return
+    if (ultimoDoDia) {
+      setErroRemover('Este é o único exercício do dia. Junta outro antes de tirar este.')
+      return
+    }
     setARemover(true)
     setErroRemover(null)
     const r = await aoRemover()
@@ -207,6 +215,7 @@ export function Treino({ hoje }: { hoje: Date }) {
   const { hoje: hojeIso } = useProgresso()
   const descanso = useDescanso()
   const [aAdicionar, setAAdicionar] = useState(false)
+  const [aAdicionarDaBiblioteca, setAAdicionarDaBiblioteca] = useState(false)
   // Quando terminas o treino, guarda-se a hora (para a duração) e abre-se o resumo.
   const [terminadoEm, setTerminadoEm] = useState<number | null>(null)
   useEcraLigado(useMemo(() => lerPreferencias().ecraLigado, []))
@@ -331,9 +340,8 @@ export function Treino({ hoje }: { hoje: Date }) {
               proprios={plano.proprios}
               aoGuardada={guardouSerie}
               aoApagada={apagouSerie}
-              {...(acoes && e.id && ehProprio(e.exercicioKey)
-                ? { aoRemover: () => acoes.removerExercicioProprio(e.id as string) }
-                : {})}
+              ultimoDoDia={treino.exercicios.length <= 1}
+              {...(acoes && e.id ? { aoRemover: () => acoes.removerExercicioDoPlano(e.id as string) } : {})}
             />
           ))}
         </ul>
@@ -359,10 +367,22 @@ export function Treino({ hoje }: { hoje: Date }) {
             aoGuardar={(exercicio) => acoes.adicionarExercicioProprio(treino.id as string, exercicio)}
             aoCancelar={() => setAAdicionar(false)}
           />
+        ) : aAdicionarDaBiblioteca ? (
+          <AdicionarDaBiblioteca
+            nomeDoDia={nomeCompleto(diaDoTreino)}
+            jaNoDia={new Set(chaves)}
+            aoAdicionar={(chave, parametros) => acoes.adicionarExercicioDaBiblioteca(treino.id as string, chave, parametros)}
+            aoCancelar={() => setAAdicionarDaBiblioteca(false)}
+          />
         ) : (
-          <button type="button" className="btn" onClick={() => setAAdicionar(true)}>
-            Adicionar exercício meu
-          </button>
+          <>
+            <button type="button" className="btn" onClick={() => setAAdicionarDaBiblioteca(true)}>
+              Adicionar da biblioteca
+            </button>
+            <button type="button" className="btn" onClick={() => setAAdicionar(true)}>
+              Adicionar exercício meu
+            </button>
+          </>
         )
       ) : null}
 

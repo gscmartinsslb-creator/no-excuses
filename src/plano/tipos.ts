@@ -84,6 +84,14 @@ export type NovoExercicioProprio = ExercicioProprio & {
   descansoSeg: number
 }
 
+/** O que se escolhe ao juntar um exercício da biblioteca ao treino. */
+export type ParametrosExercicio = {
+  series: number
+  repsMin: number
+  repsMax: number
+  descansoSeg: number
+}
+
 export type ExercicioPlano = {
   /** Identificador na base de dados (só existe em planos já guardados). */
   id?: string

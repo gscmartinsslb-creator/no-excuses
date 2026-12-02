@@ -162,6 +162,7 @@ export async function simularDados(page: Page, opcoes: OpcoesDados = {}) {
   const planoLinha: LinhaPlano = structuredClone(PLANO_LINHA)
   const proprios: Array<{ id: string; name: string; muscle_group: string; is_timed: boolean }> = []
   const adicoes: Array<Record<string, unknown>> = []
+  const adicoesBiblioteca: Array<Record<string, unknown>> = []
   let contadorProprios = 0
   const treinos = (opcoes.treinos ?? []).map((t) => ({ data: t.data, planoDia: t.planoDia ?? null }))
   const series: SerieFalsa[] = [...(opcoes.series ?? [])]
@@ -219,16 +220,46 @@ export async function simularDados(page: Page, opcoes: OpcoesDados = {}) {
     })
     return json(rota, id)
   })
-  await page.route('**/rest/v1/rpc/remove_custom_exercise', (rota) => {
+  await page.route('**/rest/v1/rpc/add_library_exercise', (rota) => {
+    const c = corpoDe(rota)
+    adicoesBiblioteca.push(c)
+    const dia = planoLinha.plan_days.find((d) => d.id === c.p_plan_day_id)
+    if (!dia) return json(rota, { code: '22023', message: 'Dia de treino inválido' }, 400)
+    if (dia.plan_exercises.some((e) => e.exercise_key === c.p_exercise_key)) {
+      return json(rota, { code: '23505', message: 'Este exercício já está neste dia' }, 409)
+    }
+    if (dia.plan_exercises.length >= 12) {
+      return json(rota, { code: '54000', message: 'Este dia já tem o máximo de 12 exercícios' }, 400)
+    }
+    contadorProprios += 1
+    const id = `pe-biblioteca-${contadorProprios}`
+    dia.plan_exercises.push({
+      id,
+      position: Math.max(0, ...dia.plan_exercises.map((e) => e.position)) + 1,
+      exercise_key: String(c.p_exercise_key),
+      user_exercise_id: null,
+      sets: Number(c.p_sets),
+      reps_min: Number(c.p_reps_min),
+      reps_max: Number(c.p_reps_max),
+      rest_seconds: Number(c.p_rest),
+    })
+    return json(rota, id)
+  })
+  await page.route('**/rest/v1/rpc/remove_plan_exercise', (rota) => {
     const alvo = String(corpoDe(rota).p_plan_exercise_id)
     for (const dia of planoLinha.plan_days) {
-      const indice = dia.plan_exercises.findIndex((e) => e.id === alvo && e.user_exercise_id !== null)
+      const indice = dia.plan_exercises.findIndex((e) => e.id === alvo)
       if (indice < 0) continue
+      if (dia.plan_exercises.length <= 1) {
+        return json(rota, { code: '23514', message: 'Cada dia precisa de pelo menos 1 exercício' }, 400)
+      }
       const [removida] = dia.plan_exercises.splice(indice, 1)
-      const temSeries = series.some((s) => s.exercicioKey === `u:${removida?.user_exercise_id}`)
-      if (!temSeries) {
-        const pos = proprios.findIndex((p) => p.id === removida?.user_exercise_id)
-        if (pos >= 0) proprios.splice(pos, 1)
+      if (removida?.user_exercise_id) {
+        const temSeries = series.some((s) => s.exercicioKey === `u:${removida.user_exercise_id}`)
+        if (!temSeries) {
+          const pos = proprios.findIndex((p) => p.id === removida.user_exercise_id)
+          if (pos >= 0) proprios.splice(pos, 1)
+        }
       }
       return json(rota, true)
     }
@@ -520,6 +551,7 @@ export async function simularDados(page: Page, opcoes: OpcoesDados = {}) {
     treinos,
     series,
     proprios,
+    adicoesBiblioteca,
     adicoes,
     planoLinha,
     /** As favoritas neste momento (lê-se sempre o valor atual). */

@@ -9,7 +9,6 @@
   { "key": "peck-deck", "nome": "Peck deck", "grupo": "peito", "movimento": "isolamento", "requer": "ginasio", "nivelMin": "iniciante", "composto": false, "tempo": false },
   { "key": "crucifixo-polia", "nome": "Crucifixo na polia", "grupo": "peito", "movimento": "isolamento", "requer": "ginasio", "nivelMin": "intermedio", "composto": false, "tempo": false },
   { "key": "aberturas-chao", "nome": "Aberturas no chão com halteres", "grupo": "peito", "movimento": "isolamento", "requer": "halteres", "nivelMin": "iniciante", "composto": false, "tempo": false },
-
   { "key": "barra-fixa", "nome": "Elevações na barra fixa", "grupo": "costas", "movimento": "puxar-vertical", "requer": "ginasio", "nivelMin": "avancado", "composto": true, "tempo": false },
   { "key": "puxada-alta", "nome": "Puxada na polia alta", "grupo": "costas", "movimento": "puxar-vertical", "requer": "ginasio", "nivelMin": "iniciante", "composto": true, "tempo": false },
   { "key": "puxada-neutra", "nome": "Puxada com pega neutra", "grupo": "costas", "movimento": "puxar-vertical", "requer": "ginasio", "nivelMin": "iniciante", "composto": true, "tempo": false },
@@ -21,7 +20,6 @@
   { "key": "pullover-polia", "nome": "Pullover na polia", "grupo": "costas", "movimento": "isolamento", "requer": "ginasio", "nivelMin": "intermedio", "composto": false, "tempo": false },
   { "key": "superman", "nome": "Superman (extensão das costas no chão)", "grupo": "costas", "movimento": "isolamento", "requer": "corpo", "nivelMin": "iniciante", "composto": false, "tempo": false },
   { "key": "elevacao-y-deitado", "nome": "Elevação em Y deitado", "grupo": "costas", "movimento": "isolamento", "requer": "corpo", "nivelMin": "iniciante", "composto": false, "tempo": false },
-
   { "key": "press-barra-pe", "nome": "Press militar com barra", "grupo": "ombros", "movimento": "empurrar-vertical", "requer": "ginasio", "nivelMin": "intermedio", "composto": true, "tempo": false },
   { "key": "press-militar", "nome": "Press militar com halteres", "grupo": "ombros", "movimento": "empurrar-vertical", "requer": "halteres", "nivelMin": "iniciante", "composto": true, "tempo": false },
   { "key": "press-ombros-maquina", "nome": "Press de ombros na máquina", "grupo": "ombros", "movimento": "empurrar-vertical", "requer": "ginasio", "nivelMin": "iniciante", "composto": true, "tempo": false },
@@ -30,17 +28,14 @@
   { "key": "elevacoes-posteriores", "nome": "Elevações posteriores com halteres", "grupo": "ombros", "movimento": "isolamento", "requer": "halteres", "nivelMin": "iniciante", "composto": false, "tempo": false },
   { "key": "face-pull", "nome": "Face pull na polia", "grupo": "ombros", "movimento": "isolamento", "requer": "ginasio", "nivelMin": "iniciante", "composto": false, "tempo": false },
   { "key": "elevacao-t-deitado", "nome": "Elevação em T deitado", "grupo": "ombros", "movimento": "isolamento", "requer": "corpo", "nivelMin": "iniciante", "composto": false, "tempo": false },
-
   { "key": "rosca-direta", "nome": "Rosca direta com barra", "grupo": "biceps", "movimento": "isolamento", "requer": "ginasio", "nivelMin": "iniciante", "composto": false, "tempo": false },
   { "key": "rosca-martelo", "nome": "Rosca martelo", "grupo": "biceps", "movimento": "isolamento", "requer": "halteres", "nivelMin": "iniciante", "composto": false, "tempo": false },
   { "key": "rosca-halteres", "nome": "Rosca alternada com halteres", "grupo": "biceps", "movimento": "isolamento", "requer": "halteres", "nivelMin": "iniciante", "composto": false, "tempo": false },
   { "key": "rosca-polia", "nome": "Rosca na polia", "grupo": "biceps", "movimento": "isolamento", "requer": "ginasio", "nivelMin": "iniciante", "composto": false, "tempo": false },
-
   { "key": "extensoes-triceps", "nome": "Extensões de tríceps na polia", "grupo": "triceps", "movimento": "isolamento", "requer": "ginasio", "nivelMin": "iniciante", "composto": false, "tempo": false },
   { "key": "triceps-frances", "nome": "Tríceps francês com halter", "grupo": "triceps", "movimento": "isolamento", "requer": "halteres", "nivelMin": "iniciante", "composto": false, "tempo": false },
   { "key": "fundos-banco", "nome": "Fundos de tríceps numa cadeira", "grupo": "triceps", "movimento": "isolamento", "requer": "corpo", "nivelMin": "iniciante", "composto": false, "tempo": false },
   { "key": "flexoes-diamante", "nome": "Flexões diamante", "grupo": "triceps", "movimento": "empurrar-horizontal", "requer": "corpo", "nivelMin": "intermedio", "composto": true, "tempo": false },
-
   { "key": "agachamento-barra", "nome": "Agachamento com barra", "grupo": "quadriceps", "movimento": "agachar", "requer": "ginasio", "nivelMin": "intermedio", "composto": true, "tempo": false },
   { "key": "leg-press", "nome": "Leg press", "grupo": "quadriceps", "movimento": "agachar", "requer": "ginasio", "nivelMin": "iniciante", "composto": true, "tempo": false },
   { "key": "agachamento-goblet", "nome": "Agachamento goblet com halter", "grupo": "quadriceps", "movimento": "agachar", "requer": "halteres", "nivelMin": "iniciante", "composto": true, "tempo": false },
@@ -50,7 +45,6 @@
   { "key": "agachamento-bulgaro", "nome": "Agachamento búlgaro", "grupo": "quadriceps", "movimento": "afundo", "requer": "corpo", "nivelMin": "intermedio", "composto": true, "tempo": false },
   { "key": "afundo-livre", "nome": "Afundo sem peso", "grupo": "quadriceps", "movimento": "afundo", "requer": "corpo", "nivelMin": "iniciante", "composto": true, "tempo": false },
   { "key": "extensao-pernas", "nome": "Extensão de pernas na máquina", "grupo": "quadriceps", "movimento": "isolamento", "requer": "ginasio", "nivelMin": "iniciante", "composto": false, "tempo": false },
-
   { "key": "peso-morto", "nome": "Peso morto", "grupo": "posterior", "movimento": "dobrar-anca", "requer": "ginasio", "nivelMin": "avancado", "composto": true, "tempo": false },
   { "key": "peso-morto-romeno", "nome": "Peso morto romeno", "grupo": "posterior", "movimento": "dobrar-anca", "requer": "ginasio", "nivelMin": "intermedio", "composto": true, "tempo": false },
   { "key": "hip-thrust", "nome": "Hip thrust", "grupo": "gluteos", "movimento": "dobrar-anca", "requer": "ginasio", "nivelMin": "intermedio", "composto": true, "tempo": false },
@@ -59,15 +53,35 @@
   { "key": "ponte-unilateral", "nome": "Ponte de glúteos a uma perna", "grupo": "gluteos", "movimento": "dobrar-anca", "requer": "corpo", "nivelMin": "intermedio", "composto": true, "tempo": false },
   { "key": "ponte-gluteos", "nome": "Ponte de glúteos", "grupo": "gluteos", "movimento": "dobrar-anca", "requer": "corpo", "nivelMin": "iniciante", "composto": true, "tempo": false },
   { "key": "flexao-pernas-deitado", "nome": "Flexão de pernas deitado na máquina", "grupo": "posterior", "movimento": "isolamento", "requer": "ginasio", "nivelMin": "iniciante", "composto": false, "tempo": false },
-
   { "key": "gemeos-maquina", "nome": "Gémeos na máquina", "grupo": "gemeos", "movimento": "isolamento", "requer": "ginasio", "nivelMin": "iniciante", "composto": false, "tempo": false },
   { "key": "gemeos-pe", "nome": "Elevação de gémeos em pé", "grupo": "gemeos", "movimento": "isolamento", "requer": "corpo", "nivelMin": "iniciante", "composto": false, "tempo": false },
-
   { "key": "prancha", "nome": "Prancha", "grupo": "core", "movimento": "core", "requer": "corpo", "nivelMin": "iniciante", "composto": false, "tempo": true },
   { "key": "dead-bug", "nome": "Dead bug", "grupo": "core", "movimento": "core", "requer": "corpo", "nivelMin": "iniciante", "composto": false, "tempo": false },
   { "key": "elevacao-pernas", "nome": "Elevação de pernas", "grupo": "core", "movimento": "core", "requer": "corpo", "nivelMin": "intermedio", "composto": false, "tempo": false },
   { "key": "abdominais-crunch", "nome": "Abdominais (crunch)", "grupo": "core", "movimento": "core", "requer": "corpo", "nivelMin": "iniciante", "composto": false, "tempo": false },
   { "key": "bird-dog", "nome": "Bird dog", "grupo": "core", "movimento": "core", "requer": "corpo", "nivelMin": "iniciante", "composto": false, "tempo": false },
   { "key": "prancha-lateral", "nome": "Prancha lateral", "grupo": "core", "movimento": "core", "requer": "corpo", "nivelMin": "intermedio", "composto": false, "tempo": true },
-  { "key": "abdominal-polia", "nome": "Abdominais na polia", "grupo": "core", "movimento": "core", "requer": "ginasio", "nivelMin": "intermedio", "composto": false, "tempo": false }
+  { "key": "abdominal-polia", "nome": "Abdominais na polia", "grupo": "core", "movimento": "core", "requer": "ginasio", "nivelMin": "intermedio", "composto": false, "tempo": false },
+  { "key": "supino-halteres", "nome": "Supino plano com halteres", "grupo": "peito", "movimento": "empurrar-horizontal", "requer": "ginasio", "nivelMin": "intermedio", "composto": true, "tempo": false },
+  { "key": "crucifixo-halteres", "nome": "Crucifixo com halteres", "grupo": "peito", "movimento": "isolamento", "requer": "ginasio", "nivelMin": "intermedio", "composto": false, "tempo": false },
+  { "key": "fundos-paralelas", "nome": "Fundos nas paralelas", "grupo": "peito", "movimento": "empurrar-vertical", "requer": "ginasio", "nivelMin": "intermedio", "composto": true, "tempo": false },
+  { "key": "remada-t", "nome": "Remada em T", "grupo": "costas", "movimento": "puxar-horizontal", "requer": "ginasio", "nivelMin": "intermedio", "composto": true, "tempo": false },
+  { "key": "puxada-fechada", "nome": "Puxada com pega fechada", "grupo": "costas", "movimento": "puxar-vertical", "requer": "ginasio", "nivelMin": "iniciante", "composto": true, "tempo": false },
+  { "key": "pullover-halter", "nome": "Pullover com haltere", "grupo": "costas", "movimento": "isolamento", "requer": "halteres", "nivelMin": "intermedio", "composto": false, "tempo": false },
+  { "key": "hiperextensoes", "nome": "Hiperextensões", "grupo": "costas", "movimento": "isolamento", "requer": "ginasio", "nivelMin": "iniciante", "composto": false, "tempo": false },
+  { "key": "elevacoes-frontais", "nome": "Elevações frontais com halteres", "grupo": "ombros", "movimento": "isolamento", "requer": "halteres", "nivelMin": "iniciante", "composto": false, "tempo": false },
+  { "key": "remada-alta", "nome": "Remada alta com barra", "grupo": "ombros", "movimento": "isolamento", "requer": "ginasio", "nivelMin": "intermedio", "composto": false, "tempo": false },
+  { "key": "arnold-press", "nome": "Arnold press", "grupo": "ombros", "movimento": "empurrar-vertical", "requer": "halteres", "nivelMin": "intermedio", "composto": true, "tempo": false },
+  { "key": "rosca-scott", "nome": "Rosca scott", "grupo": "biceps", "movimento": "isolamento", "requer": "ginasio", "nivelMin": "iniciante", "composto": false, "tempo": false },
+  { "key": "rosca-concentrada", "nome": "Rosca concentrada", "grupo": "biceps", "movimento": "isolamento", "requer": "halteres", "nivelMin": "iniciante", "composto": false, "tempo": false },
+  { "key": "skullcrusher", "nome": "Extensão de tríceps deitado", "grupo": "triceps", "movimento": "isolamento", "requer": "ginasio", "nivelMin": "intermedio", "composto": false, "tempo": false },
+  { "key": "kickback-triceps", "nome": "Kickback de tríceps", "grupo": "triceps", "movimento": "isolamento", "requer": "halteres", "nivelMin": "iniciante", "composto": false, "tempo": false },
+  { "key": "supino-fechado", "nome": "Supino com pega fechada", "grupo": "triceps", "movimento": "empurrar-horizontal", "requer": "ginasio", "nivelMin": "intermedio", "composto": true, "tempo": false },
+  { "key": "agachamento-frontal", "nome": "Agachamento frontal", "grupo": "quadriceps", "movimento": "agachar", "requer": "ginasio", "nivelMin": "avancado", "composto": true, "tempo": false },
+  { "key": "agachamento-sumo", "nome": "Agachamento sumo", "grupo": "gluteos", "movimento": "agachar", "requer": "halteres", "nivelMin": "iniciante", "composto": true, "tempo": false },
+  { "key": "flexao-pernas-sentado", "nome": "Flexão de pernas sentado", "grupo": "posterior", "movimento": "isolamento", "requer": "ginasio", "nivelMin": "iniciante", "composto": false, "tempo": false },
+  { "key": "gemeos-sentado", "nome": "Gémeos sentado", "grupo": "gemeos", "movimento": "isolamento", "requer": "ginasio", "nivelMin": "iniciante", "composto": false, "tempo": false },
+  { "key": "abducao-ancas", "nome": "Abdução de ancas na máquina", "grupo": "gluteos", "movimento": "isolamento", "requer": "ginasio", "nivelMin": "iniciante", "composto": false, "tempo": false },
+  { "key": "rolo-abdominal", "nome": "Rolo abdominal", "grupo": "core", "movimento": "core", "requer": "halteres", "nivelMin": "intermedio", "composto": false, "tempo": false },
+  { "key": "elevacao-joelhos-suspenso", "nome": "Elevação de joelhos suspenso", "grupo": "core", "movimento": "core", "requer": "ginasio", "nivelMin": "intermedio", "composto": false, "tempo": false }
 ]

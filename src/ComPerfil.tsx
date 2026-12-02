@@ -68,8 +68,16 @@ export function ComPerfil() {
           ? { ok: true, valor: null }
           : { ok: false, erro: 'O exercício ficou guardado, mas não foi possível atualizar o ecrã. Recarrega a página.' }
       },
-      async removerExercicioProprio(exercicioDoPlanoId) {
-        const removido = await dados.removerExercicioProprio(exercicioDoPlanoId)
+      async adicionarExercicioDaBiblioteca(diaId, exercicioKey, parametros) {
+        const guardado = await dados.adicionarExercicioDaBiblioteca(diaId, exercicioKey, parametros)
+        if (!guardado.ok) return guardado
+        const atualizado = await atualizarPlano()
+        return atualizado.ok
+          ? { ok: true, valor: null }
+          : { ok: false, erro: 'O exercício ficou guardado, mas não foi possível atualizar o ecrã. Recarrega a página.' }
+      },
+      async removerExercicioDoPlano(exercicioDoPlanoId) {
+        const removido = await dados.removerExercicioDoPlano(exercicioDoPlanoId)
         if (!removido.ok) return { ok: false, erro: removido.erro }
         const atualizado = await atualizarPlano()
         return atualizado.ok
