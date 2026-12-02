@@ -80,10 +80,10 @@ describe('carregamento', () => {
 })
 
 describe('navegação', () => {
-  it('mostra as 5 abas e muda de ecrã', async () => {
+  it('mostra as 6 abas e muda de ecrã', async () => {
     const { user } = abrir('/')
     const nav = await navegacao()
-    expect(within(nav).getAllByRole('link')).toHaveLength(5)
+    expect(within(nav).getAllByRole('link')).toHaveLength(6)
     expect(screen.getByRole('heading', { level: 1, name: 'Terça-feira' })).toBeInTheDocument()
 
     await user.click(within(nav).getByRole('link', { name: 'Treino' }))
@@ -91,6 +91,9 @@ describe('navegação', () => {
 
     await user.click(within(nav).getByRole('link', { name: 'Comida' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Comida' })).toBeInTheDocument()
+
+    await user.click(within(nav).getByRole('link', { name: 'Bem-estar' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Bem-estar' })).toBeInTheDocument()
 
     await user.click(within(nav).getByRole('link', { name: 'Motivação' }))
     expect(screen.getByRole('heading', { level: 1, name: 'Motivação' })).toBeInTheDocument()

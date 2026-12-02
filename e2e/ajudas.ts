@@ -141,6 +141,10 @@ type OpcoesDados = {
   comida?: Array<{ data: string; refeicao: string; nome: string; gramas: number | null; calorias: number; proteinaG: number }>
   /** As definições dos lembretes já guardadas. */
   lembretes?: { treino: boolean; emRisco: boolean; minutos: number }
+  /** true = a conta já aceitou guardar dados de sono, peso e humor. */
+  bemEstarConsentimento?: boolean
+  /** Fim do teste grátis (por defeito, daqui a 7 dias). */
+  testeAte?: string
 }
 
 /**
@@ -413,6 +417,61 @@ export async function simularDados(page: Page, opcoes: OpcoesDados = {}) {
     if (i >= 0) subscricoes.splice(i, 1)
     return json(rota, i >= 0)
   })
+  // Bem-estar (sono, corpo, diário) e teste grátis: têm memória
+  const bemEstar = {
+    consentimento: opcoes.bemEstarConsentimento ?? false,
+    sono: [] as Array<Record<string, unknown>>,
+    corpo: [] as Array<Record<string, unknown>>,
+    diario: [] as Array<Record<string, unknown>>,
+  }
+  const testeAte = opcoes.testeAte ?? new Date(Date.now() + 7 * 86_400_000).toISOString()
+  const porDataDesc = (linhas: Array<Record<string, unknown>>, campo: string) =>
+    [...linhas].sort((a, b) => String(b[campo]).localeCompare(String(a[campo])))
+  await page.route('**/rest/v1/rpc/my_access', (rota) =>
+    json(rota, { trial_ends_at: testeAte, paywall_active: false, has_access: true, wellbeing_consent: bemEstar.consentimento }),
+  )
+  await page.route('**/rest/v1/rpc/give_wellbeing_consent', (rota) => {
+    bemEstar.consentimento = true
+    return json(rota, null)
+  })
+  await page.route('**/rest/v1/rpc/withdraw_wellbeing', (rota) => {
+    bemEstar.consentimento = false
+    bemEstar.sono.length = bemEstar.corpo.length = bemEstar.diario.length = 0
+    return json(rota, null)
+  })
+  await page.route('**/rest/v1/sleep_logs*', (rota) => json(rota, porDataDesc(bemEstar.sono, 'sleep_date')))
+  await page.route('**/rest/v1/body_logs*', (rota) => json(rota, porDataDesc(bemEstar.corpo, 'log_date')))
+  await page.route('**/rest/v1/journal_logs*', (rota) => json(rota, porDataDesc(bemEstar.diario, 'log_date')))
+  await page.route('**/rest/v1/rpc/save_sleep', (rota) => {
+    const c = corpoDe(rota)
+    const [hb, mb] = String(c.p_bed).split(':').map(Number)
+    const [hw, mw] = String(c.p_wake).split(':').map(Number)
+    const minutos = ((hw! * 60 + mw!) - (hb! * 60 + mb!) + 1440) % 1440
+    bemEstar.sono = bemEstar.sono.filter((s) => s.sleep_date !== c.p_date)
+    bemEstar.sono.push({ sleep_date: c.p_date, bedtime: `${c.p_bed}:00`, wake_time: `${c.p_wake}:00`, minutes: minutos, quality: c.p_quality })
+    return json(rota, null)
+  })
+  await page.route('**/rest/v1/rpc/save_body', (rota) => {
+    const c = corpoDe(rota)
+    bemEstar.corpo = bemEstar.corpo.filter((s) => s.log_date !== c.p_date)
+    bemEstar.corpo.push({ log_date: c.p_date, weight_kg: String(c.p_weight), waist_cm: c.p_waist === null ? null : String(c.p_waist) })
+    return json(rota, null)
+  })
+  await page.route('**/rest/v1/rpc/save_journal', (rota) => {
+    const c = corpoDe(rota)
+    bemEstar.diario = bemEstar.diario.filter((s) => s.log_date !== c.p_date)
+    bemEstar.diario.push({ log_date: c.p_date, energy: c.p_energy, mood: c.p_mood, note: c.p_note })
+    return json(rota, null)
+  })
+  await page.route('**/rest/v1/rpc/delete_wellbeing_entry', (rota) => {
+    const c = corpoDe(rota)
+    const [lista, campo] =
+      c.p_kind === 'sono' ? ([bemEstar.sono, 'sleep_date'] as const) : c.p_kind === 'corpo' ? ([bemEstar.corpo, 'log_date'] as const) : ([bemEstar.diario, 'log_date'] as const)
+    const i = lista.findIndex((l) => l[campo] === c.p_date)
+    if (i >= 0) lista.splice(i, 1)
+    return json(rota, i >= 0)
+  })
+
   // Privacidade: exportar, apagar corpo, apagar conta
   const pedidosDePrivacidade: string[] = []
   await page.route('**/rest/v1/rpc/export_my_data', (rota) => {
@@ -436,6 +495,7 @@ export async function simularDados(page: Page, opcoes: OpcoesDados = {}) {
   })
 
   return {
+    bemEstar,
     pedidosDePrivacidade,
     subscricoes,
     chamadasDaFuncao,

@@ -5,6 +5,7 @@ import { Header } from './components/Header'
 import { TabBar } from './components/TabBar'
 import { dataIsoLisboa } from './lib/datas'
 import { useHoje } from './lib/useHoje'
+import { BemEstar } from './pages/BemEstar'
 import { Comida } from './pages/Comida'
 import { Conquistas } from './pages/Conquistas'
 import { Hoje } from './pages/Hoje'
@@ -17,6 +18,7 @@ const TITULOS: Readonly<Record<string, string>> = {
   '/': 'Hoje',
   '/treino': 'Treino',
   '/comida': 'Comida',
+  '/bem-estar': 'Bem-estar',
   '/motivacao': 'Motivação',
   '/conquistas': 'Conquistas',
 }
@@ -50,6 +52,7 @@ export default function App({ hoje: hojeFixo, inicio }: { hoje?: Date; inicio?: 
             <Route path="/" element={<Hoje hoje={data} />} />
             <Route path="/treino" element={<Treino hoje={data} />} />
             <Route path="/comida" element={<Comida hoje={data} />} />
+            <Route path="/bem-estar" element={<BemEstar hoje={data} />} />
             <Route path="/motivacao" element={<Motivacao hoje={data} />} />
             <Route path="/conquistas" element={<Conquistas />} />
             <Route path="*" element={<Navigate to="/" replace />} />

@@ -101,7 +101,7 @@ test.describe('metas diárias', () => {
   })
 })
 
-test('o ecrã Comida e a barra de 5 separadores cabem no telemóvel', async ({ page }) => {
+test('o ecrã Comida e a barra de 6 separadores cabem no telemóvel', async ({ page }) => {
   await entrarComoUtilizador(page, {
     metas: { calorias: 2500, proteinaG: 160 },
     comida: [{ data: hojeIso(), refeicao: 'almoco', nome: 'Peito de frango grelhado com um nome bem comprido', gramas: 150, calorias: 248, proteinaG: 46.5 }],
@@ -110,7 +110,7 @@ test('o ecrã Comida e a barra de 5 separadores cabem no telemóvel', async ({ p
   await expect(page.getByRole('list', { name: 'Alimentos: Almoço' })).toBeVisible()
   expect(await semScrollHorizontal(page)).toBe(true)
   const tabs = page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link')
-  await expect(tabs).toHaveCount(5)
+  await expect(tabs).toHaveCount(6)
   const caixas = await Promise.all((await tabs.all()).map((t) => t.boundingBox()))
   for (const caixa of caixas) {
     expect(caixa!.width).toBeGreaterThanOrEqual(44)

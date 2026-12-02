@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react'
+import type { Acesso, NovoCorpo, NovoDiario, NovoSono, RegistoCorpo, RegistoDiario, RegistoSono, TipoBemEstar } from '../bemestar/tipos'
 import type { ConfigLembretes, ResultadoDoTeste, SubscricaoPush } from '../lembretes/tipos'
 import type { AlimentoRegistado, BaseDasMetas, MetasDiarias, NovoAlimento } from '../nutricao/tipos'
 import type { NovoExercicioProprio, Plano } from '../plano/tipos'
@@ -52,6 +53,23 @@ export type Dados = {
   obterChavePush: () => Promise<Resultado<string>>
   /** Pede ao servidor uma notificação de teste para os telemóveis desta conta. */
   enviarNotificacaoDeTeste: () => Promise<Resultado<ResultadoDoTeste>>
+
+  /** O teste grátis, o interruptor do pagamento e o consentimento das abas de bem-estar. */
+  carregarAcesso: () => Promise<Resultado<Acesso>>
+  /** Aceita guardar dados de sono, peso e humor. Repetir não faz mal. */
+  darConsentimentoBemEstar: () => Promise<Resultado<null>>
+  /** Retira o consentimento e APAGA sono, corpo e diário. */
+  retirarBemEstar: () => Promise<Resultado<null>>
+  /** Os registos mais recentes primeiro (até 60). */
+  carregarSono: () => Promise<Resultado<RegistoSono[]>>
+  /** Guarda (ou atualiza) o sono da manhã de um dia. */
+  guardarSono: (data: string, sono: NovoSono) => Promise<Resultado<null>>
+  carregarCorpo: () => Promise<Resultado<RegistoCorpo[]>>
+  guardarCorpo: (data: string, corpo: NovoCorpo) => Promise<Resultado<null>>
+  carregarDiario: () => Promise<Resultado<RegistoDiario[]>>
+  guardarDiario: (data: string, diario: NovoDiario) => Promise<Resultado<null>>
+  /** Apaga uma entrada (sempre permitido). Devolve se algo foi apagado. */
+  apagarEntradaBemEstar: (tipo: TipoBemEstar, data: string) => Promise<Resultado<boolean>>
 
   /** Todos os dados da pessoa, em texto JSON legível (direito de acesso e portabilidade). */
   exportarDados: () => Promise<Resultado<string>>

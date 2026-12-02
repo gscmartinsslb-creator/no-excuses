@@ -31,10 +31,24 @@ test.describe('qualidade: acessibilidade e segurança do browser', () => {
     expect(bloqueios).toEqual([])
   })
 
+  for (const aba of ['Sono', 'Corpo', 'Diário']) {
+    test(`Bem-estar: ${aba}`, async ({ page }) => {
+      const bloqueios = vigiarBloqueios(page)
+      await entrarComoUtilizador(page, { bemEstarConsentimento: true })
+      await page.goto('/#/bem-estar')
+      await page.getByRole('button', { name: aba, exact: true }).tap()
+      await expect(page.getByRole('button', { name: aba, exact: true })).toHaveAttribute('aria-pressed', 'true')
+      await page.waitForLoadState('networkidle')
+      expect(await violacoes(page)).toEqual([])
+      expect(bloqueios).toEqual([])
+    })
+  }
+
   for (const [nome, rota] of [
     ['Hoje', '/#/'],
     ['Treino', '/#/treino'],
     ['Comida', '/#/comida'],
+    ['Bem-estar (consentimento)', '/#/bem-estar'],
     ['Motivação', '/#/motivacao'],
     ['Conquistas', '/#/conquistas'],
   ] as const) {

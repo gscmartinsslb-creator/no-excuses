@@ -60,7 +60,8 @@ test.describe('sem internet', () => {
   test('a app abre sem rede e mostra o último treino e o aviso; registar falha com mensagem clara', async ({ page, context }) => {
     await entrarComoUtilizador(page)
     await page.goto('/#/treino')
-    await expect(page.getByRole('heading', { level: 1, name: /Treino/ })).toBeVisible()
+    // "Treino de hoje" num dia de treino, "Próximo treino: …" num dia de descanso.
+    await expect(page.getByRole('heading', { level: 1, name: /treino/i })).toBeVisible()
     await expect(page.getByText('Supino plano com barra').or(page.getByText('Remada com barra')).first()).toBeVisible()
     await page.waitForFunction(() => navigator.serviceWorker.controller !== null, undefined, { timeout: 15000 })
     // Dar tempo à instalação do service worker guardar a página e os ficheiros.
@@ -72,7 +73,7 @@ test.describe('sem internet', () => {
     await page.reload()
 
     await expect(page.getByRole('status').filter({ hasText: 'Sem ligação' })).toBeVisible()
-    await expect(page.getByRole('heading', { level: 1, name: /Treino/ })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: /treino/i })).toBeVisible()
     await expect(page.getByText('Supino plano com barra').or(page.getByText('Remada com barra')).first()).toBeVisible()
 
     // Registar exige internet: o erro é claro e o treino não fica "meio marcado".

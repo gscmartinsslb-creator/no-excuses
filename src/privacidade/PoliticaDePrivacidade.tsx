@@ -21,6 +21,10 @@ export function PoliticaDePrivacidade() {
         </li>
         <li>Treinos e séries que registas (exercício, repetições, carga), e os exercícios que crias.</li>
         <li>Comida que registas (nome, quantidade, calorias e proteína) e as tuas metas.</li>
+        <li>
+          Bem-estar, só se aceitares (consentimento explícito, por serem dados de saúde): horas de sono e como dormiste,
+          peso e cintura, energia, humor e as notas que escreveres no diário.
+        </li>
         <li>Frases favoritas e as definições dos lembretes.</li>
         <li>
           Se ativares os lembretes: o endereço de notificações do teu telemóvel (não é o teu número nem o teu email).
@@ -64,7 +68,8 @@ export function PoliticaDePrivacidade() {
       <ul>
         <li>Acesso e portabilidade: Conquistas → Privacidade e dados → «Descarregar os meus dados».</li>
         <li>Retificação: podes alterar o plano e as metas na app.</li>
-        <li>Retirar o consentimento dos dados do corpo: «Apagar dados do corpo».</li>
+        <li>Retirar o consentimento dos dados do corpo: «Apagar dados do corpo» (apaga também os registos de peso).</li>
+        <li>Retirar o consentimento do bem-estar: «Retirar consentimento do bem-estar» (apaga sono, peso e diário).</li>
         <li>Apagamento: «Apagar a minha conta».</li>
       </ul>
 

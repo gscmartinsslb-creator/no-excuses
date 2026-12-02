@@ -1,3 +1,4 @@
+import type { Acesso, RegistoCorpo, RegistoDiario, RegistoSono } from '../bemestar/tipos'
 import { dataIsoLisboa, eDataIso } from '../lib/datas'
 import type { PontoHistorico, SerieRegistada, TreinoRegistado } from '../progresso/tipos'
 import {
@@ -367,4 +368,76 @@ export function resultadoDoTesteDeResposta(resposta: unknown): ResultadoDoTeste 
     removidas: numero(resposta.removidas, 'removidas'),
     falhadas: numero(resposta.falhadas, 'falhadas'),
   }
+}
+
+// ---------------------------------------------------------------------------
+// Bem-estar: acesso (teste grátis), sono, corpo e diário
+// ---------------------------------------------------------------------------
+
+export function acessoDeResposta(resposta: unknown): Acesso {
+  if (!eObjeto(resposta)) throw new Error('Resposta inesperada do servidor: acesso inválido.')
+  const testeAte = texto(resposta.trial_ends_at, 'trial_ends_at')
+  if (Number.isNaN(Date.parse(testeAte))) throw new Error('Resposta inesperada do servidor: fim do teste inválido.')
+  if (
+    typeof resposta.paywall_active !== 'boolean' ||
+    typeof resposta.has_access !== 'boolean' ||
+    typeof resposta.wellbeing_consent !== 'boolean'
+  ) {
+    throw new Error('Resposta inesperada do servidor: acesso inválido.')
+  }
+  return {
+    testeAte,
+    paywallAtivo: resposta.paywall_active,
+    temAcesso: resposta.has_access,
+    consentimento: resposta.wellbeing_consent,
+  }
+}
+
+/** A base devolve horas como "23:00:00"; o site usa "23:00". */
+function horaDoServidor(valor: unknown, campo: string): string {
+  const hora = texto(valor, campo)
+  if (!/^\d{2}:\d{2}(:\d{2})?$/.test(hora)) throw new Error(`Resposta inesperada do servidor: "${campo}" não é uma hora.`)
+  return hora.slice(0, 5)
+}
+
+function de1a5(valor: unknown, campo: string): number {
+  const n = numero(valor, campo)
+  if (!Number.isInteger(n) || n < 1 || n > 5) throw new Error(`Resposta inesperada do servidor: "${campo}" fora de 1 a 5.`)
+  return n
+}
+
+export function sonoDeLinhas(linhas: unknown): RegistoSono[] {
+  return lista(linhas, 'sono').map((linha) => {
+    if (!eObjeto(linha)) throw new Error('Resposta inesperada do servidor: registo de sono inválido.')
+    return {
+      data: dataDoServidor(linha.sleep_date, 'sleep_date'),
+      deitou: horaDoServidor(linha.bedtime, 'bedtime'),
+      acordou: horaDoServidor(linha.wake_time, 'wake_time'),
+      minutos: numero(linha.minutes, 'minutes'),
+      qualidade: de1a5(linha.quality, 'quality'),
+    }
+  })
+}
+
+export function corpoDeLinhas(linhas: unknown): RegistoCorpo[] {
+  return lista(linhas, 'corpo').map((linha) => {
+    if (!eObjeto(linha)) throw new Error('Resposta inesperada do servidor: registo de corpo inválido.')
+    return {
+      data: dataDoServidor(linha.log_date, 'log_date'),
+      pesoKg: numeroFlex(linha.weight_kg, 'weight_kg'),
+      cinturaCm: linha.waist_cm === null || linha.waist_cm === undefined ? null : numeroFlex(linha.waist_cm, 'waist_cm'),
+    }
+  })
+}
+
+export function diarioDeLinhas(linhas: unknown): RegistoDiario[] {
+  return lista(linhas, 'diario').map((linha) => {
+    if (!eObjeto(linha)) throw new Error('Resposta inesperada do servidor: registo de diário inválido.')
+    return {
+      data: dataDoServidor(linha.log_date, 'log_date'),
+      energia: de1a5(linha.energy, 'energy'),
+      humor: de1a5(linha.mood, 'mood'),
+      nota: typeof linha.note === 'string' && linha.note !== '' ? linha.note : null,
+    }
+  })
 }

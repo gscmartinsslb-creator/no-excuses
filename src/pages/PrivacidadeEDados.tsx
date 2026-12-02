@@ -8,7 +8,7 @@ import { PoliticaDePrivacidade } from '../privacidade/PoliticaDePrivacidade'
 /** A palavra que a pessoa escreve para confirmar que quer mesmo apagar a conta. */
 export const PALAVRA_DE_CONFIRMACAO = 'APAGAR'
 
-type Pedido = 'corpo' | 'conta' | null
+type Pedido = 'corpo' | 'bemestar' | 'conta' | null
 
 /** Os direitos RGPD: ver a política, descarregar os dados, apagar os dados do corpo e apagar a conta. */
 export function PrivacidadeEDados() {
@@ -53,7 +53,15 @@ export function PrivacidadeEDados() {
       const r = await dados.apagarDadosDoCorpo()
       if (!r.ok) return setMensagem({ tipo: 'erro', texto: r.erro })
       setPedido(null)
-      setMensagem({ tipo: 'ok', texto: 'Apagámos a tua idade, altura, peso e sexo. As metas de nutrição que já definiste mantêm-se.' })
+      setMensagem({ tipo: 'ok', texto: 'Apagámos a tua idade, altura, peso e sexo, e os registos de peso e cintura. As metas de nutrição que já definiste mantêm-se.' })
+    })
+
+  const retirarBemEstar = () =>
+    fazer(async () => {
+      const r = await dados.retirarBemEstar()
+      if (!r.ok) return setMensagem({ tipo: 'erro', texto: r.erro })
+      setPedido(null)
+      setMensagem({ tipo: 'ok', texto: 'Retirámos o consentimento e apagámos o teu sono, peso e medidas e diário.' })
     })
 
   const apagarConta = () =>
@@ -87,7 +95,7 @@ export function PrivacidadeEDados() {
 
         {pedido === 'corpo' ? (
           <div role="group" aria-label="Confirmar apagar dados do corpo">
-            <p>Vamos apagar a tua idade, altura, peso e sexo. Isto não se pode desfazer.</p>
+            <p>Vamos apagar a tua idade, altura, peso e sexo, e os registos de peso e cintura do Bem-estar. Isto não se pode desfazer.</p>
             <div className="form-acoes">
               <button type="button" className="btn btn--danger" onClick={() => void apagarCorpo()} disabled={aTrabalhar}>
                 Sim, apagar dados do corpo
@@ -103,10 +111,30 @@ export function PrivacidadeEDados() {
           </button>
         )}
 
+        {pedido === 'bemestar' ? (
+          <div role="group" aria-label="Confirmar retirar o consentimento do bem-estar">
+            <p>
+              Vamos retirar o consentimento e apagar TODO o teu sono, peso e medidas e diário. Isto não se pode desfazer.
+            </p>
+            <div className="form-acoes">
+              <button type="button" className="btn btn--danger" onClick={() => void retirarBemEstar()} disabled={aTrabalhar}>
+                Sim, retirar e apagar
+              </button>
+              <button type="button" className="btn" onClick={() => setPedido(null)} disabled={aTrabalhar}>
+                Cancelar
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" className="btn" onClick={() => setPedido('bemestar')} disabled={aTrabalhar}>
+            Retirar consentimento do bem-estar
+          </button>
+        )}
+
         {pedido === 'conta' ? (
           <div role="group" aria-label="Confirmar apagar a conta">
             <p>
-              Vamos apagar a conta e TUDO o que está nela: plano, treinos, séries, comida e lembretes. Não há volta a dar.
+              Vamos apagar a conta e TUDO o que está nela: plano, treinos, séries, comida, bem-estar (sono, peso e diário) e lembretes. Não há volta a dar.
               Se quiseres guardar uma cópia, descarrega primeiro os teus dados.
             </p>
             <Campo

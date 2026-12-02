@@ -1,4 +1,6 @@
 import { vi } from 'vitest'
+import { minutosDeSono } from '../bemestar/logica'
+import type { Acesso, RegistoCorpo, RegistoDiario, RegistoSono } from '../bemestar/tipos'
 import type { Dados } from '../dados/contexto'
 import type { ConfigLembretes, SubscricaoPush } from '../lembretes/tipos'
 import type { AlimentoRegistado, BaseDasMetas, MetasDiarias } from '../nutricao/tipos'
@@ -25,6 +27,22 @@ export type BaseFalsa = {
   comida?: AlimentoRegistado[]
   /** As definições dos lembretes (por defeito, ainda não escolheu). */
   lembretes?: ConfigLembretes | null
+  /** O teste grátis e o consentimento (por defeito: teste a meio, sem bloqueio, sem consentimento). */
+  acesso?: Partial<Acesso>
+  sono?: RegistoSono[]
+  corpo?: RegistoCorpo[]
+  diario?: RegistoDiario[]
+}
+
+const ACESSO_POR_OMISSAO: Acesso = {
+  testeAte: '2099-01-01T00:00:00Z',
+  paywallAtivo: false,
+  temAcesso: true,
+  consentimento: false,
+}
+
+function maisRecentesPrimeiro<T extends { data: string }>(registos: readonly T[]): T[] {
+  return [...registos].sort((a, b) => b.data.localeCompare(a.data)).map((r) => ({ ...r }))
 }
 
 /** Dá identificadores a um plano acabado de gerar, como a base de dados faria ao guardá-lo. */
@@ -56,6 +74,17 @@ export function dadosFalsos(parcial: Partial<Dados> = {}, base: BaseFalsa = {}):
   let onboardingConcluido = base.onboardingConcluido ?? true
   let plano: Plano = structuredClone(base.plano ?? PLANO_DE_TESTE)
   let contador = 0
+  let acesso: Acesso = { ...ACESSO_POR_OMISSAO, ...base.acesso }
+  let sono = [...(base.sono ?? [])]
+  let corpo = [...(base.corpo ?? [])]
+  let diario = [...(base.diario ?? [])]
+
+  /** O mesmo que o servidor faz antes de guardar sono, corpo ou diário. */
+  function recusaDeEscrita(): { ok: false; erro: string } | null {
+    if (!acesso.temAcesso) return { ok: false, erro: 'O teste grátis terminou' }
+    if (!acesso.consentimento) return { ok: false, erro: 'Falta o consentimento para guardar dados de bem-estar' }
+    return null
+  }
 
   /** Atualiza as contagens de um dia a partir das séries guardadas. */
   function recontar(data: string, nomeDia: string | null) {
@@ -235,6 +264,49 @@ export function dadosFalsos(parcial: Partial<Dados> = {}, base: BaseFalsa = {}):
       ok: true,
       valor: { enviadas: subscricoes.size, removidas: 0, falhadas: 0 },
     })),
+
+    carregarAcesso: vi.fn<Dados['carregarAcesso']>(async () => ({ ok: true, valor: { ...acesso } })),
+    darConsentimentoBemEstar: vi.fn<Dados['darConsentimentoBemEstar']>(async () => {
+      acesso = { ...acesso, consentimento: true }
+      return { ok: true, valor: null }
+    }),
+    retirarBemEstar: vi.fn<Dados['retirarBemEstar']>(async () => {
+      sono = []
+      corpo = []
+      diario = []
+      acesso = { ...acesso, consentimento: false }
+      return { ok: true, valor: null }
+    }),
+    carregarSono: vi.fn<Dados['carregarSono']>(async () => ({ ok: true, valor: maisRecentesPrimeiro(sono) })),
+    guardarSono: vi.fn<Dados['guardarSono']>(async (data, novo) => {
+      const recusa = recusaDeEscrita()
+      if (recusa) return recusa
+      const minutos = minutosDeSono(novo.deitou, novo.acordou)
+      if (minutos === null) return { ok: false, erro: 'Duração de sono inválida' }
+      sono = [...sono.filter((s) => s.data !== data), { data, ...novo, minutos }]
+      return { ok: true, valor: null }
+    }),
+    carregarCorpo: vi.fn<Dados['carregarCorpo']>(async () => ({ ok: true, valor: maisRecentesPrimeiro(corpo) })),
+    guardarCorpo: vi.fn<Dados['guardarCorpo']>(async (data, novo) => {
+      const recusa = recusaDeEscrita()
+      if (recusa) return recusa
+      corpo = [...corpo.filter((c) => c.data !== data), { data, ...novo }]
+      return { ok: true, valor: null }
+    }),
+    carregarDiario: vi.fn<Dados['carregarDiario']>(async () => ({ ok: true, valor: maisRecentesPrimeiro(diario) })),
+    guardarDiario: vi.fn<Dados['guardarDiario']>(async (data, novo) => {
+      const recusa = recusaDeEscrita()
+      if (recusa) return recusa
+      diario = [...diario.filter((d) => d.data !== data), { data, ...novo }]
+      return { ok: true, valor: null }
+    }),
+    apagarEntradaBemEstar: vi.fn<Dados['apagarEntradaBemEstar']>(async (tipo, data) => {
+      const antes = sono.length + corpo.length + diario.length
+      if (tipo === 'sono') sono = sono.filter((s) => s.data !== data)
+      if (tipo === 'corpo') corpo = corpo.filter((c) => c.data !== data)
+      if (tipo === 'diario') diario = diario.filter((d) => d.data !== data)
+      return { ok: true, valor: sono.length + corpo.length + diario.length < antes }
+    }),
 
     exportarDados: vi.fn<Dados['exportarDados']>(async () => ({ ok: true, valor: JSON.stringify({ favoritos }, null, 2) })),
     apagarDadosDoCorpo: vi.fn<Dados['apagarDadosDoCorpo']>(async () => ({ ok: true, valor: null })),

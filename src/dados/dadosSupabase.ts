@@ -3,9 +3,13 @@ import { ERRO_SEM_LIGACAO, traduzirErro } from '../auth/erros'
 import { supabase } from '../lib/supabase'
 import type { Dados } from './contexto'
 import {
+  acessoDeResposta,
   baseDasMetasDeLinha,
   chavesProprias,
   comidaDeLinhas,
+  corpoDeLinhas,
+  diarioDeLinhas,
+  sonoDeLinhas,
   comidaParaRpc,
   metasDeLinha,
   exercicioProprioParaRpc,
@@ -29,6 +33,9 @@ const SELECAO_PLANO =
 
 /** O limite de pontos do histórico de cada exercício (o gráfico mostra os mais recentes). */
 const PONTOS_DE_HISTORICO = 12
+
+/** Quantos registos de sono, corpo e diário se carregam (os mais recentes). */
+const REGISTOS_DE_BEM_ESTAR = 60
 
 /** Erros das funções de servidor: sem rede é sem rede; o resto é genérico (sem detalhes internos). */
 function erroDaFuncao(erro: unknown): string {
@@ -270,6 +277,102 @@ export function criarDadosSupabase(cliente: SupabaseClient = supabase): Dados {
         const { data, error } = await cliente.functions.invoke('lembretes', { body: { acao: 'teste' } })
         if (error) return { ok: false, erro: erroDaFuncao(error) }
         return { ok: true, valor: resultadoDoTesteDeResposta(data) }
+      }),
+
+    carregarAcesso: () =>
+      executar(async () => {
+        const { data, error } = await cliente.rpc('my_access')
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: acessoDeResposta(data) }
+      }),
+
+    darConsentimentoBemEstar: () =>
+      executar(async () => {
+        const { error } = await cliente.rpc('give_wellbeing_consent')
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: null }
+      }),
+
+    retirarBemEstar: () =>
+      executar(async () => {
+        const { error } = await cliente.rpc('withdraw_wellbeing')
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: null }
+      }),
+
+    carregarSono: () =>
+      executar(async () => {
+        const { data, error } = await cliente
+          .from('sleep_logs')
+          .select('sleep_date, bedtime, wake_time, minutes, quality')
+          .order('sleep_date', { ascending: false })
+          .limit(REGISTOS_DE_BEM_ESTAR)
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: sonoDeLinhas(data) }
+      }),
+
+    guardarSono: (data, sono) =>
+      executar(async () => {
+        const { error } = await cliente.rpc('save_sleep', {
+          p_date: data,
+          p_bed: sono.deitou,
+          p_wake: sono.acordou,
+          p_quality: sono.qualidade,
+        })
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: null }
+      }),
+
+    carregarCorpo: () =>
+      executar(async () => {
+        const { data, error } = await cliente
+          .from('body_logs')
+          .select('log_date, weight_kg, waist_cm')
+          .order('log_date', { ascending: false })
+          .limit(REGISTOS_DE_BEM_ESTAR)
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: corpoDeLinhas(data) }
+      }),
+
+    guardarCorpo: (data, corpo) =>
+      executar(async () => {
+        const { error } = await cliente.rpc('save_body', {
+          p_date: data,
+          p_weight: corpo.pesoKg,
+          p_waist: corpo.cinturaCm,
+        })
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: null }
+      }),
+
+    carregarDiario: () =>
+      executar(async () => {
+        const { data, error } = await cliente
+          .from('journal_logs')
+          .select('log_date, energy, mood, note')
+          .order('log_date', { ascending: false })
+          .limit(REGISTOS_DE_BEM_ESTAR)
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: diarioDeLinhas(data) }
+      }),
+
+    guardarDiario: (data, diario) =>
+      executar(async () => {
+        const { error } = await cliente.rpc('save_journal', {
+          p_date: data,
+          p_energy: diario.energia,
+          p_mood: diario.humor,
+          p_note: diario.nota,
+        })
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: null }
+      }),
+
+    apagarEntradaBemEstar: (tipo, data) =>
+      executar(async () => {
+        const { data: apagou, error } = await cliente.rpc('delete_wellbeing_entry', { p_kind: tipo, p_date: data })
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: apagou === true }
       }),
 
     exportarDados: () =>
