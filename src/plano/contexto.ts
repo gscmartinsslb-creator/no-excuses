@@ -17,6 +17,9 @@ export function usePlano(): Plano {
 export type PlanoAcoes = {
   adicionarExercicioProprio: (diaId: string, exercicio: NovoExercicioProprio) => Promise<Resultado<null>>
   adicionarExercicioDaBiblioteca: (diaId: string, exercicioKey: string, parametros: ParametrosExercicio) => Promise<Resultado<null>>
+  atualizarExercicioDoPlano: (exercicioDoPlanoId: string, parametros: ParametrosExercicio) => Promise<Resultado<null>>
+  trocarExercicioDoPlano: (exercicioDoPlanoId: string, novaChave: string, parametros: ParametrosExercicio) => Promise<Resultado<null>>
+  reordenarExerciciosDoDia: (diaId: string, idsPelaOrdemNova: readonly string[]) => Promise<Resultado<null>>
   /** Tira qualquer exercício do plano (o histórico fica). */
   removerExercicioDoPlano: (exercicioDoPlanoId: string) => Promise<Resultado<null>>
 }

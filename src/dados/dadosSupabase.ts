@@ -101,6 +101,40 @@ export function criarDadosSupabase(cliente: SupabaseClient = supabase): Dados {
         return { ok: true, valor: null }
       }),
 
+    atualizarExercicioDoPlano: (exercicioDoPlanoId, parametros) =>
+      executar(async () => {
+        const { data, error } = await cliente.rpc('update_plan_exercise', {
+          p_plan_exercise_id: exercicioDoPlanoId,
+          p_sets: parametros.series,
+          p_reps_min: parametros.repsMin,
+          p_reps_max: parametros.repsMax,
+          p_rest: parametros.descansoSeg,
+        })
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: data === true }
+      }),
+
+    trocarExercicioDoPlano: (exercicioDoPlanoId, novaChave, parametros) =>
+      executar(async () => {
+        const { error } = await cliente.rpc('swap_plan_exercise', {
+          p_plan_exercise_id: exercicioDoPlanoId,
+          p_new_key: novaChave,
+          p_sets: parametros.series,
+          p_reps_min: parametros.repsMin,
+          p_reps_max: parametros.repsMax,
+          p_rest: parametros.descansoSeg,
+        })
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: null }
+      }),
+
+    reordenarExerciciosDoDia: (diaId, idsPelaOrdemNova) =>
+      executar(async () => {
+        const { error } = await cliente.rpc('reorder_plan_exercises', { p_plan_day_id: diaId, p_ids: [...idsPelaOrdemNova] })
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: null }
+      }),
+
     removerExercicioDoPlano: (exercicioDoPlanoId) =>
       executar(async () => {
         const { data, error } = await cliente.rpc('remove_plan_exercise', { p_plan_exercise_id: exercicioDoPlanoId })
@@ -180,6 +214,14 @@ export function criarDadosSupabase(cliente: SupabaseClient = supabase): Dados {
         })
         if (error) return { ok: false, erro: traduzirErro(error) }
         return { ok: true, valor: historicoDeLinhas(linhas) }
+      }),
+
+    carregarUltimasSeries: (exercicioKeys, antesDe) =>
+      executar(async () => {
+        if (exercicioKeys.length === 0) return { ok: true, valor: [] }
+        const { data: linhas, error } = await cliente.rpc('last_sets', { p_keys: [...exercicioKeys], p_before: antesDe })
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: seriesDeLinhas(linhas) }
       }),
 
     carregarHistoricoDeCargas: () =>

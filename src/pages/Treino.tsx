@@ -14,15 +14,18 @@ import {
   textoUltimaVez,
   type Proprios,
 } from '../plano/formatar'
+import { exercicioPorKey } from '../plano/biblioteca'
 import { proximoTreino, treinoDoDia } from '../plano/semana'
-import type { ExercicioPlano } from '../plano/tipos'
+import type { ExercicioPlano, ParametrosExercicio } from '../plano/tipos'
 import { useProgresso } from '../progresso/contexto'
 import { evolucaoDoExercicio } from '../progresso/evolucao'
 import { melhorCarga } from '../progresso/recordes'
+import { sugerirCarga } from '../progresso/sugestao'
 import type { PontoHistorico, SerieRegistada } from '../progresso/tipos'
 import { BonecoExercicio } from '../boneco/BonecoExercicio'
 import { animacaoDoExercicio } from '../boneco/mapa'
 import { AdicionarDaBiblioteca } from './AdicionarDaBiblioteca'
+import { EditarExercicioForm } from './EditarExercicioForm'
 import { ExercicioProprioForm } from './ExercicioProprioForm'
 import { useDescanso } from '../treino/contexto'
 import { CalculadoraDeDiscos } from '../treino/CalculadoraDeDiscos'
@@ -50,6 +53,12 @@ function ExercicioCartao({
   aoApagada,
   aoRemover,
   ultimoDoDia,
+  ultimasSeries,
+  aoAtualizar,
+  aoTrocar,
+  aoMover,
+  podeSubir,
+  podeDescer,
 }: {
   exercicio: ExercicioPlano
   nomeDia: string
@@ -66,6 +75,14 @@ function ExercicioCartao({
   aoRemover?: () => Promise<Resultado<null>>
   /** É o único exercício deste dia: o dia nunca fica vazio. */
   ultimoDoDia: boolean
+  /** Todas as séries da última vez que este exercício foi treinado (para sugerir a carga). */
+  ultimasSeries: readonly SerieRegistada[]
+  /** Editar o plano: mudar valores, trocar por outro e mudar a ordem (só existem se o plano estiver guardado). */
+  aoAtualizar?: (parametros: ParametrosExercicio) => Promise<Resultado<null>>
+  aoTrocar?: () => void
+  aoMover?: (delta: -1 | 1) => Promise<Resultado<null>>
+  podeSubir: boolean
+  podeDescer: boolean
 }) {
   const { registarSerie, apagarSerie, cargas, resumo } = useProgresso()
   const descanso = useDescanso()
@@ -77,6 +94,18 @@ function ExercicioCartao({
   const [aConfirmarRemocao, setAConfirmarRemocao] = useState(false)
   const [aRemover, setARemover] = useState(false)
   const [erroRemover, setErroRemover] = useState<string | null>(null)
+  const [aEditar, setAEditar] = useState(false)
+  const [erroMover, setErroMover] = useState<string | null>(null)
+  const [aMover, setAMover] = useState(false)
+
+  async function mover(delta: -1 | 1) {
+    if (!aoMover || aMover) return
+    setAMover(true)
+    setErroMover(null)
+    const r = await aoMover(delta)
+    if (!r.ok) setErroMover(r.erro)
+    setAMover(false)
+  }
 
   async function remover() {
     if (!aoRemover || aRemover) return
@@ -99,6 +128,12 @@ function ExercicioCartao({
   const ultima = anteriores[anteriores.length - 1]
   const evolucao = evolucaoDoExercicio(historico, resumo.recordes, emSegundos)
   const recorde = cargas ? melhorCarga(cargas, chave) : null
+  const sugestao = sugerirCarga(
+    ultimasSeries,
+    { series: exercicio.series, repsMax: exercicio.repsMax },
+    exercicioPorKey(chave)?.composto ?? false,
+    emSegundos,
+  )
 
   return (
     <li className="card exercise">
@@ -125,6 +160,12 @@ function ExercicioCartao({
           <span className="last-time">
             {ultima ? textoUltimaVez(chave, ultima.pesoKg, ultima.reps, proprios) : 'Primeira vez neste exercício'}
           </span>
+          {sugestao ? (
+            <p className="sugestao">
+              <strong>Sugestão:</strong> {sugestao.texto}
+              <span className="muted"> Regra simples, não substitui um treinador.</span>
+            </p>
+          ) : null}
           {recorde ? (
             <span className="muted">
               Recorde: {String(recorde.pesoKg).replace('.', ',')} kg ({recorde.data.slice(8, 10)}/{recorde.data.slice(5, 7)})
@@ -150,7 +191,7 @@ function ExercicioCartao({
                   inicial={guardada ? { kg: guardada.pesoKg > 0 ? String(guardada.pesoKg) : '', reps: String(guardada.reps) } : null}
                   pesoOpcional={pesoEOpcional(chave, proprios)}
                   emSegundos={emSegundos}
-                  sugestaoKg={ultima && ultima.pesoKg > 0 ? ultima.pesoKg : undefined}
+                  sugestaoKg={sugestao ? sugestao.pesoKg : ultima && ultima.pesoKg > 0 ? ultima.pesoKg : undefined}
                   aoGuardar={async (serie, { nova }) => {
                     const completa = { exercicioKey: chave, ...serie }
                     const r = await registarSerie(nomeDia, completa)
@@ -176,6 +217,43 @@ function ExercicioCartao({
 
           {evolucao ? (
             <ProgressChart pontos={evolucao.pontos} unidade={evolucao.unidade} descricao={evolucao.descricao} />
+          ) : null}
+
+          {aoAtualizar && aEditar ? (
+            <EditarExercicioForm
+              exercicio={exercicio}
+              tempo={emSegundos}
+              aoGuardar={aoAtualizar}
+              aoCancelar={() => setAEditar(false)}
+            />
+          ) : aoAtualizar || aoTrocar || aoMover ? (
+            <div className="plano-acoes" role="group" aria-label="Editar o plano">
+              {aoAtualizar ? (
+                <button type="button" className="btn" onClick={() => setAEditar(true)}>
+                  Mudar séries e descanso
+                </button>
+              ) : null}
+              {aoTrocar ? (
+                <button type="button" className="btn" onClick={aoTrocar}>
+                  Trocar por outro
+                </button>
+              ) : null}
+              {aoMover ? (
+                <>
+                  <button type="button" className="btn" onClick={() => void mover(-1)} disabled={!podeSubir || aMover}>
+                    Subir
+                  </button>
+                  <button type="button" className="btn" onClick={() => void mover(1)} disabled={!podeDescer || aMover}>
+                    Descer
+                  </button>
+                </>
+              ) : null}
+            </div>
+          ) : null}
+          {erroMover ? (
+            <p className="alert alert--error" role="alert">
+              {erroMover}
+            </p>
           ) : null}
 
           {aoRemover ? (
@@ -216,6 +294,8 @@ export function Treino({ hoje }: { hoje: Date }) {
   const descanso = useDescanso()
   const [aAdicionar, setAAdicionar] = useState(false)
   const [aAdicionarDaBiblioteca, setAAdicionarDaBiblioteca] = useState(false)
+  /** O exercício que se está a trocar por outro (mostra a escolha no lugar da lista). */
+  const [aTrocar, setATrocar] = useState<ExercicioPlano | null>(null)
   // Quando terminas o treino, guarda-se a hora (para a duração) e abre-se o resumo.
   const [terminadoEm, setTerminadoEm] = useState<number | null>(null)
   useEcraLigado(useMemo(() => lerPreferencias().ecraLigado, []))
@@ -230,6 +310,8 @@ export function Treino({ hoje }: { hoje: Date }) {
   const [aberto, setAberto] = useState<string | null>(() => chaves[0] ?? null)
   const [carga, setCarga] = useState<Carga>({ tipo: 'a-carregar' })
   const [tentativa, setTentativa] = useState(0)
+  // A sugestão de carga é um extra: se não carregar (sem internet), o treino funciona na mesma.
+  const [ultimas, setUltimas] = useState<SerieRegistada[]>([])
 
   useEffect(() => {
     if (chaves.length === 0) return
@@ -248,6 +330,18 @@ export function Treino({ hoje }: { hoje: Date }) {
     }
     // As chaves entram como texto para só recarregar quando o treino mostrado muda de facto.
   }, [dados, hojeIso, chavesComoTexto, tentativa])
+
+  useEffect(() => {
+    if (chaves.length === 0) return
+    let cancelado = false
+    void dados.carregarUltimasSeries(chaves, hojeIso).then((r) => {
+      if (!cancelado && r.ok) setUltimas(r.valor)
+    })
+    return () => {
+      cancelado = true
+    }
+    // As chaves entram como texto para só recarregar quando o treino mostrado muda de facto.
+  }, [dados, hojeIso, chavesComoTexto])
 
   /** Mantém na página as séries já guardadas, para aparecerem outra vez se fechares e abrires o exercício. */
   function guardouSerie(serie: SerieRegistada) {
@@ -325,9 +419,22 @@ export function Treino({ hoje }: { hoje: Date }) {
         />
       ) : null}
 
-      {carga.tipo === 'pronto' ? (
+      {aTrocar && acoes && aTrocar.id ? (
+        <AdicionarDaBiblioteca
+          nomeDoDia={nomeCompleto(diaDoTreino)}
+          jaNoDia={new Set(chaves)}
+          aTrocar={{
+            nome: nomeDoExercicio(aTrocar.exercicioKey, plano.proprios),
+            grupo: exercicioPorKey(aTrocar.exercicioKey)?.grupo ?? plano.proprios?.[aTrocar.exercicioKey]?.grupo ?? null,
+          }}
+          aoAdicionar={(chave, parametros) => acoes.trocarExercicioDoPlano(aTrocar.id as string, chave, parametros)}
+          aoCancelar={() => setATrocar(null)}
+        />
+      ) : null}
+
+      {carga.tipo === 'pronto' && !aTrocar ? (
         <ul className="fav-list" aria-label="Exercícios">
-          {treino.exercicios.map((e) => (
+          {treino.exercicios.map((e, indice) => (
             <ExercicioCartao
               key={e.exercicioKey}
               exercicio={e}
@@ -341,7 +448,30 @@ export function Treino({ hoje }: { hoje: Date }) {
               aoGuardada={guardouSerie}
               aoApagada={apagouSerie}
               ultimoDoDia={treino.exercicios.length <= 1}
+              ultimasSeries={ultimas.filter((s) => s.exercicioKey === e.exercicioKey)}
+              podeSubir={indice > 0}
+              podeDescer={indice < treino.exercicios.length - 1}
               {...(acoes && e.id ? { aoRemover: () => acoes.removerExercicioDoPlano(e.id as string) } : {})}
+              {...(acoes && e.id
+                ? {
+                    aoAtualizar: (p: ParametrosExercicio) => acoes.atualizarExercicioDoPlano(e.id as string, p),
+                    aoTrocar: () => setATrocar(e),
+                  }
+                : {})}
+              {...(acoes && treino.id && treino.exercicios.every((x) => x.id)
+                ? {
+                    aoMover: (delta: -1 | 1) => {
+                      const ids = treino.exercicios.map((x) => x.id as string)
+                      const outro = indice + delta
+                      const a = ids[indice]
+                      const b = ids[outro]
+                      if (a === undefined || b === undefined) return Promise.resolve({ ok: true, valor: null } as const)
+                      ids[indice] = b
+                      ids[outro] = a
+                      return acoes.reordenarExerciciosDoDia(treino.id as string, ids)
+                    },
+                  }
+                : {})}
             />
           ))}
         </ul>
@@ -360,7 +490,7 @@ export function Treino({ hoje }: { hoje: Date }) {
         </button>
       ) : null}
 
-      {acoes && treino.id ? (
+      {acoes && treino.id && !aTrocar ? (
         aAdicionar ? (
           <ExercicioProprioForm
             nomeDoDia={nomeCompleto(diaDoTreino)}

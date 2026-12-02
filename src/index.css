@@ -1435,3 +1435,19 @@ body[data-descanso='ativo'] .main {
   padding: 8px 16px;
   text-align: left;
 }
+
+.sugestao {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--amber-soft);
+  border: 1px solid var(--amber-border);
+  color: var(--amber-strong);
+  font-size: 14px;
+}
+
+.plano-acoes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}

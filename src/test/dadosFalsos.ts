@@ -166,6 +166,56 @@ export function dadosFalsos(parcial: Partial<Dados> = {}, base: BaseFalsa = {}):
       }
       return { ok: true, valor: null }
     }),
+    atualizarExercicioDoPlano: vi.fn<Dados['atualizarExercicioDoPlano']>(async (idDoPlano, p) => {
+      let achou = false
+      plano = {
+        ...plano,
+        dias: plano.dias.map((d) => ({
+          ...d,
+          exercicios: d.exercicios.map((e) => {
+            if (e.id !== idDoPlano) return e
+            achou = true
+            return { ...e, series: p.series, repsMin: p.repsMin, repsMax: p.repsMax, descansoSeg: p.descansoSeg }
+          }),
+        })),
+      }
+      return { ok: true, valor: achou }
+    }),
+    trocarExercicioDoPlano: vi.fn<Dados['trocarExercicioDoPlano']>(async (idDoPlano, novaChave, p) => {
+      const dia = plano.dias.find((d) => d.exercicios.some((e) => e.id === idDoPlano))
+      if (!dia) return { ok: false, erro: 'Exercício do plano inválido' }
+      if (dia.exercicios.some((e) => e.exercicioKey === novaChave && e.id !== idDoPlano)) {
+        return { ok: false, erro: 'Este exercício já está neste dia' }
+      }
+      contador += 1
+      plano = {
+        ...plano,
+        dias: plano.dias.map((d) =>
+          d === dia
+            ? {
+                ...d,
+                exercicios: d.exercicios.map((e) =>
+                  e.id === idDoPlano ? { id: `pe-troca-${contador}`, exercicioKey: novaChave, ...p } : e,
+                ),
+              }
+            : d,
+        ),
+      }
+      return { ok: true, valor: null }
+    }),
+    reordenarExerciciosDoDia: vi.fn<Dados['reordenarExerciciosDoDia']>(async (diaId, ids) => {
+      const dia = plano.dias.find((d) => d.id === diaId)
+      if (!dia) return { ok: false, erro: 'Dia de treino inválido' }
+      const porId = new Map(dia.exercicios.map((e) => [e.id, e]))
+      if (ids.length !== dia.exercicios.length || ids.some((i) => !porId.has(i))) {
+        return { ok: false, erro: 'A lista de exercícios não corresponde ao dia' }
+      }
+      plano = {
+        ...plano,
+        dias: plano.dias.map((d) => (d === dia ? { ...d, exercicios: ids.map((i) => porId.get(i) as (typeof dia.exercicios)[number]) } : d)),
+      }
+      return { ok: true, valor: null }
+    }),
     removerExercicioDoPlano: vi.fn<Dados['removerExercicioDoPlano']>(async (idDoPlano) => {
       const dia = plano.dias.find((d) => d.exercicios.some((e) => e.id === idDoPlano))
       if (!dia) return { ok: true, valor: false }
@@ -224,6 +274,17 @@ export function dadosFalsos(parcial: Partial<Dados> = {}, base: BaseFalsa = {}):
       ok: true,
       valor: historico.filter((p) => chaves.includes(p.exercicioKey)).sort((a, b) => a.data.localeCompare(b.data)),
     })),
+    carregarUltimasSeries: vi.fn<Dados['carregarUltimasSeries']>(async (chaves, antesDe) => {
+      const valor: SerieRegistada[] = []
+      for (const chave of chaves) {
+        const doExercicio = series.filter((s) => s.exercicioKey === chave && s.data < antesDe)
+        const ultima = doExercicio.map((s) => s.data).sort().pop()
+        for (const s of doExercicio.filter((x) => x.data === ultima).sort((a, b) => a.numero - b.numero)) {
+          valor.push({ exercicioKey: s.exercicioKey, numero: s.numero, reps: s.reps, pesoKg: s.pesoKg })
+        }
+      }
+      return { ok: true, valor }
+    }),
     carregarHistoricoDeCargas: vi.fn<Dados['carregarHistoricoDeCargas']>(async () => {
       // Junta o histórico que já existia com o que se registou durante o teste: fica a melhor carga de cada dia.
       const melhores = new Map<string, PontoHistorico>()

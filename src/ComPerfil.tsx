@@ -58,6 +58,17 @@ export function ComPerfil() {
     return r
   }, [dados])
 
+  /** Depois de gravar uma mudança: volta a ler o plano para o ecrã mostrar o que ficou. */
+  const depoisDeMudar = useCallback(
+    async (mensagem: string) => {
+      const atualizado = await atualizarPlano()
+      return atualizado.ok
+        ? ({ ok: true, valor: null } as const)
+        : ({ ok: false, erro: `${mensagem}, mas não foi possível atualizar o ecrã. Recarrega a página.` } as const)
+    },
+    [atualizarPlano],
+  )
+
   const acoes = useMemo<PlanoAcoes>(
     () => ({
       async adicionarExercicioProprio(diaId, exercicio) {
@@ -76,6 +87,21 @@ export function ComPerfil() {
           ? { ok: true, valor: null }
           : { ok: false, erro: 'O exercício ficou guardado, mas não foi possível atualizar o ecrã. Recarrega a página.' }
       },
+      async atualizarExercicioDoPlano(id, parametros) {
+        const r = await dados.atualizarExercicioDoPlano(id, parametros)
+        if (!r.ok) return { ok: false, erro: r.erro }
+        return depoisDeMudar('A alteração ficou guardada')
+      },
+      async trocarExercicioDoPlano(id, novaChave, parametros) {
+        const r = await dados.trocarExercicioDoPlano(id, novaChave, parametros)
+        if (!r.ok) return r
+        return depoisDeMudar('A troca ficou guardada')
+      },
+      async reordenarExerciciosDoDia(diaId, ids) {
+        const r = await dados.reordenarExerciciosDoDia(diaId, ids)
+        if (!r.ok) return r
+        return depoisDeMudar('A nova ordem ficou guardada')
+      },
       async removerExercicioDoPlano(exercicioDoPlanoId) {
         const removido = await dados.removerExercicioDoPlano(exercicioDoPlanoId)
         if (!removido.ok) return { ok: false, erro: removido.erro }
@@ -85,7 +111,7 @@ export function ComPerfil() {
           : { ok: false, erro: 'O exercício foi removido, mas não foi possível atualizar o ecrã. Recarrega a página.' }
       },
     }),
-    [dados, atualizarPlano],
+    [dados, atualizarPlano, depoisDeMudar],
   )
 
   switch (estado.tipo) {

@@ -163,6 +163,9 @@ export async function simularDados(page: Page, opcoes: OpcoesDados = {}) {
   const proprios: Array<{ id: string; name: string; muscle_group: string; is_timed: boolean }> = []
   const adicoes: Array<Record<string, unknown>> = []
   const adicoesBiblioteca: Array<Record<string, unknown>> = []
+  const atualizacoesDoPlano: Array<Record<string, unknown>> = []
+  const trocasDoPlano: Array<Record<string, unknown>> = []
+  const reordenacoes: Array<Record<string, unknown>> = []
   let contadorProprios = 0
   const treinos = (opcoes.treinos ?? []).map((t) => ({ data: t.data, planoDia: t.planoDia ?? null }))
   const series: SerieFalsa[] = [...(opcoes.series ?? [])]
@@ -244,6 +247,60 @@ export async function simularDados(page: Page, opcoes: OpcoesDados = {}) {
       rest_seconds: Number(c.p_rest),
     })
     return json(rota, id)
+  })
+  await page.route('**/rest/v1/rpc/update_plan_exercise', (rota) => {
+    const c = corpoDe(rota)
+    atualizacoesDoPlano.push(c)
+    for (const dia of planoLinha.plan_days) {
+      const e = dia.plan_exercises.find((x) => x.id === c.p_plan_exercise_id)
+      if (!e) continue
+      e.sets = Number(c.p_sets)
+      e.reps_min = Number(c.p_reps_min)
+      e.reps_max = Number(c.p_reps_max)
+      e.rest_seconds = Number(c.p_rest)
+      return json(rota, true)
+    }
+    return json(rota, false)
+  })
+  await page.route('**/rest/v1/rpc/swap_plan_exercise', (rota) => {
+    const c = corpoDe(rota)
+    trocasDoPlano.push(c)
+    for (const dia of planoLinha.plan_days) {
+      const indice = dia.plan_exercises.findIndex((x) => x.id === c.p_plan_exercise_id)
+      if (indice < 0) continue
+      if (dia.plan_exercises.some((x) => x.exercise_key === c.p_new_key && x.id !== c.p_plan_exercise_id)) {
+        return json(rota, { code: '23505', message: 'Este exercício já está neste dia' }, 409)
+      }
+      const antigo = dia.plan_exercises[indice]!
+      contadorProprios += 1
+      const id = `pe-troca-${contadorProprios}`
+      dia.plan_exercises[indice] = {
+        id,
+        position: antigo.position,
+        exercise_key: String(c.p_new_key),
+        user_exercise_id: null,
+        sets: Number(c.p_sets),
+        reps_min: Number(c.p_reps_min),
+        reps_max: Number(c.p_reps_max),
+        rest_seconds: Number(c.p_rest),
+      }
+      return json(rota, id)
+    }
+    return json(rota, { code: '22023', message: 'Exercício do plano inválido' }, 400)
+  })
+  await page.route('**/rest/v1/rpc/reorder_plan_exercises', (rota) => {
+    const c = corpoDe(rota)
+    reordenacoes.push(c)
+    const dia = planoLinha.plan_days.find((d) => d.id === c.p_plan_day_id)
+    const ids = (c.p_ids as string[]) ?? []
+    if (!dia || ids.length !== dia.plan_exercises.length) {
+      return json(rota, { code: '22023', message: 'A lista de exercícios não corresponde ao dia' }, 400)
+    }
+    ids.forEach((id, i) => {
+      const e = dia.plan_exercises.find((x) => x.id === id)
+      if (e) e.position = i + 1
+    })
+    return json(rota, true)
   })
   await page.route('**/rest/v1/rpc/remove_plan_exercise', (rota) => {
     const alvo = String(corpoDe(rota).p_plan_exercise_id)
@@ -341,6 +398,21 @@ export async function simularDados(page: Page, opcoes: OpcoesDados = {}) {
         .filter((p) => chaves.includes(p.exercicioKey))
         .map((p) => ({ exercise_key: p.exercicioKey, workout_date: p.data, best_weight: p.pesoKg, best_reps: p.reps })),
     )
+  })
+
+  await page.route('**/rest/v1/rpc/last_sets', (rota) => {
+    const c = corpoDe(rota)
+    const chaves = (c.p_keys as string[]) ?? []
+    const antes = String(c.p_before)
+    const linhas = []
+    for (const chave of chaves) {
+      const doExercicio = series.filter((s) => s.exercicioKey === chave && s.data < antes)
+      const ultima = doExercicio.map((s) => s.data).sort().pop()
+      for (const s of doExercicio.filter((x) => x.data === ultima)) {
+        linhas.push({ exercise_key: s.exercicioKey, workout_date: s.data, set_number: s.numero, reps: s.reps, weight_kg: s.pesoKg })
+      }
+    }
+    return json(rota, linhas)
   })
 
   // A melhor carga de cada exercício em cada treino (só com carga): o histórico + o que se registar na sessão.
@@ -552,6 +624,9 @@ export async function simularDados(page: Page, opcoes: OpcoesDados = {}) {
     series,
     proprios,
     adicoesBiblioteca,
+    atualizacoesDoPlano,
+    trocasDoPlano,
+    reordenacoes,
     adicoes,
     planoLinha,
     /** As favoritas neste momento (lê-se sempre o valor atual). */

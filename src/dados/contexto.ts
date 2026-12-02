@@ -17,6 +17,12 @@ export type Dados = {
   adicionarExercicioProprio: (diaId: string, exercicio: NovoExercicioProprio) => Promise<Resultado<null>>
   /** Junta um exercício da biblioteca ao fim de um dia do plano. */
   adicionarExercicioDaBiblioteca: (diaId: string, exercicioKey: string, parametros: ParametrosExercicio) => Promise<Resultado<null>>
+  /** Muda séries, repetições (ou segundos) e descanso de um exercício do plano. Devolve se algo mudou. */
+  atualizarExercicioDoPlano: (exercicioDoPlanoId: string, parametros: ParametrosExercicio) => Promise<Resultado<boolean>>
+  /** Troca um exercício do plano por outro da biblioteca (fica no mesmo lugar do dia). */
+  trocarExercicioDoPlano: (exercicioDoPlanoId: string, novaChave: string, parametros: ParametrosExercicio) => Promise<Resultado<null>>
+  /** Reordena o dia: recebe TODOS os ids dos exercícios do dia pela ordem nova. */
+  reordenarExerciciosDoDia: (diaId: string, idsPelaOrdemNova: readonly string[]) => Promise<Resultado<null>>
   /** Tira qualquer exercício do plano (pelo id da linha do plano). Devolve se algo foi removido. */
   removerExercicioDoPlano: (exercicioDoPlanoId: string) => Promise<Resultado<boolean>>
 
@@ -31,6 +37,8 @@ export type Dados = {
   carregarSeriesDoDia: (data: string) => Promise<Resultado<SerieRegistada[]>>
   /** A melhor série de cada treino, por exercício (do mais antigo para o mais recente). */
   carregarHistorico: (exercicioKeys: readonly string[]) => Promise<Resultado<PontoHistorico[]>>
+  /** Todas as séries da última vez que cada exercício foi treinado antes de uma data (AAAA-MM-DD). Serve para sugerir a carga. */
+  carregarUltimasSeries: (exercicioKeys: readonly string[], antesDe: string) => Promise<Resultado<SerieRegistada[]>>
   /** A melhor carga de cada exercício em cada treino (só séries com carga), de todos os exercícios. Serve para os recordes. */
   carregarHistoricoDeCargas: () => Promise<Resultado<PontoHistorico[]>>
 

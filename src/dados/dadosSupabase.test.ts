@@ -271,6 +271,42 @@ describe('exercícios próprios', () => {
     })
   })
 
+  it('atualizar, trocar e reordenar o plano chamam as funções certas', async () => {
+    const p = { series: 4, repsMin: 8, repsMax: 12, descansoSeg: 75 }
+    const a = clienteFalso({ rpc: { data: true } })
+    expect(await criarDadosSupabase(a.cliente).atualizarExercicioDoPlano('pe-1', p)).toEqual({ ok: true, valor: true })
+    expect(a.rpc.mock.calls[0] as unknown as ChamadaRpc).toEqual([
+      'update_plan_exercise',
+      { p_plan_exercise_id: 'pe-1', p_sets: 4, p_reps_min: 8, p_reps_max: 12, p_rest: 75 },
+    ])
+    const t = clienteFalso({ rpc: { data: 'novo-id' } })
+    expect(await criarDadosSupabase(t.cliente).trocarExercicioDoPlano('pe-1', 'rosca-scott', p)).toEqual({ ok: true, valor: null })
+    expect(t.rpc.mock.calls[0] as unknown as ChamadaRpc).toEqual([
+      'swap_plan_exercise',
+      { p_plan_exercise_id: 'pe-1', p_new_key: 'rosca-scott', p_sets: 4, p_reps_min: 8, p_reps_max: 12, p_rest: 75 },
+    ])
+    const o = clienteFalso({ rpc: { data: true } })
+    expect(await criarDadosSupabase(o.cliente).reordenarExerciciosDoDia('dia-1', ['pe-2', 'pe-1'])).toEqual({ ok: true, valor: null })
+    expect(o.rpc.mock.calls[0] as unknown as ChamadaRpc).toEqual([
+      'reorder_plan_exercises',
+      { p_plan_day_id: 'dia-1', p_ids: ['pe-2', 'pe-1'] },
+    ])
+  })
+
+  it('erros ao editar o plano viram mensagens em português', async () => {
+    const { cliente } = clienteFalso({ rpc: new TypeError('Failed to fetch') })
+    expect(await criarDadosSupabase(cliente).reordenarExerciciosDoDia('dia-1', ['pe-1'])).toEqual({
+      ok: false,
+      erro: 'Sem ligação à internet. Tenta outra vez.',
+    })
+    const dup = clienteFalso({ rpc: { error: { code: '23505', message: 'Este exercício já está neste dia' } } })
+    const p = { series: 3, repsMin: 8, repsMax: 10, descansoSeg: 60 }
+    expect(await criarDadosSupabase(dup.cliente).trocarExercicioDoPlano('pe-1', 'rosca-scott', p)).toEqual({
+      ok: false,
+      erro: 'Este exercício já está neste dia',
+    })
+  })
+
   it('removerExercicioDoPlano devolve se algo foi removido', async () => {
     const feito = clienteFalso({ rpc: { data: true } })
     expect(await criarDadosSupabase(feito.cliente).removerExercicioDoPlano('pe-2')).toEqual({ ok: true, valor: true })

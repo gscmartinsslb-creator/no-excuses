@@ -20,12 +20,15 @@ type Props = {
   jaNoDia: ReadonlySet<string>
   aoAdicionar: (exercicioKey: string, parametros: ParametrosExercicio) => Promise<Resultado<null>>
   aoCancelar: () => void
+  /** Em modo «trocar», o exercício que sai (muda os textos e o grupo inicial). */
+  aTrocar?: { nome: string; grupo: Grupo | null }
 }
 
 /** Escolher um exercício da biblioteca, ver o boneco, acertar séries e descanso e juntá-lo ao treino. */
-export function AdicionarDaBiblioteca({ nomeDoDia, jaNoDia, aoAdicionar, aoCancelar }: Props) {
+export function AdicionarDaBiblioteca({ nomeDoDia, jaNoDia, aoAdicionar, aoCancelar, aTrocar }: Props) {
+  const trocar = aTrocar !== undefined
   const [texto, setTexto] = useState('')
-  const [grupo, setGrupo] = useState<Grupo | ''>('')
+  const [grupo, setGrupo] = useState<Grupo | ''>(aTrocar?.grupo ?? '')
   const [escolhido, setEscolhido] = useState<ExercicioBiblioteca | null>(null)
   const [campos, setCampos] = useState<CamposParametros>({ series: '3', repsMin: '8', repsMax: '12', descanso: '60' })
   const [erros, setErros] = useState<ErrosParametros>({})
@@ -81,7 +84,8 @@ export function AdicionarDaBiblioteca({ nomeDoDia, jaNoDia, aoAdicionar, aoCance
           {escolhido.nome}
         </h2>
         <p className="muted">
-          {NOMES_DOS_GRUPOS[escolhido.grupo]}. Fica no fim do treino de {nomeDoDia}.
+          {NOMES_DOS_GRUPOS[escolhido.grupo]}.{' '}
+          {trocar ? `Fica no lugar de «${aTrocar.nome}», no treino de ${nomeDoDia}.` : `Fica no fim do treino de ${nomeDoDia}.`}
         </p>
 
         {animacao ? <BonecoExercicio key={animacao.id} animacao={animacao} nomeDoExercicio={escolhido.nome} /> : null}
@@ -141,7 +145,7 @@ export function AdicionarDaBiblioteca({ nomeDoDia, jaNoDia, aoAdicionar, aoCance
               Escolher outro
             </button>
             <button type="submit" className="btn btn--primary" disabled={aGuardar}>
-              {aGuardar ? 'A juntar…' : 'Juntar ao treino'}
+              {aGuardar ? (trocar ? 'A trocar…' : 'A juntar…') : trocar ? 'Trocar' : 'Juntar ao treino'}
             </button>
           </div>
         </form>
@@ -152,9 +156,12 @@ export function AdicionarDaBiblioteca({ nomeDoDia, jaNoDia, aoAdicionar, aoCance
   return (
     <section className="card exercicio-form" aria-labelledby="titulo-da-biblioteca">
       <h2 className="section-title" id="titulo-da-biblioteca">
-        Adicionar da biblioteca
+        {trocar ? 'Trocar exercício' : 'Adicionar da biblioteca'}
       </h2>
-      <p className="muted">Fica no fim do treino de {nomeDoDia}. Toca num exercício para ver o boneco.</p>
+      <p className="muted">
+        {trocar ? `Escolhe o que fica no lugar de «${aTrocar.nome}», no treino de ${nomeDoDia}.` : `Fica no fim do treino de ${nomeDoDia}.`} Toca
+        num exercício para ver o boneco.
+      </p>
 
       <Campo
         id="lib-pesquisa"
