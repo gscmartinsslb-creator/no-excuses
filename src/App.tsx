@@ -13,6 +13,8 @@ import { Motivacao } from './pages/Motivacao'
 import { Treino } from './pages/Treino'
 import { usePlano } from './plano/contexto'
 import { ProgressoProvider } from './progresso/ProgressoProvider'
+import { DescansoProvider } from './treino/DescansoProvider'
+import { TemporizadorDescanso } from './treino/TemporizadorDescanso'
 import { VisitaGuiada } from './visita/VisitaGuiada'
 
 const TITULOS: Readonly<Record<string, string>> = {
@@ -45,6 +47,7 @@ export default function App({ hoje: hojeFixo, inicio }: { hoje?: Date; inicio?: 
 
   return (
     <ProgressoProvider hoje={hojeIso} meta={plano.diasPorSemana} inicio={inicio ?? hojeIso}>
+      <DescansoProvider>
       <div className="app">
         <Header />
         <AvisoSemLigacao />
@@ -59,9 +62,11 @@ export default function App({ hoje: hojeFixo, inicio }: { hoje?: Date; inicio?: 
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>
+        <TemporizadorDescanso />
         <TabBar />
         <VisitaGuiada />
       </div>
+      </DescansoProvider>
     </ProgressoProvider>
   )
 }

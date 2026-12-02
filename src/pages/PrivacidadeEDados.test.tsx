@@ -43,6 +43,21 @@ describe('Privacidade e dados', () => {
     expect(screen.getByRole('status')).toHaveTextContent('descarregados')
   })
 
+  it('descarrega os treinos em CSV (com BOM e ponto e vírgula)', async () => {
+    const clique = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    const exportacao = JSON.stringify({
+      treinos: [{ id: 'w1', workout_date: '2026-12-01', plan_day: 'Empurrar' }],
+      series: [{ workout_id: 'w1', exercise_key: 'supino-plano', set_number: 1, reps: 8, weight_kg: 62.5 }],
+    })
+    const { user } = abrir({ exportarDados: async () => ({ ok: true, valor: exportacao }) })
+    await user.click(screen.getByRole('button', { name: 'Descarregar os meus treinos (CSV)' }))
+    await waitFor(() => expect(clique).toHaveBeenCalledTimes(1))
+    const blob = vi.mocked(URL.createObjectURL).mock.calls[0]?.[0] as Blob
+    expect(blob.type).toContain('text/csv')
+    expect(await blob.text()).toContain('2026-12-01;Empurrar;Supino plano com barra;1;62,5;8')
+    expect(screen.getByRole('status')).toHaveTextContent('descarregados')
+  })
+
   it('mostra o erro se a exportação falhar', async () => {
     const { user } = abrir({ exportarDados: async () => ({ ok: false, erro: 'Sem ligação à internet. Tenta outra vez.' }) })
     await user.click(screen.getByRole('button', { name: 'Descarregar os meus dados' }))

@@ -17,7 +17,8 @@ type Props = {
   pesoOpcional: boolean
   emSegundos: boolean
   sugestaoKg: number | undefined
-  aoGuardar: (serie: { numero: number; reps: number; pesoKg: number }) => Promise<Resultado<null>>
+  /** `nova` = é a primeira vez que esta série é guardada (e não a edição de uma que já existia). */
+  aoGuardar: (serie: { numero: number; reps: number; pesoKg: number }, info: { nova: boolean }) => Promise<Resultado<null>>
   aoApagar: () => Promise<Resultado<null>>
 }
 
@@ -106,7 +107,7 @@ export function SerieLinha({
       setEstado('a-guardar')
       setMensagem(null)
     }
-    const r = await aoGuardar({ numero, reps: v.reps, pesoKg: v.pesoKg })
+    const r = await aoGuardar({ numero, reps: v.reps, pesoKg: v.pesoKg }, { nova: persistido.current === null })
     if (!montado.current) return
     if (r.ok) {
       persistido.current = atual

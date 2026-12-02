@@ -23,6 +23,12 @@ import type { PontoHistorico, SerieRegistada } from '../progresso/tipos'
 import { BonecoExercicio } from '../boneco/BonecoExercicio'
 import { animacaoDoExercicio } from '../boneco/mapa'
 import { ExercicioProprioForm } from './ExercicioProprioForm'
+import { useDescanso } from '../treino/contexto'
+import { CalculadoraDeDiscos } from '../treino/CalculadoraDeDiscos'
+import { useEcraLigado } from '../treino/ecraLigado'
+import { lerInicio, marcarInicio } from '../treino/inicio'
+import { lerPreferencias } from '../treino/preferencias'
+import { ResumoDoTreino } from '../treino/ResumoDoTreino'
 import { SerieLinha } from './SerieLinha'
 
 type Carga =
@@ -58,6 +64,7 @@ function ExercicioCartao({
   aoRemover?: () => Promise<Resultado<null>>
 }) {
   const { registarSerie, apagarSerie, cargas, resumo } = useProgresso()
+  const descanso = useDescanso()
   const chave = exercicio.exercicioKey
   const idCorpo = `corpo-${chave}`
   const emSegundos = eDeTempo(chave, proprios)
@@ -136,10 +143,17 @@ function ExercicioCartao({
                   pesoOpcional={pesoEOpcional(chave, proprios)}
                   emSegundos={emSegundos}
                   sugestaoKg={ultima && ultima.pesoKg > 0 ? ultima.pesoKg : undefined}
-                  aoGuardar={async (serie) => {
+                  aoGuardar={async (serie, { nova }) => {
                     const completa = { exercicioKey: chave, ...serie }
                     const r = await registarSerie(nomeDia, completa)
-                    if (r.ok) aoGuardada(completa)
+                    if (r.ok) {
+                      aoGuardada(completa)
+                      // Só uma série nova começa o descanso (editar uma já guardada não o recomeça).
+                      if (nova) {
+                        marcarInicio(localStorage, hojeIso, Date.now())
+                        if (lerPreferencias().descansoAutomatico) descanso.iniciar(exercicio.descansoSeg)
+                      }
+                    }
                     return r
                   }}
                   aoApagar={async () => {
@@ -191,7 +205,11 @@ export function Treino({ hoje }: { hoje: Date }) {
   const acoes = usePlanoAcoes()
   const dados = useDados()
   const { hoje: hojeIso } = useProgresso()
+  const descanso = useDescanso()
   const [aAdicionar, setAAdicionar] = useState(false)
+  // Quando terminas o treino, guarda-se a hora (para a duração) e abre-se o resumo.
+  const [terminadoEm, setTerminadoEm] = useState<number | null>(null)
+  useEcraLigado(useMemo(() => lerPreferencias().ecraLigado, []))
   const dia = chaveDia(hoje)
   const treinoDeHoje = treinoDoDia(plano, dia)
   const seguinte = treinoDeHoje ? null : proximoTreino(plano, dia)
@@ -245,6 +263,8 @@ export function Treino({ hoje }: { hoje: Date }) {
     )
   }
 
+  const seriesDeHoje = carga.tipo === 'pronto' ? carga.series : []
+
   if (!treino || !diaDoTreino) {
     return (
       <header>
@@ -286,6 +306,16 @@ export function Treino({ hoje }: { hoje: Date }) {
         </>
       ) : null}
 
+      {terminadoEm !== null ? (
+        <ResumoDoTreino
+          series={seriesDeHoje}
+          proprios={plano.proprios}
+          inicio={lerInicio(localStorage, hojeIso)}
+          fim={terminadoEm}
+          aoFechar={() => setTerminadoEm(null)}
+        />
+      ) : null}
+
       {carga.tipo === 'pronto' ? (
         <ul className="fav-list" aria-label="Exercícios">
           {treino.exercicios.map((e) => (
@@ -309,6 +339,19 @@ export function Treino({ hoje }: { hoje: Date }) {
         </ul>
       ) : null}
 
+      {seriesDeHoje.length > 0 && terminadoEm === null ? (
+        <button
+          type="button"
+          className="btn btn--primary"
+          onClick={() => {
+            descanso.saltar()
+            setTerminadoEm(Date.now())
+          }}
+        >
+          Terminar treino
+        </button>
+      ) : null}
+
       {acoes && treino.id ? (
         aAdicionar ? (
           <ExercicioProprioForm
@@ -322,6 +365,8 @@ export function Treino({ hoje }: { hoje: Date }) {
           </button>
         )
       ) : null}
+
+      <CalculadoraDeDiscos />
     </>
   )
 }

@@ -1247,3 +1247,180 @@ body[data-visita='/conquistas'] .tab[href='#/conquistas'] {
   align-items: center;
   gap: 6px;
 }
+
+/* Treino em curso: temporizador de descanso, resumo, calculadora de discos e preferências. */
+.descanso {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 8px);
+  transform: translateX(-50%);
+  width: min(calc(100% - 24px), 456px);
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-card);
+  background: var(--primary-soft);
+  box-shadow: 0 6px 20px rgba(17, 24, 39, 0.15);
+}
+
+.descanso--fim {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  border-color: var(--success);
+  background: var(--success-soft);
+}
+
+.descanso-fim {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-weight: 600;
+  color: var(--success);
+}
+
+.descanso-linha {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.descanso-etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--primary-hover);
+}
+
+.descanso-tempo {
+  font-size: 28px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.descanso-barra {
+  height: 6px;
+  border-radius: 999px;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.descanso-barra-cheia {
+  height: 100%;
+  background: var(--primary);
+  transition: width 0.25s linear;
+}
+
+.descanso-botoes {
+  display: flex;
+  gap: 8px;
+}
+
+.descanso-botoes .btn {
+  flex: 1;
+}
+
+/* Com a barra do descanso aberta, o fim da página ganha espaço para não ficar tapado. */
+body[data-descanso='ativo'] .main {
+  padding-bottom: calc(var(--tabbar-h) + 150px + env(safe-area-inset-bottom));
+}
+
+.resumo-treino {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.resumo-numeros {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin: 0;
+}
+
+.resumo-numeros div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.resumo-numeros dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.resumo-numeros dd {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.resumo-recordes-titulo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 4px;
+  font-weight: 600;
+  color: var(--amber-strong);
+}
+
+.resumo-recordes {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.calculadora summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+.calculadora-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 8px;
+}
+
+.calculadora-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.calculadora-resultado {
+  margin: 0;
+  font-weight: 600;
+}
+
+.preferencias {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.preferencia {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.preferencia input {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+
+.resumo-treino h2 {
+  scroll-margin-top: calc(var(--topbar-h) + 12px);
+}

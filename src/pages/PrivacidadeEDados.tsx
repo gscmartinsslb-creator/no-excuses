@@ -3,6 +3,7 @@ import { useAuth } from '../auth/contexto'
 import { Campo } from '../auth/Campo'
 import { useDados } from '../dados/contexto'
 import { pushDoBrowser } from '../lembretes/push'
+import { treinosEmCsv } from '../privacidade/csv'
 import { PoliticaDePrivacidade } from '../privacidade/PoliticaDePrivacidade'
 
 /** A palavra que a pessoa escreve para confirmar que quer mesmo apagar a conta. */
@@ -48,6 +49,19 @@ export function PrivacidadeEDados() {
       setMensagem({ tipo: 'ok', texto: 'Os teus dados foram descarregados.' })
     })
 
+  const descarregarCsv = () =>
+    fazer(async () => {
+      const r = await dados.exportarDados()
+      if (!r.ok) return setMensagem({ tipo: 'erro', texto: r.erro })
+      const url = URL.createObjectURL(new Blob([treinosEmCsv(r.valor)], { type: 'text/csv;charset=utf-8' }))
+      const ligacao = document.createElement('a')
+      ligacao.href = url
+      ligacao.download = 'no-excuses-os-meus-treinos.csv'
+      ligacao.click()
+      setTimeout(() => URL.revokeObjectURL(url), 10_000)
+      setMensagem({ tipo: 'ok', texto: 'Os teus treinos foram descarregados (abre no Excel ou numa folha de cálculo).' })
+    })
+
   const apagarCorpo = () =>
     fazer(async () => {
       const r = await dados.apagarDadosDoCorpo()
@@ -91,6 +105,10 @@ export function PrivacidadeEDados() {
 
         <button type="button" className="btn" onClick={() => void descarregar()} disabled={aTrabalhar}>
           Descarregar os meus dados
+        </button>
+
+        <button type="button" className="btn" onClick={() => void descarregarCsv()} disabled={aTrabalhar}>
+          Descarregar os meus treinos (CSV)
         </button>
 
         {pedido === 'corpo' ? (

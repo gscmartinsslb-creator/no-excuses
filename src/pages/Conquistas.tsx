@@ -10,6 +10,7 @@ import type { Medalha } from '../progresso/medalhas'
 import { useProgresso } from '../progresso/contexto'
 import { InstalarApp } from './InstalarApp'
 import { Lembretes } from './Lembretes'
+import { PreferenciasTreino } from '../treino/PreferenciasTreino'
 import { reabrirVisita } from '../visita/estado'
 import { PrivacidadeEDados } from './PrivacidadeEDados'
 
@@ -146,6 +147,8 @@ export function Conquistas() {
       <InstalarApp />
 
       <Lembretes />
+
+      <PreferenciasTreino />
 
       <PrivacidadeEDados />
 
