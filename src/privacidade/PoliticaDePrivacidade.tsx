@@ -43,7 +43,7 @@ export function PoliticaDePrivacidade() {
         <li>GitHub Pages (onde o site está alojado): vê o endereço IP de quem abre o site, como qualquer site.</li>
         <li>
           Google, só se ativares os lembretes: o serviço de notificações do Android passa as notificações ao teu
-          telemóvel. Se tocares em «Ver vídeo», o YouTube carrega esse vídeo (em modo sem cookies de rastreio).
+          telemóvel.
         </li>
         <li>
           Have I Been Pwned, quando crias uma palavra-passe: recebe apenas 5 caracteres de um resumo (hash) da palavra-passe,

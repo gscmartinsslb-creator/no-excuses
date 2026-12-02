@@ -17,7 +17,7 @@ export const PASSOS: readonly Passo[] = [
     rota: '/treino',
     titulo: 'Treino',
     texto:
-      'Regista a carga e as repetições de cada série; fica guardado sozinho. Vês o que fizeste da última vez, podes ver um vídeo da técnica e juntar um exercício teu.',
+      'Regista a carga e as repetições de cada série; fica guardado sozinho. Vês o que fizeste da última vez, um boneco mostra o movimento e podes juntar um exercício teu.',
   },
   {
     rota: '/comida',

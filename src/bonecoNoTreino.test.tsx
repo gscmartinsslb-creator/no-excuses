@@ -8,12 +8,12 @@ import { DadosContext } from './dados/contexto'
 import { authFalso } from './test/authFalso'
 import { dadosFalsos, type BaseFalsa } from './test/dadosFalsos'
 
-/* O vídeo de um exercício aparece no Treino só quando existe, e só carrega ao tocar. */
+/* O boneco de um exercício aparece no Treino para os da biblioteca, e não para os que a pessoa criou. */
 
-const base = (videoUrl: string | null): BaseFalsa => ({
+const base = (): BaseFalsa => ({
   plano: {
     diasPorSemana: 2,
-    proprios: { 'u:abc': { nome: 'Remada no TRX', grupo: 'costas', tempo: false, videoUrl } },
+    proprios: { 'u:abc': { nome: 'Remada no TRX', grupo: 'costas', tempo: false } },
     dias: [
       {
         id: 'dia-terca',
@@ -59,49 +59,10 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('vídeo no ecrã Treino', () => {
-  it('um exercício próprio com link mostra "Ver vídeo" e só carrega o YouTube ao tocar', async () => {
-    const { user, container } = abrir(base('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ'))
-    await user.click(await screen.findByRole('button', { name: /Remada no TRX/ }))
-    expect(container.querySelector('iframe')).toBeNull()
-
-    await user.click(await screen.findByRole('button', { name: 'Ver vídeo' }))
-    expect(screen.getByTitle('Vídeo: Remada no TRX')).toHaveAttribute(
-      'src',
-      expect.stringContaining('youtube-nocookie.com/embed/dQw4w9WgXcQ'),
-    )
-  })
-
-  it('um exercício sem vídeo não mostra o botão', async () => {
-    abrir(base(null))
-    await user_abrirExercicio()
-    expect(screen.queryByRole('button', { name: 'Ver vídeo' })).toBeNull()
-  })
-
-  it('fechar e abrir o exercício volta a esconder o vídeo', async () => {
-    const { user, container } = abrir(base('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ'))
-    const cabecalho = await screen.findByRole('button', { name: /Remada no TRX/ })
-    await user.click(cabecalho)
-    await user.click(await screen.findByRole('button', { name: 'Ver vídeo' }))
-    expect(container.querySelector('iframe')).not.toBeNull()
-
-    await user.click(cabecalho) // fecha
-    await user.click(cabecalho) // abre
-    expect(container.querySelector('iframe')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Ver vídeo' })).toBeInTheDocument()
-  })
-})
-
-async function user_abrirExercicio() {
-  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
-  await user.click(await screen.findByRole('button', { name: /Remada no TRX/ }))
-  await screen.findByLabelText('Repetições, série 1')
-}
-
 describe('boneco no ecrã Treino', () => {
   it('um exercício da biblioteca mostra o boneco e um exercício próprio não', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
-    abrir(base(null))
+    abrir(base())
     // O primeiro exercício (supino) vem aberto.
     expect(
       await screen.findByRole('img', { name: 'Ilustração animada do exercício: Supino plano com barra' }),

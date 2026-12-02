@@ -160,7 +160,7 @@ export async function simularDados(page: Page, opcoes: OpcoesDados = {}) {
   const guardados: Array<{ p_profile: Record<string, unknown>; p_plan: { days: unknown[] } }> = []
   // O plano e os exercícios próprios têm memória: o que se cria volta a ser lido ao recarregar.
   const planoLinha: LinhaPlano = structuredClone(PLANO_LINHA)
-  const proprios: Array<{ id: string; name: string; muscle_group: string; is_timed: boolean; video_url: string | null }> = []
+  const proprios: Array<{ id: string; name: string; muscle_group: string; is_timed: boolean }> = []
   const adicoes: Array<Record<string, unknown>> = []
   let contadorProprios = 0
   const treinos = (opcoes.treinos ?? []).map((t) => ({ data: t.data, planoDia: t.planoDia ?? null }))
@@ -206,7 +206,6 @@ export async function simularDados(page: Page, opcoes: OpcoesDados = {}) {
       name: String(c.p_name).trim(),
       muscle_group: String(c.p_group),
       is_timed: c.p_timed === true,
-      video_url: (c.p_video as string | null) ?? null,
     })
     dia.plan_exercises.push({
       id: `pe-novo-${contadorProprios}`,

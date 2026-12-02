@@ -67,7 +67,7 @@ describe('recordes de carga', () => {
   it('usa o nome dos exercícios próprios', async () => {
     const plano: Plano = {
       ...PLANO_DE_TESTE,
-      proprios: { 'u:abc': { nome: 'Remada no TRX', grupo: 'costas', tempo: false, videoUrl: null } },
+      proprios: { 'u:abc': { nome: 'Remada no TRX', grupo: 'costas', tempo: false } },
     }
     abrir({
       plano,

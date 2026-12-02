@@ -33,11 +33,10 @@ const botaoAdicionar = () => screen.findByRole('button', { name: 'Adicionar exer
 /** Escreve no formulário (por omissão, um exercício válido) e submete. */
 async function preencherEGuardar(
   user: ReturnType<typeof userEvent.setup>,
-  campos: { nome?: string; grupo?: string; video?: string } = {},
+  campos: { nome?: string; grupo?: string } = {},
 ) {
   await user.type(screen.getByLabelText('Nome do exercício'), campos.nome ?? 'Remada no TRX')
   await user.selectOptions(screen.getByLabelText('Grupo muscular'), campos.grupo ?? 'costas')
-  if (campos.video) await user.type(screen.getByLabelText('Link do vídeo (opcional)'), campos.video)
   await user.click(screen.getByRole('button', { name: 'Guardar exercício' }))
 }
 
@@ -79,7 +78,6 @@ describe('adicionar um exercício meu', () => {
       nome: 'Remada no TRX',
       grupo: 'costas',
       tempo: false,
-      videoUrl: null,
       series: 3,
       repsMin: 8,
       repsMax: 12,
@@ -109,14 +107,10 @@ describe('adicionar um exercício meu', () => {
     expect(nomes).toHaveLength(7)
   })
 
-  it('converte o link do YouTube e envia só o endereço de incorporação', async () => {
-    const { user, dados } = abrir()
+  it('o formulário já não pede link de vídeo', async () => {
+    const { user } = abrir()
     await user.click(await botaoAdicionar())
-    await preencherEGuardar(user, { video: 'https://youtu.be/dQw4w9WgXcQ?si=abc' })
-    await screen.findByRole('button', { name: /Remada no TRX/ })
-    expect(vi.mocked(dados.adicionarExercicioProprio).mock.calls[0]?.[1].videoUrl).toBe(
-      'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
-    )
+    expect(screen.queryByLabelText(/vídeo/i)).not.toBeInTheDocument()
   })
 
   it('mostra todos os erros de uma vez e não guarda nada', async () => {
@@ -127,14 +121,6 @@ describe('adicionar um exercício meu', () => {
     expect(screen.getByText('Escolhe o grupo muscular.')).toBeInTheDocument()
     expect(dados.adicionarExercicioProprio).not.toHaveBeenCalled()
     expect(screen.getByLabelText('Nome do exercício')).toHaveAttribute('aria-invalid', 'true')
-  })
-
-  it('recusa um link que não seja do YouTube', async () => {
-    const { user, dados } = abrir()
-    await user.click(await botaoAdicionar())
-    await preencherEGuardar(user, { video: 'https://evil.example.com/video' })
-    expect(await screen.findByText(/Usa um link do YouTube/)).toBeInTheDocument()
-    expect(dados.adicionarExercicioProprio).not.toHaveBeenCalled()
   })
 
   it('o texto das repetições muda para segundos nos exercícios de tempo', async () => {
@@ -202,7 +188,7 @@ describe('registar séries num exercício meu', () => {
   const comProprio: BaseFalsa = {
     plano: {
       diasPorSemana: 2,
-      proprios: { 'u:abc': { nome: 'Remada no TRX', grupo: 'costas', tempo: false, videoUrl: null } },
+      proprios: { 'u:abc': { nome: 'Remada no TRX', grupo: 'costas', tempo: false } },
       dias: [
         {
           id: 'dia-terca',
@@ -256,7 +242,7 @@ describe('registar séries num exercício meu', () => {
 
   it('um exercício meu em segundos fala em segundos', async () => {
     const base: BaseFalsa = structuredClone(comProprio)
-    base.plano!.proprios = { 'u:abc': { nome: 'Prancha lenta', grupo: 'core', tempo: true, videoUrl: null } }
+    base.plano!.proprios = { 'u:abc': { nome: 'Prancha lenta', grupo: 'core', tempo: true } }
     abrir({ base })
     const cartao = await screen.findByRole('button', { name: /Prancha lenta/ })
     expect(cartao).toHaveTextContent('8-12 s')
@@ -269,7 +255,7 @@ describe('remover um exercício meu', () => {
   const base: BaseFalsa = {
     plano: {
       diasPorSemana: 2,
-      proprios: { 'u:abc': { nome: 'Remada no TRX', grupo: 'costas', tempo: false, videoUrl: null } },
+      proprios: { 'u:abc': { nome: 'Remada no TRX', grupo: 'costas', tempo: false } },
       dias: [
         {
           id: 'dia-terca',

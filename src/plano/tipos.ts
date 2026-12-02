@@ -74,8 +74,6 @@ export type ExercicioProprio = {
   grupo: Grupo
   /** Medido em segundos (ex.: prancha) em vez de repetições. */
   tempo: boolean
-  /** Link do vídeo no formato de incorporação do YouTube, se houver. */
-  videoUrl: string | null
 }
 
 /** O que o utilizador preenche ao criar um exercício próprio (já validado e convertido). */

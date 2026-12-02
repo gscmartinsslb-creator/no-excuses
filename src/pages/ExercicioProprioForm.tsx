@@ -151,20 +151,6 @@ export function ExercicioProprioForm({ nomeDoDia, aoGuardar, aoCancelar }: Props
           erro={erros.descanso}
         />
 
-        <Campo
-          id="novo-video"
-          etiqueta="Link do vídeo (opcional)"
-          type="url"
-          inputMode="url"
-          autoComplete="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          value={campos.video}
-          onChange={(e) => mudar('video', e.target.value)}
-          erro={erros.video}
-          ajuda="Um link do YouTube que explique o exercício."
-        />
-
         {erroGeral ? (
           <p className="alert alert--error" role="alert">
             {erroGeral}

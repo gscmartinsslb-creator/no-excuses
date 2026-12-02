@@ -123,7 +123,6 @@ export function dadosFalsos(parcial: Partial<Dados> = {}, base: BaseFalsa = {}):
         nome: exercicio.nome,
         grupo: exercicio.grupo,
         tempo: exercicio.tempo,
-        videoUrl: exercicio.videoUrl,
       }
       plano = {
         ...plano,

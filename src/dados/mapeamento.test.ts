@@ -186,7 +186,7 @@ describe('exercícios próprios no plano', () => {
 
   it('junta os dados dos exercícios próprios ao plano, só quando existem', () => {
     expect(planoDeLinha(linha).proprios).toBeUndefined()
-    const proprios = { 'u:abc-123': { nome: 'Prancha lenta', grupo: 'core' as const, tempo: true, videoUrl: null } }
+    const proprios = { 'u:abc-123': { nome: 'Prancha lenta', grupo: 'core' as const, tempo: true } }
     expect(planoDeLinha(linha, proprios).proprios).toEqual(proprios)
   })
 
@@ -205,14 +205,14 @@ describe('exercícios próprios no plano', () => {
   it('exerciciosProprios converte as linhas e valida o grupo muscular', () => {
     expect(
       exerciciosProprios([
-        { id: 'a', name: 'Remada no TRX', muscle_group: 'costas', is_timed: false, video_url: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ' },
-        { id: 'b', name: 'Prancha', muscle_group: 'core', is_timed: true, video_url: null },
+        { id: 'a', name: 'Remada no TRX', muscle_group: 'costas', is_timed: false },
+        { id: 'b', name: 'Prancha', muscle_group: 'core', is_timed: true },
       ]),
     ).toEqual({
-      'u:a': { nome: 'Remada no TRX', grupo: 'costas', tempo: false, videoUrl: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ' },
-      'u:b': { nome: 'Prancha', grupo: 'core', tempo: true, videoUrl: null },
+      'u:a': { nome: 'Remada no TRX', grupo: 'costas', tempo: false },
+      'u:b': { nome: 'Prancha', grupo: 'core', tempo: true },
     })
-    expect(() => exerciciosProprios([{ id: 'a', name: 'X', muscle_group: 'dedos', is_timed: false, video_url: null }])).toThrow(/grupo muscular desconhecido/)
+    expect(() => exerciciosProprios([{ id: 'a', name: 'X', muscle_group: 'dedos', is_timed: false }])).toThrow(/grupo muscular desconhecido/)
     expect(() => exerciciosProprios(null)).toThrow()
     expect(() => exerciciosProprios([null])).toThrow()
   })
@@ -223,7 +223,6 @@ describe('exercícios próprios no plano', () => {
         nome: 'X1',
         grupo: 'core',
         tempo: true,
-        videoUrl: null,
         series: 3,
         repsMin: 30,
         repsMax: 45,

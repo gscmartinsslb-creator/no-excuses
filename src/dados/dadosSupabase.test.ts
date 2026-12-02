@@ -146,7 +146,7 @@ describe('exercícios próprios', () => {
   it('o plano traz os identificadores e os exercícios próprios', async () => {
     const { cliente, from } = clienteFalso({
       select: { data: planoComProprio },
-      proprios: { data: [{ id: 'abc', name: 'Remada no TRX', muscle_group: 'costas', is_timed: false, video_url: null }] },
+      proprios: { data: [{ id: 'abc', name: 'Remada no TRX', muscle_group: 'costas', is_timed: false }] },
     })
     const r = await criarDadosSupabase(cliente).carregarPlanoAtivo()
     expect(from).toHaveBeenCalledWith('user_exercises')
@@ -159,7 +159,7 @@ describe('exercícios próprios', () => {
         ['pe-2', 'u:abc'],
       ])
       expect(r.valor?.proprios).toEqual({
-        'u:abc': { nome: 'Remada no TRX', grupo: 'costas', tempo: false, videoUrl: null },
+        'u:abc': { nome: 'Remada no TRX', grupo: 'costas', tempo: false },
       })
     }
   })
@@ -191,7 +191,6 @@ describe('exercícios próprios', () => {
       nome: 'Remada no TRX',
       grupo: 'costas',
       tempo: false,
-      videoUrl: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
       series: 3,
       repsMin: 8,
       repsMax: 12,
@@ -208,7 +207,7 @@ describe('exercícios próprios', () => {
         p_reps_min: 8,
         p_reps_max: 12,
         p_rest: 60,
-        p_video: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
+        p_video: null,
       },
     ])
     expect(r).toEqual({ ok: true, valor: null })
@@ -222,7 +221,6 @@ describe('exercícios próprios', () => {
       nome: 'x1',
       grupo: 'core',
       tempo: false,
-      videoUrl: null,
       series: 3,
       repsMin: 8,
       repsMax: 12,

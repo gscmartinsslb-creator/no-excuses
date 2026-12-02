@@ -236,12 +236,10 @@ export function exerciciosProprios(linhas: unknown): Record<string, ExercicioPro
     if (!GRUPOS_VALIDOS.includes(grupo)) {
       throw new Error(`Resposta inesperada do servidor: grupo muscular desconhecido "${grupo}".`)
     }
-    const video = linha.video_url
     resultado[`u:${texto(linha.id, 'id')}`] = {
       nome: texto(linha.name, 'name'),
       grupo: grupo as Grupo,
       tempo: linha.is_timed === true,
-      videoUrl: typeof video === 'string' && video !== '' ? video : null,
     }
   }
   return resultado
@@ -257,7 +255,8 @@ export function exercicioProprioParaRpc(diaId: string, v: NovoExercicioProprio):
     p_reps_min: v.repsMin,
     p_reps_max: v.repsMax,
     p_rest: v.descansoSeg,
-    p_video: v.videoUrl,
+    // O vídeo já não existe no site; a coluna da base de dados fica sem uso.
+    p_video: null,
   }
 }
 

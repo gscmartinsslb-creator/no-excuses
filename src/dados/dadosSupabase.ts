@@ -75,7 +75,7 @@ export function criarDadosSupabase(cliente: SupabaseClient = supabase): Dados {
         // Só se vão buscar os exercícios próprios se o plano tiver algum.
         if (chavesProprias(plano).length === 0) return { ok: true, valor: plano }
 
-        const proprios = await cliente.from('user_exercises').select('id, name, muscle_group, is_timed, video_url')
+        const proprios = await cliente.from('user_exercises').select('id, name, muscle_group, is_timed')
         if (proprios.error) return { ok: false, erro: traduzirErro(proprios.error) }
         return { ok: true, valor: planoDeLinha(data, exerciciosProprios(proprios.data)) }
       }),

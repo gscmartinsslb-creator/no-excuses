@@ -22,10 +22,8 @@ import { melhorCarga } from '../progresso/recordes'
 import type { PontoHistorico, SerieRegistada } from '../progresso/tipos'
 import { BonecoExercicio } from '../boneco/BonecoExercicio'
 import { animacaoDoExercicio } from '../boneco/mapa'
-import { videoDoExercicio } from '../plano/videos'
 import { ExercicioProprioForm } from './ExercicioProprioForm'
 import { SerieLinha } from './SerieLinha'
-import { VideoExercicio } from './VideoExercicio'
 
 type Carga =
   | { tipo: 'a-carregar' }
@@ -64,7 +62,6 @@ function ExercicioCartao({
   const idCorpo = `corpo-${chave}`
   const emSegundos = eDeTempo(chave, proprios)
   const nome = nomeDoExercicio(chave, proprios)
-  const video = videoDoExercicio(chave, proprios)
   const animacao = ehProprio(chave) ? null : animacaoDoExercicio(chave)
   const [aConfirmarRemocao, setAConfirmarRemocao] = useState(false)
   const [aRemover, setARemover] = useState(false)
@@ -121,7 +118,6 @@ function ExercicioCartao({
 
           {animacao ? <BonecoExercicio key={animacao.id} animacao={animacao} nomeDoExercicio={nome} /> : null}
 
-          {video ? <VideoExercicio key={video.id} video={video} nomeDoExercicio={nome} /> : null}
 
           <div className="sets">
             <span className="sets-head">Série</span>

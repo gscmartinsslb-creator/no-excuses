@@ -57,15 +57,15 @@ const banco = (de: readonly [number, number], ate: readonly [number, number], la
   ...(pernas === undefined ? {} : { pernas }),
 })
 
-/** Encosto inclinado por baixo de um tronco deitado para trás. */
-function encosto(pelve: readonly [number, number], tronco: number): Adereco {
+/** Banco com encosto inclinado, por baixo de um tronco deitado para trás: encosto e assento ligados. */
+function encosto(pelve: readonly [number, number], tronco: number): Adereco[] {
   const t = (tronco * Math.PI) / 180
   const dir = [Math.sin(t), Math.cos(t)] as const
   const n = [-Math.cos(t), Math.sin(t)] as const
   const d = 0.12
   const de = [pelve[0] + n[0] * d - dir[0] * 0.1, pelve[1] + n[1] * d - dir[1] * 0.1] as const
-  const ate = [pelve[0] + n[0] * d + dir[0] * 0.8, pelve[1] + n[1] * d + dir[1] * 0.8] as const
-  return banco(de, ate, 0.32, false)
+  const ate = [pelve[0] + n[0] * d + dir[0] * 0.75, pelve[1] + n[1] * d + dir[1] * 0.75] as const
+  return [banco(de, ate, 0.32), banco([de[0] + 0.36, de[1]], de, 0.32)]
 }
 
 const assento = (x0 = -0.22, x1 = 0.26, y = 0.44): Adereco => banco([x0, y], [x1, y])
@@ -102,7 +102,7 @@ criar('supino-barra', supinoDeitado('Supino com barra', [{ tipo: 'barra' }]))
       { ...base, braco: braco({ x: 0.2, y: 0.54, z: 0.12 }, [0, -1, 0.5]) },
       { ...base, braco: braco({ x: 0.1, y: 0.14, z: 0.3 }, [-0.4, -1, 0.9]) },
     ],
-    adereco: [encosto(P, -55), banco([0.34, 0.4], [-0.02, 0.4]), { tipo: 'halteres' }],
+    adereco: [...encosto(P, -55), { tipo: 'halteres' }],
     vista: 35,
     centroX: -0.15,
   })
@@ -499,7 +499,7 @@ criar('agachamento-livre', agachamento('Agachamento livre', 'livre'))
       { ...base, perna: pe(0.5, 0.88, 0.17, [0.3, 1, 0]) },
       { ...base, perna: pe(0.8, 0.6, 0.17, [0.3, 1, 0]) },
     ],
-    adereco: [encosto(P, -55), banco([0.3, 0.4], [-0.02, 0.4]), { tipo: 'plataforma' }],
+    adereco: [...encosto(P, -55), { tipo: 'plataforma' }],
     vista: 40,
     centroX: 0.1,
   })

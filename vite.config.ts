@@ -37,7 +37,7 @@ function politicaDeSeguranca(): Plugin {
         "img-src 'self' data: blob:",
         "font-src 'self' data:",
         `connect-src 'self' ${supabase} https://search.openfoodfacts.org https://world.openfoodfacts.org https://api.pwnedpasswords.com`,
-        'frame-src https://www.youtube-nocookie.com',
+        "frame-src 'none'",
         "worker-src 'self'",
         "manifest-src 'self'",
         "object-src 'none'",

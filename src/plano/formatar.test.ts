@@ -11,8 +11,8 @@ import {
 import type { ExercicioProprio } from './tipos'
 
 const proprios: Record<string, ExercicioProprio> = {
-  'u:abc': { nome: 'Remada no TRX', grupo: 'costas', tempo: false, videoUrl: null },
-  'u:seg': { nome: 'Prancha lenta', grupo: 'core', tempo: true, videoUrl: null },
+  'u:abc': { nome: 'Remada no TRX', grupo: 'costas', tempo: false },
+  'u:seg': { nome: 'Prancha lenta', grupo: 'core', tempo: true },
 }
 
 describe('formatar: biblioteca', () => {
