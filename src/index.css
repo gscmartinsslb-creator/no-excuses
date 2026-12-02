@@ -1451,3 +1451,163 @@ body[data-descanso='ativo'] .main {
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
+
+/* Fase 3: histórico e calendário */
+.calendario-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.calendario-mes {
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.btn--icone {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.calendario {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin: 8px 0;
+}
+
+.calendario-cabecalho {
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.calendario-dia {
+  min-height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface, #fff);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.calendario-dia:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.calendario-dia--treino {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+  font-weight: 700;
+}
+
+.calendario-dia--hoje {
+  outline: 2px solid var(--amber-deep);
+  outline-offset: 1px;
+}
+
+.calendario-dia--escolhido {
+  box-shadow: 0 0 0 3px var(--primary-soft, rgba(37, 99, 235, 0.25));
+}
+
+.dia-historico {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dia-historico-titulo {
+  margin: 0;
+  text-transform: capitalize;
+}
+
+.dia-exercicio {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  list-style: none;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.registo-anterior {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.campo-select {
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  padding: 0 10px;
+  font: inherit;
+}
+
+.nota {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nota-campo {
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 14px;
+  resize: vertical;
+}
+
+.nota-estado {
+  font-size: 12px;
+  text-align: right;
+}
+
+.musculos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.musculo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.musculo-nome {
+  font-weight: 600;
+}
+
+.musculo-barras {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.musculo-barra {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--primary);
+  min-width: 2px;
+}
+
+.musculo-barra--passada {
+  background: #cbd5e1;
+}

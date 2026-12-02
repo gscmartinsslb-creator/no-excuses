@@ -25,3 +25,26 @@ export type PontoHistorico = {
   pesoKg: number
   reps: number
 }
+
+/** A nota de um exercício num dia. */
+export type NotaDeExercicio = {
+  exercicioKey: string
+  texto: string
+}
+
+/** A nota mais recente de um exercício (antes de uma data). */
+export type UltimaNota = NotaDeExercicio & {
+  /** AAAA-MM-DD */
+  data: string
+}
+
+/** Quantas séries se fizeram num grupo muscular numa semana. */
+export type SeriesDoMusculo = {
+  /** A segunda-feira da semana, AAAA-MM-DD. */
+  semana: string
+  grupo: string
+  series: number
+}
+
+/** O limite de caracteres de uma nota (igual ao da base de dados). */
+export const LIMITE_DA_NOTA = 300

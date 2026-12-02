@@ -21,7 +21,7 @@ import { useProgresso } from '../progresso/contexto'
 import { evolucaoDoExercicio } from '../progresso/evolucao'
 import { melhorCarga } from '../progresso/recordes'
 import { sugerirCarga } from '../progresso/sugestao'
-import type { PontoHistorico, SerieRegistada } from '../progresso/tipos'
+import type { NotaDeExercicio, PontoHistorico, SerieRegistada, UltimaNota } from '../progresso/tipos'
 import { BonecoExercicio } from '../boneco/BonecoExercicio'
 import { animacaoDoExercicio } from '../boneco/mapa'
 import { AdicionarDaBiblioteca } from './AdicionarDaBiblioteca'
@@ -33,6 +33,7 @@ import { useEcraLigado } from '../treino/ecraLigado'
 import { lerInicio, marcarInicio } from '../treino/inicio'
 import { lerPreferencias } from '../treino/preferencias'
 import { ResumoDoTreino } from '../treino/ResumoDoTreino'
+import { NotaDoExercicio } from '../historico/NotaDoExercicio'
 import { SerieLinha } from './SerieLinha'
 
 type Carga =
@@ -59,7 +60,13 @@ function ExercicioCartao({
   aoMover,
   podeSubir,
   podeDescer,
+  notaDeHoje,
+  ultimaNota,
 }: {
+  /** A nota de hoje (null = ainda a carregar ou não deu para carregar: não se mostra o campo). */
+  notaDeHoje: string | null
+  /** A nota mais recente deste exercício, de um dia anterior. */
+  ultimaNota: UltimaNota | undefined
   exercicio: ExercicioPlano
   nomeDia: string
   aberto: boolean
@@ -166,6 +173,11 @@ function ExercicioCartao({
               <span className="muted"> Regra simples, não substitui um treinador.</span>
             </p>
           ) : null}
+          {ultimaNota ? (
+            <span className="muted">
+              Nota de {ultimaNota.data.slice(8, 10)}/{ultimaNota.data.slice(5, 7)}: {ultimaNota.texto}
+            </span>
+          ) : null}
           {recorde ? (
             <span className="muted">
               Recorde: {String(recorde.pesoKg).replace('.', ',')} kg ({recorde.data.slice(8, 10)}/{recorde.data.slice(5, 7)})
@@ -214,6 +226,8 @@ function ExercicioCartao({
               )
             })}
           </div>
+
+          {notaDeHoje !== null ? <NotaDoExercicio data={hojeIso} exercicioKey={chave} inicial={notaDeHoje} /> : null}
 
           {evolucao ? (
             <ProgressChart pontos={evolucao.pontos} unidade={evolucao.unidade} descricao={evolucao.descricao} />
@@ -330,6 +344,25 @@ export function Treino({ hoje }: { hoje: Date }) {
     }
     // As chaves entram como texto para só recarregar quando o treino mostrado muda de facto.
   }, [dados, hojeIso, chavesComoTexto, tentativa])
+
+  // As notas também são um extra: se não carregarem, o campo de nota não aparece e o treino funciona na mesma.
+  const [notasDeHoje, setNotasDeHoje] = useState<NotaDeExercicio[] | null>(null)
+  const [ultimasNotas, setUltimasNotas] = useState<UltimaNota[]>([])
+
+  useEffect(() => {
+    if (chaves.length === 0) return
+    let cancelado = false
+    void dados.carregarNotasDoDia(hojeIso).then((r) => {
+      if (!cancelado && r.ok) setNotasDeHoje(r.valor)
+    })
+    void dados.carregarUltimasNotas(chaves, hojeIso).then((r) => {
+      if (!cancelado && r.ok) setUltimasNotas(r.valor)
+    })
+    return () => {
+      cancelado = true
+    }
+    // As chaves entram como texto para só recarregar quando o treino mostrado muda de facto.
+  }, [dados, hojeIso, chavesComoTexto])
 
   useEffect(() => {
     if (chaves.length === 0) return
@@ -449,6 +482,8 @@ export function Treino({ hoje }: { hoje: Date }) {
               aoApagada={apagouSerie}
               ultimoDoDia={treino.exercicios.length <= 1}
               ultimasSeries={ultimas.filter((s) => s.exercicioKey === e.exercicioKey)}
+              notaDeHoje={notasDeHoje ? (notasDeHoje.find((n) => n.exercicioKey === e.exercicioKey)?.texto ?? '') : null}
+              ultimaNota={ultimasNotas.find((n) => n.exercicioKey === e.exercicioKey)}
               podeSubir={indice > 0}
               podeDescer={indice < treino.exercicios.length - 1}
               {...(acoes && e.id ? { aoRemover: () => acoes.removerExercicioDoPlano(e.id as string) } : {})}

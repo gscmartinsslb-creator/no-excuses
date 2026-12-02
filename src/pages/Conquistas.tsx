@@ -8,6 +8,8 @@ import { nomeDoExercicio } from '../plano/formatar'
 import { usePlano } from '../plano/contexto'
 import type { Medalha } from '../progresso/medalhas'
 import { useProgresso } from '../progresso/contexto'
+import { CalendarioDeTreinos } from '../historico/CalendarioDeTreinos'
+import { SeriesPorMusculo } from '../historico/SeriesPorMusculo'
 import { InstalarApp } from './InstalarApp'
 import { Lembretes } from './Lembretes'
 import { PreferenciasTreino } from '../treino/PreferenciasTreino'
@@ -90,6 +92,10 @@ export function Conquistas() {
           <GraficoSemanas semanas={semanas} meta={semanaAtual.meta} />
         </div>
       </section>
+
+      <CalendarioDeTreinos />
+
+      <SeriesPorMusculo />
 
       {recordes !== null ? (
         <section aria-labelledby="titulo-recordes" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>

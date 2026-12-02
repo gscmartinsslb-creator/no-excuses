@@ -3,7 +3,7 @@ import type { Acesso, NovoCorpo, NovoDiario, NovoSono, RegistoCorpo, RegistoDiar
 import type { ConfigDeitar, ConfigLembretes, ResultadoDoTeste, SubscricaoPush } from '../lembretes/tipos'
 import type { AlimentoRegistado, BaseDasMetas, MetasDiarias, NovoAlimento } from '../nutricao/tipos'
 import type { NovoExercicioProprio, ParametrosExercicio, Plano } from '../plano/tipos'
-import type { PontoHistorico, SerieRegistada, TreinoRegistado } from '../progresso/tipos'
+import type { NotaDeExercicio, PontoHistorico, SerieRegistada, SeriesDoMusculo, TreinoRegistado, UltimaNota } from '../progresso/tipos'
 import type { PerfilResumo, RespostasOnboarding, Resultado } from './tipos'
 
 /** Tudo o que o site pede à base de dados. Os testes substituem isto por uma versão falsa. */
@@ -41,6 +41,14 @@ export type Dados = {
   carregarUltimasSeries: (exercicioKeys: readonly string[], antesDe: string) => Promise<Resultado<SerieRegistada[]>>
   /** A melhor carga de cada exercício em cada treino (só séries com carga), de todos os exercícios. Serve para os recordes. */
   carregarHistoricoDeCargas: () => Promise<Resultado<PontoHistorico[]>>
+  /** As notas de um dia (AAAA-MM-DD). */
+  carregarNotasDoDia: (data: string) => Promise<Resultado<NotaDeExercicio[]>>
+  /** Guarda a nota de um exercício num dia. Texto vazio apaga a nota. */
+  guardarNota: (data: string, exercicioKey: string, texto: string) => Promise<Resultado<null>>
+  /** A nota mais recente de cada exercício, antes de uma data. */
+  carregarUltimasNotas: (exercicioKeys: readonly string[], antesDe: string) => Promise<Resultado<UltimaNota[]>>
+  /** Séries por grupo muscular nas últimas semanas (segunda a domingo). */
+  carregarSeriesPorMusculo: (semanas: number) => Promise<Resultado<SeriesDoMusculo[]>>
 
   /** O objetivo e (se a pessoa os deu) os dados do corpo, para sugerir metas de nutrição. */
   carregarBaseDasMetas: () => Promise<Resultado<BaseDasMetas>>

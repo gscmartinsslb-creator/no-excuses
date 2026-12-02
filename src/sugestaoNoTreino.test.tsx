@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from './auth/contexto'
@@ -117,5 +118,30 @@ describe('sugestão de carga no Treino', () => {
     })
     await screen.findByText(/Segundos/)
     expect(screen.queryByText(/Sugestão:/)).not.toBeInTheDocument()
+  })
+})
+
+describe('notas no Treino', () => {
+  it('mostra a nota da última vez e deixa escrever a de hoje', async () => {
+    const dados = abrir({
+      plano: plano('supino-plano', 3, 6, 8),
+      notas: [{ data: '2026-11-24', exercicioKey: 'supino-plano', texto: 'Banco na 3.ª marca' }],
+    })
+    expect(await screen.findByText(/Nota de 24\/11: Banco na 3\.ª marca/)).toBeInTheDocument()
+    const campo = await screen.findByLabelText('Nota')
+    expect(campo).toHaveValue('')
+    campo.focus()
+    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).type(campo, 'Mais leve hoje')
+    campo.blur()
+    await vi.waitFor(() => expect(dados.guardarNota).toHaveBeenCalledWith('2026-12-01', 'supino-plano', 'Mais leve hoje'))
+  })
+
+  it('se as notas não carregarem, o treino funciona na mesma (sem campo de nota)', async () => {
+    abrir(
+      { plano: plano('supino-plano', 3, 6, 8) },
+      { carregarNotasDoDia: vi.fn<Dados['carregarNotasDoDia']>().mockResolvedValue({ ok: false, erro: 'Sem ligação' }) },
+    )
+    expect(await screen.findByLabelText('Carga em kg, série 1')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Nota')).not.toBeInTheDocument()
   })
 })

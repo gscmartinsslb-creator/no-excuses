@@ -24,7 +24,10 @@ import {
   perfilParaRpc,
   planoDeLinha,
   planoParaRpc,
+  notasDeLinhas,
   seriesDeLinhas,
+  seriesPorMusculoDeLinhas,
+  ultimasNotasDeLinhas,
   treinosDeLinhas,
 } from './mapeamento'
 import type { Resultado } from './tipos'
@@ -229,6 +232,39 @@ export function criarDadosSupabase(cliente: SupabaseClient = supabase): Dados {
         const { data: linhas, error } = await cliente.rpc('weight_history')
         if (error) return { ok: false, erro: traduzirErro(error) }
         return { ok: true, valor: historicoDeLinhas(linhas) }
+      }),
+
+    carregarNotasDoDia: (data) =>
+      executar(async () => {
+        const { data: linhas, error } = await cliente.rpc('day_notes', { p_date: data })
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: notasDeLinhas(linhas) }
+      }),
+
+    guardarNota: (data, exercicioKey, texto) =>
+      executar(async () => {
+        const { error } = await cliente.rpc('save_exercise_note', {
+          p_date: data,
+          p_exercise_key: exercicioKey,
+          p_note: texto,
+        })
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: null }
+      }),
+
+    carregarUltimasNotas: (exercicioKeys, antesDe) =>
+      executar(async () => {
+        if (exercicioKeys.length === 0) return { ok: true, valor: [] }
+        const { data: linhas, error } = await cliente.rpc('last_notes', { p_keys: [...exercicioKeys], p_before: antesDe })
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: ultimasNotasDeLinhas(linhas) }
+      }),
+
+    carregarSeriesPorMusculo: (semanas) =>
+      executar(async () => {
+        const { data: linhas, error } = await cliente.rpc('weekly_muscle_sets', { p_weeks: semanas })
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: seriesPorMusculoDeLinhas(linhas) }
       }),
 
     carregarBaseDasMetas: () =>

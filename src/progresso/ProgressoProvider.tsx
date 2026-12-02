@@ -151,9 +151,9 @@ export function ProgressoProvider({ hoje, meta, inicio, children }: Props) {
   const valor = useMemo<Progresso | null>(
     () =>
       resumo
-        ? { resumo, cargas, hoje, aGravar, erroAcao, marcarHoje, desfazerHoje, registarSerie, apagarSerie }
+        ? { resumo, cargas, treinos: treinos ?? [], atualizar: recarregar, hoje, aGravar, erroAcao, marcarHoje, desfazerHoje, registarSerie, apagarSerie }
         : null,
-    [resumo, cargas, hoje, aGravar, erroAcao, marcarHoje, desfazerHoje, registarSerie, apagarSerie],
+    [resumo, cargas, treinos, recarregar, hoje, aGravar, erroAcao, marcarHoje, desfazerHoje, registarSerie, apagarSerie],
   )
 
   if (estado.tipo === 'a-carregar' || !valor) {

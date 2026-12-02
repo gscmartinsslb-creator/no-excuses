@@ -5,7 +5,9 @@ import type { Dados } from '../dados/contexto'
 import { DEITAR_POR_OMISSAO, type ConfigDeitar, type ConfigLembretes, type SubscricaoPush } from '../lembretes/tipos'
 import type { AlimentoRegistado, BaseDasMetas, MetasDiarias } from '../nutricao/tipos'
 import type { ExercicioProprio, Plano } from '../plano/tipos'
-import type { PontoHistorico, SerieRegistada, TreinoRegistado } from '../progresso/tipos'
+import { segundaDaSemana } from '../lib/datas'
+import { exercicioPorKey } from '../plano/biblioteca'
+import type { PontoHistorico, SerieRegistada, SeriesDoMusculo, TreinoRegistado, UltimaNota } from '../progresso/tipos'
 import { PLANO_DE_TESTE } from './planoDeTeste'
 
 /** O que a base de dados falsa já tem guardado no início do teste. */
@@ -18,6 +20,8 @@ export type BaseFalsa = {
   treinos?: TreinoRegistado[]
   series?: Array<SerieRegistada & { data: string }>
   historico?: PontoHistorico[]
+  /** Notas por exercício e dia (começam vazias). */
+  notas?: Array<{ data: string; exercicioKey: string; texto: string }>
   /** Identificadores das frases favoritas (as mais recentes primeiro). */
   favoritos?: string[]
   /** As metas de nutrição já definidas (por defeito, nenhuma). */
@@ -68,6 +72,7 @@ export function dadosFalsos(parcial: Partial<Dados> = {}, base: BaseFalsa = {}):
   const treinos: TreinoRegistado[] = (base.treinos ?? []).map((t) => ({ ...t }))
   const series = [...(base.series ?? [])]
   const historico = [...(base.historico ?? [])]
+  let notas = [...(base.notas ?? [])]
   let favoritos = [...(base.favoritos ?? [])]
   let metas: MetasDiarias | null = base.metas ?? null
   let comida = [...(base.comida ?? [])]
@@ -284,6 +289,38 @@ export function dadosFalsos(parcial: Partial<Dados> = {}, base: BaseFalsa = {}):
         }
       }
       return { ok: true, valor }
+    }),
+    carregarNotasDoDia: vi.fn<Dados['carregarNotasDoDia']>(async (data) => ({
+      ok: true,
+      valor: notas.filter((n) => n.data === data).map(({ exercicioKey, texto }) => ({ exercicioKey, texto })),
+    })),
+    guardarNota: vi.fn<Dados['guardarNota']>(async (data, exercicioKey, texto) => {
+      notas = notas.filter((n) => !(n.data === data && n.exercicioKey === exercicioKey))
+      if (texto.trim() !== '') notas.push({ data, exercicioKey, texto: texto.trim() })
+      return { ok: true, valor: null }
+    }),
+    carregarUltimasNotas: vi.fn<Dados['carregarUltimasNotas']>(async (chaves, antesDe) => {
+      const valor: UltimaNota[] = []
+      for (const chave of chaves) {
+        const ultima = notas
+          .filter((n) => n.exercicioKey === chave && n.data < antesDe)
+          .sort((a, b) => b.data.localeCompare(a.data))[0]
+        if (ultima) valor.push({ exercicioKey: ultima.exercicioKey, data: ultima.data, texto: ultima.texto })
+      }
+      return { ok: true, valor }
+    }),
+    carregarSeriesPorMusculo: vi.fn<Dados['carregarSeriesPorMusculo']>(async () => {
+      const contagem = new Map<string, SeriesDoMusculo>()
+      for (const s of series) {
+        const grupo = exercicioPorKey(s.exercicioKey)?.grupo
+        if (!grupo) continue
+        const semana = segundaDaSemana(s.data)
+        const chave = `${semana}|${grupo}`
+        const atual = contagem.get(chave)
+        if (atual) atual.series += 1
+        else contagem.set(chave, { semana, grupo, series: 1 })
+      }
+      return { ok: true, valor: [...contagem.values()].sort((a, b) => a.semana.localeCompare(b.semana)) }
     }),
     carregarHistoricoDeCargas: vi.fn<Dados['carregarHistoricoDeCargas']>(async () => {
       // Junta o histórico que já existia com o que se registou durante o teste: fica a melhor carga de cada dia.

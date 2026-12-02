@@ -8,6 +8,9 @@ import {
   exerciciosProprios,
   favoritosDeLinhas,
   historicoDeLinhas,
+  notasDeLinhas,
+  seriesPorMusculoDeLinhas,
+  ultimasNotasDeLinhas,
   perfilDeLinha,
   perfilParaRpc,
   planoDeLinha,
@@ -362,5 +365,27 @@ describe('favoritosDeLinhas', () => {
     ['um identificador com código à mistura', [{ quote_id: "q1'; drop table x" }]],
   ])('recusa %s', (_nome, entrada) => {
     expect(() => favoritosDeLinhas(entrada)).toThrow()
+  })
+})
+
+describe('notas e séries por músculo (Fase 3)', () => {
+  it('converte as notas', () => {
+    expect(notasDeLinhas([{ exercise_key: 'supino-plano', note: 'Banco na 3.ª marca' }])).toEqual([
+      { exercicioKey: 'supino-plano', texto: 'Banco na 3.ª marca' },
+    ])
+    expect(() => notasDeLinhas([{ exercise_key: 'x' }])).toThrow()
+    expect(() => notasDeLinhas('nada')).toThrow()
+  })
+  it('converte a última nota com data', () => {
+    expect(ultimasNotasDeLinhas([{ exercise_key: 'a', note_date: '2026-12-01', note: 'ok' }])).toEqual([
+      { exercicioKey: 'a', data: '2026-12-01', texto: 'ok' },
+    ])
+    expect(() => ultimasNotasDeLinhas([{ exercise_key: 'a', note_date: 'ontem', note: 'ok' }])).toThrow()
+  })
+  it('converte as séries por músculo e recusa grupos desconhecidos', () => {
+    expect(seriesPorMusculoDeLinhas([{ week_start: '2026-11-30', muscle_group: 'peito', sets: 6 }])).toEqual([
+      { semana: '2026-11-30', grupo: 'peito', series: 6 },
+    ])
+    expect(() => seriesPorMusculoDeLinhas([{ week_start: '2026-11-30', muscle_group: 'unhas', sets: 6 }])).toThrow()
   })
 })

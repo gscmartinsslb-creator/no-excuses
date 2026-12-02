@@ -1,6 +1,13 @@
 import type { Acesso, RegistoCorpo, RegistoDiario, RegistoSono } from '../bemestar/tipos'
 import { dataIsoLisboa, eDataIso } from '../lib/datas'
-import type { PontoHistorico, SerieRegistada, TreinoRegistado } from '../progresso/tipos'
+import type {
+  NotaDeExercicio,
+  PontoHistorico,
+  SerieRegistada,
+  SeriesDoMusculo,
+  TreinoRegistado,
+  UltimaNota,
+} from '../progresso/tipos'
 import {
   GRUPOS,
   type DiaPlano,
@@ -451,5 +458,31 @@ export function diarioDeLinhas(linhas: unknown): RegistoDiario[] {
       humor: de1a5(linha.mood, 'mood'),
       nota: typeof linha.note === 'string' && linha.note !== '' ? linha.note : null,
     }
+  })
+}
+export function notasDeLinhas(linhas: unknown): NotaDeExercicio[] {
+  return lista(linhas, 'notas').map((linha) => {
+    if (!eObjeto(linha)) throw new Error('Resposta inesperada do servidor: nota inválida.')
+    return { exercicioKey: texto(linha.exercise_key, 'exercise_key'), texto: texto(linha.note, 'note') }
+  })
+}
+
+export function ultimasNotasDeLinhas(linhas: unknown): UltimaNota[] {
+  return lista(linhas, 'notas').map((linha) => {
+    if (!eObjeto(linha)) throw new Error('Resposta inesperada do servidor: nota inválida.')
+    return {
+      exercicioKey: texto(linha.exercise_key, 'exercise_key'),
+      data: dataDoServidor(linha.note_date, 'note_date'),
+      texto: texto(linha.note, 'note'),
+    }
+  })
+}
+
+export function seriesPorMusculoDeLinhas(linhas: unknown): SeriesDoMusculo[] {
+  return lista(linhas, 'séries por músculo').map((linha) => {
+    if (!eObjeto(linha)) throw new Error('Resposta inesperada do servidor: linha inválida.')
+    const grupo = texto(linha.muscle_group, 'muscle_group')
+    if (!GRUPOS_VALIDOS.includes(grupo)) throw new Error('Resposta inesperada do servidor: grupo muscular desconhecido.')
+    return { semana: dataDoServidor(linha.week_start, 'week_start'), grupo, series: numero(linha.sets, 'sets') }
   })
 }

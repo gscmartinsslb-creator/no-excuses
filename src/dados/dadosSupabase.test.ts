@@ -574,3 +574,42 @@ describe('guardarOnboarding', () => {
     expect(resultado).toEqual({ ok: false, erro: 'Sem ligação à internet. Tenta outra vez.' })
   })
 })
+
+describe('notas e séries por músculo (Fase 3)', () => {
+  it('guardarNota chama save_exercise_note com a data, o exercício e o texto', async () => {
+    const { cliente, rpc } = clienteFalso({ rpc: { data: null } })
+    const r = await criarDadosSupabase(cliente).guardarNota('2026-11-28', 'supino-plano', 'Banco na 3.ª marca')
+    expect(r.ok).toBe(true)
+    expect(rpc.mock.calls[0] as unknown as ChamadaRpc).toEqual([
+      'save_exercise_note',
+      { p_date: '2026-11-28', p_exercise_key: 'supino-plano', p_note: 'Banco na 3.ª marca' },
+    ])
+  })
+
+  it('carregarNotasDoDia lê day_notes', async () => {
+    const { cliente, rpc } = clienteFalso({ rpc: { data: [{ exercise_key: 'supino-plano', note: 'ok' }] } })
+    const r = await criarDadosSupabase(cliente).carregarNotasDoDia('2026-11-28')
+    expect(r).toEqual({ ok: true, valor: [{ exercicioKey: 'supino-plano', texto: 'ok' }] })
+    expect(rpc.mock.calls[0] as unknown as ChamadaRpc).toEqual(['day_notes', { p_date: '2026-11-28' }])
+  })
+
+  it('carregarUltimasNotas sem exercícios nem sequer chama o servidor', async () => {
+    const { cliente, rpc } = clienteFalso({ rpc: { data: [] } })
+    const r = await criarDadosSupabase(cliente).carregarUltimasNotas([], '2026-12-01')
+    expect(r).toEqual({ ok: true, valor: [] })
+    expect(rpc).not.toHaveBeenCalled()
+  })
+
+  it('carregarSeriesPorMusculo lê weekly_muscle_sets', async () => {
+    const { cliente, rpc } = clienteFalso({ rpc: { data: [{ week_start: '2026-11-30', muscle_group: 'peito', sets: 4 }] } })
+    const r = await criarDadosSupabase(cliente).carregarSeriesPorMusculo(2)
+    expect(r).toEqual({ ok: true, valor: [{ semana: '2026-11-30', grupo: 'peito', series: 4 }] })
+    expect(rpc.mock.calls[0] as unknown as ChamadaRpc).toEqual(['weekly_muscle_sets', { p_weeks: 2 }])
+  })
+
+  it('uma resposta estranha vira erro em vez de rebentar', async () => {
+    const { cliente } = clienteFalso({ rpc: { data: [{ week_start: 'x', muscle_group: 'peito', sets: 4 }] } })
+    const r = await criarDadosSupabase(cliente).carregarSeriesPorMusculo(2)
+    expect(r.ok).toBe(false)
+  })
+})

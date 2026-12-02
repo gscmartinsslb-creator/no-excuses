@@ -169,6 +169,7 @@ export async function simularDados(page: Page, opcoes: OpcoesDados = {}) {
   let contadorProprios = 0
   const treinos = (opcoes.treinos ?? []).map((t) => ({ data: t.data, planoDia: t.planoDia ?? null }))
   const series: SerieFalsa[] = [...(opcoes.series ?? [])]
+  const notas: Array<{ data: string; exercicioKey: string; texto: string }> = []
   const historico = [...(opcoes.historico ?? [])]
   const criadoEm = opcoes.criadoEm ?? new Date().toISOString()
 
@@ -436,6 +437,39 @@ export async function simularDados(page: Page, opcoes: OpcoesDados = {}) {
       })),
     )
   })
+
+  // Notas por exercício e dia (Fase 3) e séries por músculo (vazio: o cálculo é testado nos testes unitários e de SQL).
+  await page.route('**/rest/v1/rpc/save_exercise_note', (rota) => {
+    const c = corpoDe(rota)
+    const data = String(c.p_date)
+    const chave = String(c.p_exercise_key)
+    const texto = String(c.p_note ?? '').trim()
+    const i = notas.findIndex((n) => n.data === data && n.exercicioKey === chave)
+    if (i >= 0) notas.splice(i, 1)
+    if (texto !== '') notas.push({ data, exercicioKey: chave, texto })
+    return json(rota, null)
+  })
+  await page.route('**/rest/v1/rpc/day_notes', (rota) => {
+    const data = String(corpoDe(rota).p_date)
+    return json(
+      rota,
+      notas.filter((n) => n.data === data).map((n) => ({ exercise_key: n.exercicioKey, note: n.texto })),
+    )
+  })
+  await page.route('**/rest/v1/rpc/last_notes', (rota) => {
+    const c = corpoDe(rota)
+    const chaves = (c.p_keys as string[]) ?? []
+    const antes = String(c.p_before)
+    const linhas = []
+    for (const chave of chaves) {
+      const ultima = notas
+        .filter((n) => n.exercicioKey === chave && n.data < antes)
+        .sort((a, b) => b.data.localeCompare(a.data))[0]
+      if (ultima) linhas.push({ exercise_key: chave, note_date: ultima.data, note: ultima.texto })
+    }
+    return json(rota, linhas)
+  })
+  await page.route('**/rest/v1/rpc/weekly_muscle_sets', (rota) => json(rota, []))
 
   await page.route('**/rest/v1/favorite_quotes*', (rota) => json(rota, favoritos.map((id) => ({ quote_id: id }))))
   await page.route('**/rest/v1/rpc/add_favorite_quote', (rota) => {
