@@ -123,7 +123,7 @@ describe('ecrã Hoje: os números vêm dos treinos reais', () => {
     await navegacao()
     expect(screen.getByText('Peito, ombros e tríceps')).toBeInTheDocument()
     expect(screen.getByText('Supino plano com barra')).toBeInTheDocument()
-    expect(screen.getAllByText(/0 treinos seguidos/)).toHaveLength(2) // cabeçalho + chip
+    expect(screen.getAllByText(/0 treinos seguidos/)).toHaveLength(1) // só no cabeçalho (o chip de Hoje foi retirado: era repetido)
     expect(screen.getByText('Nível 1')).toBeInTheDocument()
     expect(screen.getByText('0/100 XP')).toBeInTheDocument()
     expect(screen.getByRole('progressbar', { name: 'Meta da semana' })).toHaveAttribute('aria-valuenow', '0')
@@ -138,10 +138,10 @@ describe('ecrã Hoje: os números vêm dos treinos reais', () => {
 
     expect(await screen.findByText('Treino registado')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Fui ao ginásio' })).not.toBeInTheDocument()
-    expect(screen.getAllByText(/1 treino seguido/)).toHaveLength(2)
+    expect(screen.getAllByText(/1 treino seguido/)).toHaveLength(1)
     expect(screen.getByRole('progressbar', { name: 'Meta da semana' })).toHaveAttribute('aria-valuenow', '1')
     expect(screen.getByText('50/100 XP')).toBeInTheDocument()
-    expect(screen.getByText('Faltam 1 treino esta semana.')).toBeInTheDocument()
+    expect(screen.getByText('Falta 1 treino esta semana.')).toBeInTheDocument()
     // Foi mesmo guardado, com a data de Lisboa e o nome do treino do plano.
     expect(dados.marcarTreino).toHaveBeenCalledWith('2026-12-01', 'Empurrar')
   })
@@ -164,7 +164,7 @@ describe('ecrã Hoje: os números vêm dos treinos reais', () => {
     await user.click(await screen.findByRole('button', { name: 'Desfazer' }))
 
     expect(await screen.findByRole('button', { name: 'Fui ao ginásio' })).toBeInTheDocument()
-    expect(screen.getAllByText(/0 treinos seguidos/)).toHaveLength(2)
+    expect(screen.getAllByText(/0 treinos seguidos/)).toHaveLength(1)
     expect(dados.desfazerTreino).toHaveBeenCalledWith('2026-12-01')
   })
 
@@ -192,7 +192,7 @@ describe('ecrã Hoje: os números vêm dos treinos reais', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Sem ligação à internet.')
     // Nada ficou marcado por engano: o botão voltou e os números continuam a zero.
     expect(await screen.findByRole('button', { name: 'Fui ao ginásio' })).toBeEnabled()
-    expect(screen.getAllByText(/0 treinos seguidos/)).toHaveLength(2)
+    expect(screen.getAllByText(/0 treinos seguidos/)).toHaveLength(1)
 
     await user.click(screen.getByRole('button', { name: 'Fui ao ginásio' }))
     expect(await screen.findByText('Treino registado')).toBeInTheDocument()
@@ -209,7 +209,7 @@ describe('ecrã Hoje: os números vêm dos treinos reais', () => {
   it('cumprir a meta da semana dá o bónus de XP e mostra a mensagem', async () => {
     abrir('/', { hoje: QUINTA, base: { treinos: [treino('2026-12-01'), treino('2026-12-03')] } })
     await navegacao()
-    expect(screen.getAllByText(/2 treinos seguidos/)).toHaveLength(2)
+    expect(screen.getAllByText(/2 treinos seguidos/)).toHaveLength(1)
     expect(screen.getByText('Meta da semana cumprida.')).toBeInTheDocument()
     expect(screen.getByRole('progressbar', { name: 'Meta da semana' })).toHaveAttribute('aria-valuenow', '2')
     // 2 treinos × 50 + 20 da semana = 120 XP: já é nível 2.
@@ -260,7 +260,7 @@ describe('ecrã Hoje: os números vêm dos treinos reais', () => {
       base: { treinos: [treino('2026-11-24'), treino('2026-11-26'), treino('2026-12-01')] },
     })
     await navegacao()
-    expect(screen.getAllByText(/3 treinos seguidos/)).toHaveLength(2)
+    expect(screen.getAllByText(/3 treinos seguidos/)).toHaveLength(1)
   })
 })
 

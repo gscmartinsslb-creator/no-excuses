@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { avisoDeTeste, diasDeTeste, formatarDuracao, lerCintura, lerPeso, mediaDeSono, minutosDeSono } from './logica'
-import type { Acesso, RegistoSono } from './tipos'
+import {
+  avisoDeTeste,
+  descricaoDoGrafico,
+  diasDeTeste,
+  formatarDuracao,
+  lerCintura,
+  lerPeso,
+  mediaDeSono,
+  minutosDeSono,
+  pontosDePeso,
+  pontosDeSono,
+} from './logica'
+import type { Acesso, RegistoCorpo, RegistoSono } from './tipos'
 
 describe('minutosDeSono', () => {
   it('passa a meia-noite', () => expect(minutosDeSono('23:00', '07:00')).toBe(480))
@@ -62,6 +73,35 @@ describe('teste grátis', () => {
   it('terminado com o interruptor ligado: bloqueado', () => {
     const aviso = avisoDeTeste(acesso({ paywallAtivo: true, temAcesso: false }), new Date('2026-12-20T10:00:00Z'))
     expect(aviso.estado).toBe('bloqueado')
+  })
+})
+
+describe('gráficos de peso e sono', () => {
+  const corpo = (data: string, pesoKg: number): RegistoCorpo => ({ data, pesoKg, cinturaCm: null })
+  const sono = (data: string, minutos: number): RegistoSono => ({ data, deitou: '23:00', acordou: '07:00', minutos, qualidade: 3 })
+
+  it('os pontos de peso vão do mais antigo para o mais recente, mesmo que cheguem desordenados', () => {
+    const pontos = pontosDePeso([corpo('2026-12-02', 78.4), corpo('2026-11-30', 79), corpo('2026-12-01', 78.8)])
+    expect(pontos.map((p) => p.data)).toEqual(['2026-11-30', '2026-12-01', '2026-12-02'])
+    expect(pontos.map((p) => p.valor)).toEqual([79, 78.8, 78.4])
+  })
+
+  it('só os últimos registos entram', () => {
+    const muitos = Array.from({ length: 40 }, (_, i) => corpo(`2026-11-${String((i % 28) + 1).padStart(2, '0')}`, 80 + i))
+    expect(pontosDePeso(muitos, 5)).toHaveLength(5)
+  })
+
+  it('o sono passa a horas com uma casa decimal', () => {
+    expect(pontosDeSono([sono('2026-12-01', 450), sono('2026-12-02', 440)]).map((p) => p.valor)).toEqual([7.5, 7.3])
+  })
+
+  it('a descrição diz de onde a onde foi e usa vírgula', () => {
+    const pontos = pontosDePeso([corpo('2026-12-01', 78.8), corpo('2026-12-02', 78.4)])
+    expect(descricaoDoGrafico('Peso', 'kg', pontos)).toBe('Peso: de 78,8 kg (01/12) para 78,4 kg (02/12).')
+  })
+
+  it('com menos de 2 pontos não há descrição', () => {
+    expect(descricaoDoGrafico('Sono', 'h', pontosDeSono([sono('2026-12-01', 450)]))).toBe('')
   })
 })
 

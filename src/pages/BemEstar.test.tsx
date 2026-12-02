@@ -145,6 +145,30 @@ describe('corpo', () => {
   })
 })
 
+describe('gráficos', () => {
+  it('peso: com 2 registos aparece o gráfico; com 1 só a dica', async () => {
+    const { user } = abrir({ ...comConsentimento(), corpo: [{ data: '2026-12-01', pesoKg: 78.8, cinturaCm: null }] })
+    await user.click(await screen.findByRole('button', { name: 'Corpo' }))
+    expect(await screen.findByText(/Com 2 ou mais registos/)).toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: /Peso:/ })).not.toBeInTheDocument()
+
+    await user.type(screen.getByLabelText('Peso (kg)'), '78,4')
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(await screen.findByRole('img', { name: 'Peso: de 78,8 kg (01/12) para 78,4 kg (02/12).' })).toBeInTheDocument()
+  })
+
+  it('sono: o gráfico mostra as noites em horas', async () => {
+    abrir({
+      ...comConsentimento(),
+      sono: [
+        { data: '2026-12-01', deitou: '23:00', acordou: '06:30', minutos: 450, qualidade: 4 },
+        { data: '2026-12-02', deitou: '23:00', acordou: '07:00', minutos: 480, qualidade: 4 },
+      ],
+    })
+    expect(await screen.findByRole('img', { name: 'Sono: de 7,5 h (01/12) para 8 h (02/12).' })).toBeInTheDocument()
+  })
+})
+
 describe('diário', () => {
   it('guarda energia, humor e nota', async () => {
     const { dados, user } = abrir(comConsentimento())

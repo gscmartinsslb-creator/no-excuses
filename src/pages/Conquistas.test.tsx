@@ -122,7 +122,7 @@ describe('medalhas', () => {
   it('"falta 1" fica no singular', async () => {
     abrir({ base: { treinos: ['2026-11-17', '2026-11-19', '2026-11-24', '2026-11-26'].map(treino) } })
     await aguardar()
-    expect(screen.getByText('Cumpriste 5 treinos. Faltam 1 treino.')).toBeInTheDocument()
+    expect(screen.getByText('Cumpriste 5 treinos. Falta 1 treino.')).toBeInTheDocument()
   })
 })
 

@@ -2,7 +2,7 @@ import { CircleCheck, Dumbbell } from 'lucide-react'
 import { Chip } from '../components/Chip'
 import { ProgressBar } from '../components/ProgressBar'
 import { chaveDia, nomeCompleto } from '../lib/dias'
-import { textoSemana, textoStreak, textoTreinos } from '../lib/texto'
+import { textoSemana, textoTreinos } from '../lib/texto'
 import { usePlano } from '../plano/contexto'
 import { nomeDoExercicio, textoSeries } from '../plano/formatar'
 import { proximoTreino, treinoDoDia } from '../plano/semana'
@@ -23,28 +23,7 @@ export function Hoje({ hoje }: { hoje: Date }) {
 
   return (
     <>
-      <div className="chips">
-        <Chip>
-          <span aria-hidden="true">🔥</span> {textoStreak(resumo.streak)}
-        </Chip>
-        <Chip>Nível {nivel.numero}</Chip>
-        <Chip tone="neutral">
-          {xpParaProximo === null ? `${xpNoNivel} XP` : `${xpNoNivel}/${xpParaProximo} XP`}
-        </Chip>
-      </div>
-
-      <div className="progress-bloco">
-        <ProgressBar
-          label="Meta da semana"
-          valor={semanaAtual.feitos}
-          max={semanaAtual.meta}
-          resumo={`${semanaAtual.feitos} de ${textoTreinos(semanaAtual.meta)}`}
-        />
-        <p className="muted" role="status">
-          {textoSemana(semanaAtual)}
-        </p>
-      </div>
-
+      {/* O treino de hoje primeiro: é para isso que se abre esta página. O streak já está sempre visível no cabeçalho. */}
       <header>
         <h1 className="page-title">{nomeCompleto(dia)}</h1>
         <p className="page-lead">{treino ? treino.foco : 'Descanso ativo'}</p>
@@ -110,6 +89,24 @@ export function Hoje({ hoje }: { hoje: Date }) {
           </>
         )}
       </div>
+
+      <section className="progress-bloco" aria-label="A tua semana">
+        <ProgressBar
+          label="Meta da semana"
+          valor={semanaAtual.feitos}
+          max={semanaAtual.meta}
+          resumo={`${semanaAtual.feitos} de ${textoTreinos(semanaAtual.meta)}`}
+        />
+        <p className="muted" role="status">
+          {textoSemana(semanaAtual)}
+        </p>
+        <div className="chips">
+          <Chip>Nível {nivel.numero}</Chip>
+          <Chip tone="neutral">
+            {xpParaProximo === null ? `${xpNoNivel} XP` : `${xpNoNivel}/${xpParaProximo} XP`}
+          </Chip>
+        </div>
+      </section>
     </>
   )
 }

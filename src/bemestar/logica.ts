@@ -1,4 +1,5 @@
-import type { Acesso, RegistoSono } from './tipos'
+import type { PontoDoGrafico } from '../components/ProgressChart'
+import type { Acesso, RegistoCorpo, RegistoSono } from './tipos'
 
 const MS_POR_DIA = 24 * 60 * 60 * 1000
 
@@ -17,6 +18,31 @@ export function minutosDeSono(deitou: string, acordou: string): number | null {
   if (a === null || b === null) return null
   const minutos = (b - a + 1440) % 1440
   return minutos >= 30 && minutos <= 1080 ? minutos : null
+}
+
+const numeroPt = (n: number) => String(n).replace('.', ',')
+const ddmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
+
+function maisRecentes<T extends { data: string }>(registos: readonly T[], max: number): T[] {
+  return [...registos].sort((a, b) => a.data.localeCompare(b.data)).slice(-max)
+}
+
+/** Os últimos `max` pesos, do mais antigo para o mais recente (a ordem do gráfico). */
+export function pontosDePeso(registos: readonly RegistoCorpo[], max = 30): PontoDoGrafico[] {
+  return maisRecentes(registos, max).map((r) => ({ data: r.data, valor: r.pesoKg }))
+}
+
+/** As últimas `max` noites, em horas com uma casa decimal. */
+export function pontosDeSono(registos: readonly RegistoSono[], max = 30): PontoDoGrafico[] {
+  return maisRecentes(registos, max).map((r) => ({ data: r.data, valor: Math.round(r.minutos / 6) / 10 }))
+}
+
+/** Frase para leitores de ecrã e legenda: "Peso: de 78,8 kg (01/12) para 78,4 kg (02/12)." */
+export function descricaoDoGrafico(nome: 'Peso' | 'Sono', unidade: 'kg' | 'h', pontos: readonly PontoDoGrafico[]): string {
+  const primeiro = pontos[0]
+  const ultimo = pontos[pontos.length - 1]
+  if (!primeiro || !ultimo || pontos.length < 2) return ''
+  return `${nome}: de ${numeroPt(primeiro.valor)} ${unidade} (${ddmm(primeiro.data)}) para ${numeroPt(ultimo.valor)} ${unidade} (${ddmm(ultimo.data)}).`
 }
 
 /** "2 dez" a partir de AAAA-MM-DD (sem mexer em fusos horários). */

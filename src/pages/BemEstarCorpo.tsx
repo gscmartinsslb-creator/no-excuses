@@ -1,7 +1,8 @@
 import { Trash2 } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 import { Campo } from '../auth/Campo'
-import { formatarDia, lerCintura, lerPeso } from '../bemestar/logica'
+import { descricaoDoGrafico, formatarDia, lerCintura, lerPeso, pontosDePeso } from '../bemestar/logica'
+import { ProgressChart } from '../components/ProgressChart'
 import type { RegistoCorpo } from '../bemestar/tipos'
 import { useRegistos } from '../bemestar/useRegistos'
 import { useDados } from '../dados/contexto'
@@ -49,9 +50,18 @@ export function BemEstarCorpo({ hoje, podeEscrever }: Props) {
 
   const registos = estado.registos
   const existente = registos.find((r) => r.data === data) ?? null
+  const pontosPeso = pontosDePeso(registos)
 
   return (
     <>
+      <section className="card card--padded" aria-label="Evolução do peso">
+        {pontosPeso.length >= 2 ? (
+          <ProgressChart pontos={pontosPeso} unidade="kg" descricao={descricaoDoGrafico('Peso', 'kg', pontosPeso)} />
+        ) : (
+          <p className="muted">Com 2 ou mais registos aparece aqui o gráfico do teu peso.</p>
+        )}
+      </section>
+
       {podeEscrever ? (
         <FormularioCorpo
           key={`${data}:${existente ? 'guardado' : 'novo'}`}

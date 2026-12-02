@@ -21,7 +21,7 @@ function textoDoQueFalta(m: Medalha): string {
   const plural = faltam !== 1
   const unidade =
     m.unidade === 'treinos' ? (plural ? 'treinos' : 'treino') : m.unidade === 'semanas' ? (plural ? 'semanas' : 'semana') : plural ? 'recordes' : 'recorde'
-  return `${m.descricao} Faltam ${faltam} ${unidade}.`
+  return `${m.descricao} ${plural ? 'Faltam' : 'Falta'} ${faltam} ${unidade}.`
 }
 
 function ddmm(iso: string): string {

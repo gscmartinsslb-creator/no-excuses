@@ -1,7 +1,8 @@
 import { Trash2 } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 import { Campo } from '../auth/Campo'
-import { formatarDia, formatarDuracao, mediaDeSono, minutosDeSono } from '../bemestar/logica'
+import { descricaoDoGrafico, formatarDia, formatarDuracao, mediaDeSono, minutosDeSono, pontosDeSono } from '../bemestar/logica'
+import { ProgressChart } from '../components/ProgressChart'
 import type { RegistoSono } from '../bemestar/tipos'
 import { useRegistos } from '../bemestar/useRegistos'
 import { useDados } from '../dados/contexto'
@@ -41,6 +42,7 @@ export function BemEstarSono({ hoje, podeEscrever }: Props) {
   const registos = estado.registos
   const existente = registos.find((r) => r.data === data) ?? null
   const media = mediaDeSono(registos, hoje)
+  const pontosSono = pontosDeSono(registos)
 
   return (
     <>
@@ -49,6 +51,14 @@ export function BemEstarSono({ hoje, podeEscrever }: Props) {
           <strong>Média dos últimos 7 dias:</strong> {media === null ? 'ainda sem registos' : formatarDuracao(media)}
         </p>
         <p className="muted">Para a maioria dos adultos, 7 a 9 horas é o intervalo recomendado.</p>
+      </section>
+
+      <section className="card card--padded" aria-label="Evolução do sono">
+        {pontosSono.length >= 2 ? (
+          <ProgressChart pontos={pontosSono} unidade="h" descricao={descricaoDoGrafico('Sono', 'h', pontosSono)} />
+        ) : (
+          <p className="muted">Com 2 ou mais noites registadas aparece aqui o gráfico do teu sono.</p>
+        )}
       </section>
 
       {podeEscrever ? (
