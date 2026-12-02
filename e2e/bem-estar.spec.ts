@@ -53,6 +53,15 @@ test.describe('bem-estar', () => {
     await expect.poll(() => dados.bemEstar.diario.length).toBe(1)
   })
 
+  test('a aba Padrões mostra a explicação quando ainda não há dados', async ({ page }) => {
+    await entrarComoUtilizador(page, { bemEstarConsentimento: true })
+    await page.goto('/#/bem-estar')
+    await page.getByRole('button', { name: 'Padrões' }).tap()
+    await expect(page.getByText(/Ainda não há dados para comparar/)).toBeVisible()
+    const transborda = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)
+    expect(transborda).toBe(false)
+  })
+
   test('retirar o consentimento nas definições de privacidade apaga tudo', async ({ page }) => {
     const dados = await entrarComoUtilizador(page, { bemEstarConsentimento: true })
     await page.goto('/#/bem-estar')

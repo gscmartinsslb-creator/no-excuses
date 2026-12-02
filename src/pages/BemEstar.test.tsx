@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { Acesso } from '../bemestar/tipos'
 import { DadosContext, type Dados } from '../dados/contexto'
 import { dadosFalsos, type BaseFalsa } from '../test/dadosFalsos'
@@ -34,10 +34,17 @@ describe('consentimento', () => {
   })
 
   it('toques repetidos em aceitar só enviam um pedido', async () => {
-    const { dados, user } = abrir()
+    // O pedido fica pendente até o teste o libertar: o botão não desaparece entre os dois toques.
+    let libertar: () => void = () => {}
+    const darConsentimentoBemEstar = vi.fn<Dados['darConsentimentoBemEstar']>(
+      () => new Promise((resolver) => { libertar = () => resolver({ ok: true, valor: null }) }),
+    )
+    const { user } = abrir({}, { darConsentimentoBemEstar })
     const botao = await screen.findByRole('button', { name: 'Aceito guardar estes dados' })
-    await Promise.all([user.click(botao), user.click(botao)])
-    await waitFor(() => expect(dados.darConsentimentoBemEstar).toHaveBeenCalledTimes(1))
+    await user.click(botao)
+    await user.click(botao)
+    expect(darConsentimentoBemEstar).toHaveBeenCalledTimes(1)
+    libertar()
   })
 })
 
@@ -166,6 +173,42 @@ describe('gráficos', () => {
       ],
     })
     expect(await screen.findByRole('img', { name: 'Sono: de 7,5 h (01/12) para 8 h (02/12).' })).toBeInTheDocument()
+  })
+})
+
+describe('padrões', () => {
+  const diarioDe = (data: string, energia: number) => ({ data, energia, humor: 3, nota: null })
+  const treinoDe = (data: string) => ({ data, planoDia: null, exercicios: 0, series: 0 })
+
+  it('sem dados suficientes explica o que falta, sem inventar conclusões', async () => {
+    const { user } = abrir(comConsentimento())
+    await user.click(await screen.findByRole('button', { name: 'Padrões' }))
+    expect(await screen.findByText(/Ainda não há dados para comparar/)).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Padrões' })).not.toBeInTheDocument()
+    expect(screen.getByText(/não provam que uma coisa causa a outra/)).toBeInTheDocument()
+  })
+
+  it('compara a energia em dias com e sem treino quando há dados', async () => {
+    const { user } = abrir({
+      ...comConsentimento(),
+      diario: [
+        diarioDe('2026-11-01', 5), diarioDe('2026-11-02', 4), diarioDe('2026-11-03', 5), diarioDe('2026-11-04', 4),
+        diarioDe('2026-11-05', 2), diarioDe('2026-11-06', 3), diarioDe('2026-11-07', 2), diarioDe('2026-11-08', 3),
+      ],
+      treinos: ['2026-11-01', '2026-11-02', '2026-11-03', '2026-11-04'].map(treinoDe),
+    })
+    await user.click(await screen.findByRole('button', { name: 'Padrões' }))
+    const lista = await screen.findByRole('list', { name: 'Padrões' })
+    expect(within(lista).getByText('Energia e treino')).toBeInTheDocument()
+    expect(lista).toHaveTextContent('4,5 de 5 (4 dias)')
+    expect(lista).toHaveTextContent('2,5 de 5 (4 dias)')
+  })
+
+  it('se carregar falhar, mostra o erro e deixa tentar outra vez', async () => {
+    const { user } = abrir(comConsentimento(), { carregarTreinos: async () => ({ ok: false, erro: 'Sem ligação à internet. Tenta outra vez.' }) })
+    await user.click(await screen.findByRole('button', { name: 'Padrões' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Sem ligação')
+    expect(screen.getByRole('button', { name: 'Tentar outra vez' })).toBeInTheDocument()
   })
 })
 

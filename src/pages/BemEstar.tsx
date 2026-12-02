@@ -5,6 +5,7 @@ import { useDados } from '../dados/contexto'
 import { dataIsoLisboa } from '../lib/datas'
 import { BemEstarCorpo } from './BemEstarCorpo'
 import { BemEstarDiario } from './BemEstarDiario'
+import { BemEstarPadroes } from './BemEstarPadroes'
 import { BemEstarSono } from './BemEstarSono'
 
 type Estado =
@@ -16,6 +17,7 @@ const ABAS = [
   { id: 'sono', nome: 'Sono' },
   { id: 'corpo', nome: 'Corpo' },
   { id: 'diario', nome: 'Diário' },
+  { id: 'padroes', nome: 'Padrões' },
 ] as const
 
 type IdAba = (typeof ABAS)[number]['id']
@@ -100,7 +102,7 @@ export function BemEstar({ hoje }: { hoje: Date }) {
         </section>
       ) : (
         <>
-          <div className="segmented segmented--3" role="group" aria-label="Escolhe o registo">
+          <div className="segmented segmented--4" role="group" aria-label="Escolhe o registo">
             {ABAS.map(({ id, nome }) => (
               <button key={id} type="button" aria-pressed={aba === id} onClick={() => setAba(id)}>
                 {nome}
@@ -113,6 +115,7 @@ export function BemEstar({ hoje }: { hoje: Date }) {
           {aba === 'sono' ? <BemEstarSono hoje={dia} podeEscrever={acesso.temAcesso} /> : null}
           {aba === 'corpo' ? <BemEstarCorpo hoje={dia} podeEscrever={acesso.temAcesso} /> : null}
           {aba === 'diario' ? <BemEstarDiario hoje={dia} podeEscrever={acesso.temAcesso} /> : null}
+          {aba === 'padroes' ? <BemEstarPadroes /> : null}
         </>
       )}
     </>

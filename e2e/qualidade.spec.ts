@@ -31,7 +31,7 @@ test.describe('qualidade: acessibilidade e segurança do browser', () => {
     expect(bloqueios).toEqual([])
   })
 
-  for (const aba of ['Sono', 'Corpo', 'Diário']) {
+  for (const aba of ['Sono', 'Corpo', 'Diário', 'Padrões']) {
     test(`Bem-estar: ${aba}`, async ({ page }) => {
       const bloqueios = vigiarBloqueios(page)
       await entrarComoUtilizador(page, { bemEstarConsentimento: true })

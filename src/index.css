@@ -867,6 +867,15 @@ select.input {
   grid-template-columns: repeat(3, 1fr);
 }
 
+.segmented--4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.segmented--4 button {
+  padding-inline: 4px;
+  font-size: 14px;
+}
+
 /* Cartão com margem interior (os cartões de lista já a trazem) */
 .card--padded {
   padding: 16px;
