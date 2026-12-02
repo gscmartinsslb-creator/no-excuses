@@ -875,6 +875,57 @@ select.input {
   gap: 12px;
 }
 
+/* Visita guiada: painel por cima do ecrã (a barra de baixo fica livre, com o separador do passo em destaque) */
+.visita-fundo {
+  position: fixed;
+  inset: 0 0 calc(var(--tabbar-h) + env(safe-area-inset-bottom)) 0;
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(17, 24, 39, 0.45);
+}
+
+.visita {
+  width: min(100%, 448px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: var(--radius-card);
+  background: var(--bg);
+  box-shadow: 0 8px 30px rgba(17, 24, 39, 0.25);
+}
+
+.visita .form-acoes {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+
+.visita .form-acoes .btn {
+  flex: 0 0 auto;
+  padding-inline: 16px;
+}
+
+.visita .form-acoes .btn--ghost {
+  margin-right: auto;
+}
+
+body[data-visita='/'] .tab[href='#/'],
+body[data-visita='/treino'] .tab[href='#/treino'],
+body[data-visita='/comida'] .tab[href='#/comida'],
+body[data-visita='/bem-estar'] .tab[href='#/bem-estar'],
+body[data-visita='/motivacao'] .tab[href='#/motivacao'],
+body[data-visita='/conquistas'] .tab[href='#/conquistas'] {
+  color: var(--primary);
+  background: var(--primary-soft);
+  border-radius: 10px;
+  font-weight: 700;
+}
+
 /* Seis separadores em ecrãs estreitos: letra um pouco mais pequena para nada tocar nas bordas */
 @media (max-width: 400px) {
   .tab {

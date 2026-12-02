@@ -10,6 +10,7 @@ import type { Medalha } from '../progresso/medalhas'
 import { useProgresso } from '../progresso/contexto'
 import { InstalarApp } from './InstalarApp'
 import { Lembretes } from './Lembretes'
+import { reabrirVisita } from '../visita/estado'
 import { PrivacidadeEDados } from './PrivacidadeEDados'
 
 /** Quantos recordes se mostram na lista (os mais recentes). */
@@ -154,6 +155,9 @@ export function Conquistas() {
         </h2>
         <div className="card account-card">
           {identificacao ? <p>Sessão iniciada como {identificacao}.</p> : null}
+          <button type="button" className="btn" onClick={reabrirVisita}>
+            Ver a visita guiada
+          </button>
           <button type="button" className="btn" onClick={() => void terminarSessao()}>
             Terminar sessão
           </button>

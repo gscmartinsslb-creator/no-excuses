@@ -13,6 +13,7 @@ import { Motivacao } from './pages/Motivacao'
 import { Treino } from './pages/Treino'
 import { usePlano } from './plano/contexto'
 import { ProgressoProvider } from './progresso/ProgressoProvider'
+import { VisitaGuiada } from './visita/VisitaGuiada'
 
 const TITULOS: Readonly<Record<string, string>> = {
   '/': 'Hoje',
@@ -59,6 +60,7 @@ export default function App({ hoje: hojeFixo, inicio }: { hoje?: Date; inicio?: 
           </Routes>
         </main>
         <TabBar />
+        <VisitaGuiada />
       </div>
     </ProgressoProvider>
   )

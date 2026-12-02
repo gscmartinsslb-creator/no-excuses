@@ -145,6 +145,8 @@ type OpcoesDados = {
   bemEstarConsentimento?: boolean
   /** Fim do teste grátis (por defeito, daqui a 7 dias). */
   testeAte?: string
+  /** true = a visita guiada ainda não foi vista (por defeito já foi, para não tapar os outros testes). */
+  comVisita?: boolean
 }
 
 /**
@@ -518,14 +520,16 @@ export async function entrarComoUtilizador(page: Page, opcoes: OpcoesDados = {})
   await simularServidorAuth(page)
   const dados = await simularDados(page, opcoes)
   await page.addInitScript(
-    ([chave, valor]) => {
+    ([chave, valor, semVisita]) => {
       // Só semeia uma vez por separador, para não repor a sessão depois de terminar sessão.
       if (!sessionStorage.getItem('__semeado')) {
         localStorage.setItem(chave as string, valor as string)
+        // A visita guiada tapava os ecrãs dos outros testes: por omissão já foi vista.
+        if (semVisita === '1') localStorage.setItem('no-excuses:visita-guiada', '1')
         sessionStorage.setItem('__semeado', '1')
       }
     },
-    [`sb-${REF_PROJETO}-auth-token`, JSON.stringify(sessaoFalsa())],
+    [`sb-${REF_PROJETO}-auth-token`, JSON.stringify(sessaoFalsa()), opcoes.comVisita ? '0' : '1'],
   )
   return dados
 }
