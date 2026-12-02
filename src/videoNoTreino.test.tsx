@@ -97,3 +97,18 @@ async function user_abrirExercicio() {
   await user.click(await screen.findByRole('button', { name: /Remada no TRX/ }))
   await screen.findByLabelText('Repetições, série 1')
 }
+
+describe('boneco no ecrã Treino', () => {
+  it('um exercício da biblioteca mostra o boneco e um exercício próprio não', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    abrir(base(null))
+    // O primeiro exercício (supino) vem aberto.
+    expect(
+      await screen.findByRole('img', { name: 'Ilustração animada do exercício: Supino plano com barra' }),
+    ).toBeInTheDocument()
+
+    await user.click(await screen.findByRole('button', { name: /Remada no TRX/ }))
+    await screen.findByLabelText('Repetições, série 1')
+    expect(screen.queryByRole('img', { name: /Remada no TRX/ })).toBeNull()
+  })
+})

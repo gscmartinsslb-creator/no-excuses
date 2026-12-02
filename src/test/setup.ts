@@ -5,6 +5,9 @@ import { afterEach, beforeEach, vi } from 'vitest'
 // Os testes nunca vão ao Have I Been Pwned: por omissão nenhuma palavra-passe está exposta.
 vi.mock('../auth/verificarSenha', () => ({ verificarSenha: vi.fn(async () => false) }))
 
+// Os testes não correm animações: o boneco começa parado (os testes dele pedem movimento quando precisam).
+vi.mock('../lib/movimento', () => ({ prefereMenosMovimento: vi.fn(() => true) }))
+
 // O jsdom não implementa scrollTo; sem isto aparecem avisos falsos nos testes.
 window.scrollTo = vi.fn()
 

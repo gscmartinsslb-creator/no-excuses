@@ -1229,3 +1229,60 @@ body[data-visita='/conquistas'] .tab[href='#/conquistas'] {
     transition: none !important;
   }
 }
+
+/* Boneco do exercício: desenhado pelo site, sem pedidos à internet. */
+.boneco {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.boneco-tela {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #ffffff;
+  /* Deixa o dedo rodar o boneco na horizontal sem impedir a página de andar na vertical. */
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+}
+
+.boneco-tela svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.boneco-controlos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.boneco-vistas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.boneco-vistas .btn[aria-pressed='true'] {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary-hover);
+}
+
+.boneco-nota {
+  margin: 0;
+  font-size: 12px;
+}
+
+.btn--pequeno {
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

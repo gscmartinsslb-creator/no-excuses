@@ -20,6 +20,8 @@ import { useProgresso } from '../progresso/contexto'
 import { evolucaoDoExercicio } from '../progresso/evolucao'
 import { melhorCarga } from '../progresso/recordes'
 import type { PontoHistorico, SerieRegistada } from '../progresso/tipos'
+import { BonecoExercicio } from '../boneco/BonecoExercicio'
+import { animacaoDoExercicio } from '../boneco/mapa'
 import { videoDoExercicio } from '../plano/videos'
 import { ExercicioProprioForm } from './ExercicioProprioForm'
 import { SerieLinha } from './SerieLinha'
@@ -63,6 +65,7 @@ function ExercicioCartao({
   const emSegundos = eDeTempo(chave, proprios)
   const nome = nomeDoExercicio(chave, proprios)
   const video = videoDoExercicio(chave, proprios)
+  const animacao = ehProprio(chave) ? null : animacaoDoExercicio(chave)
   const [aConfirmarRemocao, setAConfirmarRemocao] = useState(false)
   const [aRemover, setARemover] = useState(false)
   const [erroRemover, setErroRemover] = useState<string | null>(null)
@@ -115,6 +118,8 @@ function ExercicioCartao({
               Recorde: {String(recorde.pesoKg).replace('.', ',')} kg ({recorde.data.slice(8, 10)}/{recorde.data.slice(5, 7)})
             </span>
           ) : null}
+
+          {animacao ? <BonecoExercicio key={animacao.id} animacao={animacao} nomeDoExercicio={nome} /> : null}
 
           {video ? <VideoExercicio key={video.id} video={video} nomeDoExercicio={nome} /> : null}
 

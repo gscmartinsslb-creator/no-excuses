@@ -88,7 +88,9 @@ describe('o que se mostra ao abrir', () => {
   it('sem histórico diz que é a primeira vez e não mostra gráfico', async () => {
     abrir()
     expect(await screen.findByText('Primeira vez neste exercício')).toBeInTheDocument()
-    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+    // O boneco do exercício é uma imagem; o gráfico de evolução é que não pode aparecer.
+    expect(screen.queryByRole('img', { name: /evolução|Evolução|kg|repetições/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('img', { name: /Ilustração animada do exercício/ })).toBeInTheDocument()
   })
 
   it('preenche as séries que já guardaste hoje', async () => {
