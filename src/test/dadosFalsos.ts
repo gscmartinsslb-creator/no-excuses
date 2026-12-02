@@ -2,7 +2,7 @@ import { vi } from 'vitest'
 import { minutosDeSono } from '../bemestar/logica'
 import type { Acesso, RegistoCorpo, RegistoDiario, RegistoSono } from '../bemestar/tipos'
 import type { Dados } from '../dados/contexto'
-import type { ConfigLembretes, SubscricaoPush } from '../lembretes/tipos'
+import { DEITAR_POR_OMISSAO, type ConfigDeitar, type ConfigLembretes, type SubscricaoPush } from '../lembretes/tipos'
 import type { AlimentoRegistado, BaseDasMetas, MetasDiarias } from '../nutricao/tipos'
 import type { ExercicioProprio, Plano } from '../plano/tipos'
 import type { PontoHistorico, SerieRegistada, TreinoRegistado } from '../progresso/tipos'
@@ -27,6 +27,8 @@ export type BaseFalsa = {
   comida?: AlimentoRegistado[]
   /** As definições dos lembretes (por defeito, ainda não escolheu). */
   lembretes?: ConfigLembretes | null
+  /** O lembrete de ir dormir (por defeito, desligado às 23:00). */
+  deitar?: Partial<ConfigDeitar>
   /** O teste grátis e o consentimento (por defeito: teste a meio, sem bloqueio, sem consentimento). */
   acesso?: Partial<Acesso>
   sono?: RegistoSono[]
@@ -70,6 +72,7 @@ export function dadosFalsos(parcial: Partial<Dados> = {}, base: BaseFalsa = {}):
   let metas: MetasDiarias | null = base.metas ?? null
   let comida = [...(base.comida ?? [])]
   let lembretes: ConfigLembretes | null = base.lembretes ?? null
+  let deitar: ConfigDeitar = { ...DEITAR_POR_OMISSAO, ...base.deitar }
   const subscricoes = new Map<string, SubscricaoPush>()
   let onboardingConcluido = base.onboardingConcluido ?? true
   let plano: Plano = structuredClone(base.plano ?? PLANO_DE_TESTE)
@@ -247,6 +250,11 @@ export function dadosFalsos(parcial: Partial<Dados> = {}, base: BaseFalsa = {}):
     }),
 
     carregarLembretes: vi.fn<Dados['carregarLembretes']>(async () => ({ ok: true, valor: lembretes ? { ...lembretes } : null })),
+    carregarDeitar: vi.fn<Dados['carregarDeitar']>(async () => ({ ok: true, valor: { ...deitar } })),
+    guardarDeitar: vi.fn<Dados['guardarDeitar']>(async (nova) => {
+      deitar = { ...nova }
+      return { ok: true, valor: null }
+    }),
     guardarLembretes: vi.fn<Dados['guardarLembretes']>(async (nova) => {
       lembretes = { ...nova }
       return { ok: true, valor: null }

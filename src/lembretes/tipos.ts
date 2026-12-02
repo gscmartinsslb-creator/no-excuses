@@ -9,6 +9,11 @@ export type ConfigLembretes = {
 
 export const LEMBRETES_POR_OMISSAO: ConfigLembretes = { treino: true, emRisco: true, minutos: 17 * 60 + 30 }
 
+/** O lembrete de ir dormir: ligado ou não, e a hora (minutos desde a meia-noite, hora de Lisboa, de 15 em 15). */
+export type ConfigDeitar = { ativo: boolean; minutos: number }
+
+export const DEITAR_POR_OMISSAO: ConfigDeitar = { ativo: false, minutos: 23 * 60 }
+
 /** Um telemóvel (browser) que aceitou notificações. */
 export type SubscricaoPush = { endpoint: string; p256dh: string; auth: string }
 

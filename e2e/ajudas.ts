@@ -398,9 +398,21 @@ export async function simularDados(page: Page, opcoes: OpcoesDados = {}) {
   const subscricoes: Array<{ endpoint: string; p256dh: string; auth: string }> = []
   const chamadasDaFuncao: string[] = []
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST, OPTIONS' }
+  let deitar = { ativo: false, minutos: 23 * 60 }
   await page.route('**/rest/v1/reminder_settings*', (rota) =>
-    json(rota, lembretes ? { training: lembretes.treino, at_risk: lembretes.emRisco, minute_of_day: lembretes.minutos } : null),
+    json(rota, {
+      training: lembretes?.treino ?? true,
+      at_risk: lembretes?.emRisco ?? true,
+      minute_of_day: lembretes?.minutos ?? 1050,
+      bedtime: deitar.ativo,
+      bedtime_minute: deitar.minutos,
+    }),
   )
+  await page.route('**/rest/v1/rpc/save_bedtime_reminder', (rota) => {
+    const c = corpoDe(rota)
+    deitar = { ativo: c.p_enabled === true, minutos: Number(c.p_minute) }
+    return json(rota, null)
+  })
   await page.route('**/rest/v1/rpc/save_reminder_settings', (rota) => {
     const c = corpoDe(rota)
     lembretes = { treino: c.p_training === true, emRisco: c.p_at_risk === true, minutos: Number(c.p_minute) }
@@ -502,6 +514,7 @@ export async function simularDados(page: Page, opcoes: OpcoesDados = {}) {
     subscricoes,
     chamadasDaFuncao,
     lembretesAtuais: () => lembretes,
+    deitarAtual: () => deitar,
     comida,
     metasAtuais: () => metas,
     guardados,

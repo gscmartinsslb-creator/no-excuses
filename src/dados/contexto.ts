@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { Acesso, NovoCorpo, NovoDiario, NovoSono, RegistoCorpo, RegistoDiario, RegistoSono, TipoBemEstar } from '../bemestar/tipos'
-import type { ConfigLembretes, ResultadoDoTeste, SubscricaoPush } from '../lembretes/tipos'
+import type { ConfigDeitar, ConfigLembretes, ResultadoDoTeste, SubscricaoPush } from '../lembretes/tipos'
 import type { AlimentoRegistado, BaseDasMetas, MetasDiarias, NovoAlimento } from '../nutricao/tipos'
 import type { NovoExercicioProprio, Plano } from '../plano/tipos'
 import type { PontoHistorico, SerieRegistada, TreinoRegistado } from '../progresso/tipos'
@@ -46,6 +46,9 @@ export type Dados = {
   /** null = ainda não escolheu (valem os valores por omissão). */
   carregarLembretes: () => Promise<Resultado<ConfigLembretes | null>>
   guardarLembretes: (config: ConfigLembretes) => Promise<Resultado<null>>
+  /** O lembrete de ir dormir (desligado, às 23:00, se ainda não escolheu). */
+  carregarDeitar: () => Promise<Resultado<ConfigDeitar>>
+  guardarDeitar: (config: ConfigDeitar) => Promise<Resultado<null>>
   guardarSubscricao: (sub: SubscricaoPush) => Promise<Resultado<null>>
   /** Esquece um telemóvel (pelo endereço da subscrição). */
   removerSubscricao: (endpoint: string) => Promise<Resultado<null>>

@@ -70,6 +70,25 @@ test.describe('lembretes por notificação', () => {
     await expect(page.getByLabel(/Meta da semana em risco/)).not.toBeChecked()
   })
 
+  test('ligar o lembrete de deitar, escolher a hora e manter depois de recarregar', async ({ page }) => {
+    await simularNotificacoes(page)
+    const dados = await entrarComoUtilizador(page)
+    await page.goto('/#/conquistas')
+    await page.getByRole('button', { name: 'Ativar lembretes' }).tap()
+    await expect(page.getByLabel(/Hora do lembrete/)).toBeVisible()
+    await expect(page.getByLabel(/Hora de deitar/)).toHaveCount(0)
+
+    await page.getByLabel(/Hora de ir dormir/).check()
+    await page.getByLabel(/Hora de deitar/).fill('22:45')
+    await page.getByRole('button', { name: 'Guardar', exact: true }).tap()
+    await expect(page.getByText('Definições guardadas.')).toBeVisible()
+    expect(dados.deitarAtual()).toEqual({ ativo: true, minutos: 22 * 60 + 45 })
+
+    await page.reload()
+    await expect(page.getByLabel(/Hora de ir dormir/)).toBeChecked()
+    await expect(page.getByLabel(/Hora de deitar/)).toHaveValue('22:45')
+  })
+
   test('"Enviar teste" pede o teste ao servidor', async ({ page }) => {
     await simularNotificacoes(page)
     const dados = await entrarComoUtilizador(page)

@@ -10,7 +10,7 @@ import {
   type NovoExercicioProprio,
   type Plano,
 } from '../plano/tipos'
-import type { ConfigLembretes, ResultadoDoTeste } from '../lembretes/tipos'
+import { DEITAR_POR_OMISSAO, type ConfigDeitar, type ConfigLembretes, type ResultadoDoTeste } from '../lembretes/tipos'
 import { REFEICOES, type AlimentoRegistado, type BaseDasMetas, type MetasDiarias, type NovoAlimento, type Refeicao } from '../nutricao/tipos'
 import type { PerfilResumo, RespostasOnboarding } from './tipos'
 
@@ -359,6 +359,19 @@ export function chavePushDeResposta(resposta: unknown): string {
     throw new Error('Resposta inesperada do servidor: chave das notificações inválida.')
   }
   return chave
+}
+
+/** Sem linha de definições, vale o lembrete de deitar por omissão (desligado). */
+export function deitarDeLinha(linha: unknown): ConfigDeitar {
+  if (linha === null || linha === undefined) return { ...DEITAR_POR_OMISSAO }
+  if (!eObjeto(linha) || typeof linha.bedtime !== 'boolean') {
+    throw new Error('Resposta inesperada do servidor: lembrete de deitar inválido.')
+  }
+  const minutos = numero(linha.bedtime_minute, 'bedtime_minute')
+  if (!Number.isInteger(minutos) || minutos < 0 || minutos > 1439 || minutos % 15 !== 0) {
+    throw new Error('Resposta inesperada do servidor: hora de deitar inválida.')
+  }
+  return { ativo: linha.bedtime, minutos }
 }
 
 export function resultadoDoTesteDeResposta(resposta: unknown): ResultadoDoTeste {

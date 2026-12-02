@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { DadosContext, type Dados } from '../dados/contexto'
 import type { PushApi } from '../lembretes/push'
-import type { ConfigLembretes, SubscricaoPush } from '../lembretes/tipos'
+import type { ConfigDeitar, ConfigLembretes, SubscricaoPush } from '../lembretes/tipos'
 import { dadosFalsos } from '../test/dadosFalsos'
 import { Lembretes } from './Lembretes'
 
@@ -34,8 +34,8 @@ function pushFalso(o: Omit<Partial<PushApi>, 'permissao'> & { permissao?: Notifi
   }
 }
 
-function abrir(o: { push?: PushApi; parcial?: Partial<Dados>; lembretes?: ConfigLembretes | null } = {}) {
-  const dados = dadosFalsos(o.parcial ?? {}, { lembretes: o.lembretes ?? null })
+function abrir(o: { push?: PushApi; parcial?: Partial<Dados>; lembretes?: ConfigLembretes | null; deitar?: Partial<ConfigDeitar> } = {}) {
+  const dados = dadosFalsos(o.parcial ?? {}, { lembretes: o.lembretes ?? null, deitar: o.deitar ?? {} })
   const push = o.push ?? pushFalso()
   const user = userEvent.setup()
   render(
@@ -157,6 +157,64 @@ describe('definições, teste e desligar', () => {
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
     expect(dados.guardarLembretes).toHaveBeenCalledWith({ treino: true, emRisco: false, minutos: 19 * 60 + 15 })
     expect(await screen.findByText('Definições guardadas.')).toBeInTheDocument()
+  })
+
+  describe('hora de ir dormir', () => {
+    it('vem desligada e sem campo de hora; ao ligar aparece a hora das 23:00', async () => {
+      const { user } = ativo()
+      await titulo()
+      const opcao = screen.getByLabelText(/Hora de ir dormir/)
+      expect(opcao).not.toBeChecked()
+      expect(screen.queryByLabelText(/Hora de deitar/)).not.toBeInTheDocument()
+      await user.click(opcao)
+      expect(screen.getByLabelText(/Hora de deitar/)).toHaveValue('23:00')
+    })
+
+    it('liga, escolhe a hora e guarda (junto com os outros lembretes)', async () => {
+      const { user, dados } = ativo()
+      await titulo()
+      await user.click(screen.getByLabelText(/Hora de ir dormir/))
+      const hora = screen.getByLabelText(/Hora de deitar/)
+      await user.clear(hora)
+      await user.type(hora, '22:45')
+      await user.click(screen.getByRole('button', { name: 'Guardar' }))
+      expect(await screen.findByText('Definições guardadas.')).toBeInTheDocument()
+      expect(dados.guardarDeitar).toHaveBeenCalledWith({ ativo: true, minutos: 22 * 60 + 45 })
+      expect(dados.guardarLembretes).toHaveBeenCalledTimes(1)
+    })
+
+    it('abre já com o que estava guardado', async () => {
+      abrir({ push: pushFalso({ permissao: 'granted', sub: SUB }), deitar: { ativo: true, minutos: 22 * 60 + 30 } })
+      await titulo()
+      expect(screen.getByLabelText(/Hora de ir dormir/)).toBeChecked()
+      expect(screen.getByLabelText(/Hora de deitar/)).toHaveValue('22:30')
+    })
+
+    it('uma hora que não é de 15 em 15 minutos é recusada e nada é guardado', async () => {
+      const { user, dados } = ativo()
+      await titulo()
+      await user.click(screen.getByLabelText(/Hora de ir dormir/))
+      const hora = screen.getByLabelText(/Hora de deitar/)
+      await user.clear(hora)
+      await user.type(hora, '22:50')
+      await user.click(screen.getByRole('button', { name: 'Guardar' }))
+      expect(screen.getByText(/por exemplo, 23:00/)).toBeInTheDocument()
+      expect(dados.guardarLembretes).not.toHaveBeenCalled()
+      expect(dados.guardarDeitar).not.toHaveBeenCalled()
+    })
+
+    it('desligado, guarda-se desligado com a hora anterior', async () => {
+      const { user, dados } = abrirComDeitar()
+      await titulo()
+      await user.click(screen.getByLabelText(/Hora de ir dormir/))
+      await user.click(screen.getByRole('button', { name: 'Guardar' }))
+      expect(await screen.findByText('Definições guardadas.')).toBeInTheDocument()
+      expect(dados.guardarDeitar).toHaveBeenCalledWith({ ativo: false, minutos: 22 * 60 + 30 })
+    })
+
+    function abrirComDeitar() {
+      return abrir({ push: pushFalso({ permissao: 'granted', sub: SUB }), deitar: { ativo: true, minutos: 22 * 60 + 30 } })
+    }
   })
 
   it('uma hora que não é de 15 em 15 minutos é recusada, sem pedir nada ao servidor', async () => {

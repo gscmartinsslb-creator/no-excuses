@@ -8,6 +8,7 @@ import {
   chavesProprias,
   comidaDeLinhas,
   corpoDeLinhas,
+  deitarDeLinha,
   diarioDeLinhas,
   sonoDeLinhas,
   comidaParaRpc,
@@ -243,6 +244,20 @@ export function criarDadosSupabase(cliente: SupabaseClient = supabase): Dados {
           p_at_risk: config.emRisco,
           p_minute: config.minutos,
         })
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: null }
+      }),
+
+    carregarDeitar: () =>
+      executar(async () => {
+        const { data, error } = await cliente.from('reminder_settings').select('bedtime, bedtime_minute').maybeSingle()
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: deitarDeLinha(data) }
+      }),
+
+    guardarDeitar: (config) =>
+      executar(async () => {
+        const { error } = await cliente.rpc('save_bedtime_reminder', { p_enabled: config.ativo, p_minute: config.minutos })
         if (error) return { ok: false, erro: traduzirErro(error) }
         return { ok: true, valor: null }
       }),
