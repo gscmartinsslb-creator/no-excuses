@@ -9,6 +9,7 @@ import {
   favoritosDeLinhas,
   historicoDeLinhas,
   notasDeLinhas,
+  pausasDeLinhas,
   seriesPorMusculoDeLinhas,
   ultimasNotasDeLinhas,
   perfilDeLinha,
@@ -387,5 +388,14 @@ describe('notas e séries por músculo (Fase 3)', () => {
       { semana: '2026-11-30', grupo: 'peito', series: 6 },
     ])
     expect(() => seriesPorMusculoDeLinhas([{ week_start: '2026-11-30', muscle_group: 'unhas', sets: 6 }])).toThrow()
+  })
+})
+
+describe('pausas do streak (Fase 4)', () => {
+  it('converte as semanas pausadas e recusa datas más', () => {
+    expect(pausasDeLinhas([{ week_start: '2026-11-16' }, { week_start: '2026-12-14' }])).toEqual(['2026-11-16', '2026-12-14'])
+    expect(pausasDeLinhas([])).toEqual([])
+    expect(() => pausasDeLinhas([{ week_start: 'x' }])).toThrow()
+    expect(() => pausasDeLinhas(null)).toThrow()
   })
 })

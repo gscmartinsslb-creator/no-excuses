@@ -41,6 +41,12 @@ export type Dados = {
   carregarUltimasSeries: (exercicioKeys: readonly string[], antesDe: string) => Promise<Resultado<SerieRegistada[]>>
   /** A melhor carga de cada exercício em cada treino (só séries com carga), de todos os exercícios. Serve para os recordes. */
   carregarHistoricoDeCargas: () => Promise<Resultado<PontoHistorico[]>>
+  /** As segundas-feiras das semanas pausadas (da mais antiga para a mais recente). */
+  carregarPausas: () => Promise<Resultado<string[]>>
+  /** Declara a semana em curso como pausa (máx. uma a cada 8 semanas; repetir não faz mal). */
+  declararPausa: () => Promise<Resultado<null>>
+  /** Cancela a pausa da semana em curso. Devolve se havia pausa. */
+  cancelarPausa: () => Promise<Resultado<boolean>>
   /** As notas de um dia (AAAA-MM-DD). */
   carregarNotasDoDia: (data: string) => Promise<Resultado<NotaDeExercicio[]>>
   /** Guarda a nota de um exercício num dia. Texto vazio apaga a nota. */

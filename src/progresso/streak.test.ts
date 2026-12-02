@@ -20,6 +20,7 @@ describe('semana em curso', () => {
       diasDisponiveis: 6,
       estado: 'a-tempo',
       protegida: true,
+      pausada: false,
     })
     expect(r.semanasCumpridas).toBe(0)
     expect(r.semanasSeguidas).toBe(0)
@@ -261,5 +262,43 @@ describe('viragem do ano e mudança de hora', () => {
     const r = calcularStreak(['2026-03-24', '2026-03-29'], 2, '2026-03-29', '2026-03-23')
     expect(r.semanaAtual.inicio).toBe('2026-03-23')
     expect(r.semanaAtual.estado).toBe('cumprida')
+  })
+})
+
+describe('semana de pausa', () => {
+  const INICIO = '2026-11-02'
+  const treinos = ['2026-11-03', '2026-11-05', '2026-11-10', '2026-11-12', '2026-11-24', '2026-11-26']
+
+  it('uma semana pausada no passado congela o streak: não cai e não conta como cumprida', () => {
+    const sem = calcularStreak(treinos, 2, TERCA, INICIO, [])
+    expect(sem.streak).toBe(2) // a semana de 16/11 sem treinos voltou a zero
+    const com = calcularStreak(treinos, 2, TERCA, INICIO, ['2026-11-16'])
+    expect(com.streak).toBe(6)
+    expect(com.semanasCumpridas).toBe(3)
+    expect(com.semanasSeguidas).toBe(3) // a pausa nem quebra nem soma
+  })
+
+  it('qualquer dia da semana serve para indicar a pausa', () => {
+    expect(calcularStreak(treinos, 2, TERCA, INICIO, ['2026-11-19']).streak).toBe(6)
+    expect(calcularStreak(treinos, 2, TERCA, INICIO, ['2026-11-22']).streak).toBe(6)
+  })
+
+  it('na semana em curso pausada o streak não sobe e a semana não conta', () => {
+    const treinosAteHoje = ['2026-11-24', '2026-11-26', TERCA]
+    const normal = calcularStreak(treinosAteHoje, 2, TERCA, INICIO, [])
+    expect(normal.streak).toBe(3)
+    const r = calcularStreak(treinosAteHoje, 2, TERCA, INICIO, ['2026-12-03'])
+    expect(r.streak).toBe(2)
+    expect(r.semanaAtual.pausada).toBe(true)
+    expect(r.semanasCumpridas).toBe(1)
+    expect(r.semanasSeguidas).toBe(1)
+  })
+
+  it('a pausa de outra semana não afeta a semana em curso', () => {
+    expect(calcularStreak([TERCA], 2, TERCA, INICIO, ['2026-11-16']).semanaAtual.pausada).toBe(false)
+  })
+
+  it('uma pausa por engano em data inválida é recusada', () => {
+    expect(() => calcularStreak([], 2, TERCA, INICIO, ['ontem'])).toThrow()
   })
 })

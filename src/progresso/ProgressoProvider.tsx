@@ -10,7 +10,7 @@ type Estado =
   | { tipo: 'a-carregar' }
   | { tipo: 'erro'; erro: string }
   // `cargas` null = não foi possível carregar o histórico de cargas (o resto da app funciona na mesma).
-  | { tipo: 'pronto'; treinos: TreinoRegistado[]; cargas: PontoHistorico[] | null }
+  | { tipo: 'pronto'; treinos: TreinoRegistado[]; cargas: PontoHistorico[] | null; pausas: string[] }
 
 /** Espera um pouco antes de voltar a pedir o resumo, para juntar várias séries guardadas seguidas. */
 const ATRASO_DA_RECARGA_MS = 600
@@ -41,7 +41,11 @@ export function ProgressoProvider({ hoje, meta, inicio, children }: Props) {
   const ativo = useRef(true)
 
   const recarregar = useCallback(async () => {
-    const [r, c] = await Promise.all([dados.carregarTreinos(), dados.carregarHistoricoDeCargas()])
+    const [r, c, p] = await Promise.all([
+      dados.carregarTreinos(),
+      dados.carregarHistoricoDeCargas(),
+      dados.carregarPausas(),
+    ])
     if (!ativo.current) return
     // Se falhar ao atualizar, mantém o que já se mostra (não deita a app abaixo por causa de um pedido).
     if (r.ok) {
@@ -49,6 +53,7 @@ export function ProgressoProvider({ hoje, meta, inicio, children }: Props) {
         tipo: 'pronto',
         treinos: r.valor,
         cargas: c.ok ? c.valor : e.tipo === 'pronto' ? e.cargas : null,
+        pausas: p.ok ? p.valor : e.tipo === 'pronto' ? e.pausas : [],
       }))
     }
   }, [dados])
@@ -62,12 +67,16 @@ export function ProgressoProvider({ hoje, meta, inicio, children }: Props) {
     ativo.current = true
     let cancelado = false
     setEstado({ tipo: 'a-carregar' })
-    void Promise.all([dados.carregarTreinos(), dados.carregarHistoricoDeCargas()]).then(([r, c]) => {
-      if (cancelado) return
-      setEstado(
-        r.ok ? { tipo: 'pronto', treinos: r.valor, cargas: c.ok ? c.valor : null } : { tipo: 'erro', erro: r.erro },
-      )
-    })
+    void Promise.all([dados.carregarTreinos(), dados.carregarHistoricoDeCargas(), dados.carregarPausas()]).then(
+      ([r, c, p]) => {
+        if (cancelado) return
+        setEstado(
+          r.ok
+            ? { tipo: 'pronto', treinos: r.valor, cargas: c.ok ? c.valor : null, pausas: p.ok ? p.valor : [] }
+            : { tipo: 'erro', erro: r.erro },
+        )
+      },
+    )
     return () => {
       cancelado = true
       ativo.current = false
@@ -77,10 +86,11 @@ export function ProgressoProvider({ hoje, meta, inicio, children }: Props) {
 
   const treinos = estado.tipo === 'pronto' ? estado.treinos : null
   const cargas = estado.tipo === 'pronto' ? estado.cargas : null
+  const pausas = estado.tipo === 'pronto' ? estado.pausas : null
 
   const resumo = useMemo(
-    () => (treinos ? calcularResumo(treinos, meta, hoje, inicio, cargas) : null),
-    [treinos, meta, hoje, inicio, cargas],
+    () => (treinos ? calcularResumo(treinos, meta, hoje, inicio, cargas, pausas ?? []) : null),
+    [treinos, meta, hoje, inicio, cargas, pausas],
   )
 
   const marcarHoje = useCallback(
@@ -148,12 +158,25 @@ export function ProgressoProvider({ hoje, meta, inicio, children }: Props) {
     [dados, hoje, agendarRecarga],
   )
 
+  const pausarSemana = useCallback(async (): Promise<Resultado<null>> => {
+    const r = await dados.declararPausa()
+    if (r.ok) await recarregar()
+    return r
+  }, [dados, recarregar])
+
+  const cancelarPausa = useCallback(async (): Promise<Resultado<null>> => {
+    const r = await dados.cancelarPausa()
+    if (!r.ok) return r
+    await recarregar()
+    return { ok: true, valor: null }
+  }, [dados, recarregar])
+
   const valor = useMemo<Progresso | null>(
     () =>
       resumo
-        ? { resumo, cargas, treinos: treinos ?? [], atualizar: recarregar, hoje, aGravar, erroAcao, marcarHoje, desfazerHoje, registarSerie, apagarSerie }
+        ? { resumo, cargas, treinos: treinos ?? [], pausas: pausas ?? [], pausarSemana, cancelarPausa, atualizar: recarregar, hoje, aGravar, erroAcao, marcarHoje, desfazerHoje, registarSerie, apagarSerie }
         : null,
-    [resumo, cargas, treinos, recarregar, hoje, aGravar, erroAcao, marcarHoje, desfazerHoje, registarSerie, apagarSerie],
+    [resumo, cargas, treinos, pausas, pausarSemana, cancelarPausa, recarregar, hoje, aGravar, erroAcao, marcarHoje, desfazerHoje, registarSerie, apagarSerie],
   )
 
   if (estado.tipo === 'a-carregar' || !valor) {

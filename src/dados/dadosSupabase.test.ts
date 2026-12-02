@@ -613,3 +613,30 @@ describe('notas e séries por músculo (Fase 3)', () => {
     expect(r.ok).toBe(false)
   })
 })
+
+describe('pausas do streak (Fase 4)', () => {
+  it('carregarPausas lê my_pauses', async () => {
+    const { cliente, rpc } = clienteFalso({ rpc: { data: [{ week_start: '2026-11-16' }] } })
+    const r = await criarDadosSupabase(cliente).carregarPausas()
+    expect(r).toEqual({ ok: true, valor: ['2026-11-16'] })
+    expect(rpc.mock.calls[0] as unknown as ChamadaRpc).toEqual(['my_pauses'])
+  })
+  it('declararPausa chama declare_pause', async () => {
+    const { cliente, rpc } = clienteFalso({ rpc: { data: '2026-11-30' } })
+    expect((await criarDadosSupabase(cliente).declararPausa()).ok).toBe(true)
+    expect(rpc.mock.calls[0] as unknown as ChamadaRpc).toEqual(['declare_pause'])
+  })
+  it('a regra das 8 semanas chega à pessoa em português', async () => {
+    const { cliente } = clienteFalso({
+      rpc: { error: { code: '23514', message: 'Só podes pausar uma semana a cada 8 semanas' } },
+    })
+    expect(await criarDadosSupabase(cliente).declararPausa()).toEqual({
+      ok: false,
+      erro: 'Só podes pausar uma semana a cada 8 semanas',
+    })
+  })
+  it('cancelarPausa devolve se havia pausa', async () => {
+    const { cliente } = clienteFalso({ rpc: { data: true } })
+    expect(await criarDadosSupabase(cliente).cancelarPausa()).toEqual({ ok: true, valor: true })
+  })
+})

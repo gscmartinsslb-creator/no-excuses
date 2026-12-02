@@ -19,7 +19,7 @@ export function PoliticaDePrivacidade() {
           Dados do corpo (idade, altura, peso e sexo): só se quiseres e com o teu consentimento. Servem apenas para calcular
           as metas de calorias e proteína.
         </li>
-        <li>Treinos e séries que registas (exercício, repetições, carga), as notas curtas que escreves sobre um exercício num dia, e os exercícios que crias.</li>
+        <li>Treinos e séries que registas (exercício, repetições, carga), as notas curtas que escreves sobre um exercício num dia, as semanas que pausas no streak, e os exercícios que crias.</li>
         <li>Comida que registas (nome, quantidade, calorias e proteína) e as tuas metas.</li>
         <li>
           Bem-estar, só se aceitares (consentimento explícito, por serem dados de saúde): horas de sono e como dormiste,

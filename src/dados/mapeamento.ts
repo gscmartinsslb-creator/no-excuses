@@ -486,3 +486,11 @@ export function seriesPorMusculoDeLinhas(linhas: unknown): SeriesDoMusculo[] {
     return { semana: dataDoServidor(linha.week_start, 'week_start'), grupo, series: numero(linha.sets, 'sets') }
   })
 }
+
+/** As segundas-feiras das semanas pausadas. */
+export function pausasDeLinhas(linhas: unknown): string[] {
+  return lista(linhas, 'pausas').map((linha) => {
+    if (!eObjeto(linha)) throw new Error('Resposta inesperada do servidor: pausa inválida.')
+    return dataDoServidor(linha.week_start, 'week_start')
+  })
+}

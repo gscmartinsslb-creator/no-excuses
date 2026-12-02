@@ -14,8 +14,13 @@ export function Header() {
         No Excuses
       </span>
       <Chip>
-        <span aria-hidden="true">🔥 {resumo.streak}</span>
-        <span className="sr-only">{textoStreak(resumo.streak)}</span>
+        <span aria-hidden="true">
+          {resumo.semanaAtual.pausada ? '⏸' : '🔥'} {resumo.streak}
+        </span>
+        <span className="sr-only">
+          {textoStreak(resumo.streak)}
+          {resumo.semanaAtual.pausada ? ' (semana de pausa: o streak está congelado)' : ''}
+        </span>
       </Chip>
     </header>
   )

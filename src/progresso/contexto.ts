@@ -10,6 +10,12 @@ export type Progresso = {
   cargas: readonly PontoHistorico[] | null
   /** Os treinos registados (um por dia), para o calendário. */
   treinos: readonly TreinoRegistado[]
+  /** As segundas-feiras das semanas pausadas. */
+  pausas: readonly string[]
+  /** Declara a semana em curso como pausa (o streak fica congelado). */
+  pausarSemana: () => Promise<Resultado<null>>
+  /** Cancela a pausa da semana em curso. */
+  cancelarPausa: () => Promise<Resultado<null>>
   /** Volta a ler os treinos do servidor (depois de registar um dia anterior). */
   atualizar: () => Promise<void>
   /** O dia de hoje, AAAA-MM-DD (Lisboa). */

@@ -9,7 +9,7 @@ describe('treinosPorSemana', () => {
     const s = treinosPorSemana([], hoje)
     expect(s).toHaveLength(8)
     expect(s[0]?.inicio).toBe('2026-10-12')
-    expect(s[7]).toEqual({ inicio: '2026-11-30', feitos: 0, emCurso: true })
+    expect(s[7]).toEqual({ inicio: '2026-11-30', feitos: 0, emCurso: true, pausada: false })
     expect(s.filter((x) => x.emCurso)).toHaveLength(1)
   })
 
@@ -36,5 +36,12 @@ describe('treinosPorSemana', () => {
     const s = treinosPorSemana(['2026-12-29', '2027-01-02'], '2027-01-05', 3)
     expect(s.map((x) => x.inicio)).toEqual(['2026-12-21', '2026-12-28', '2027-01-04'])
     expect(s[1]?.feitos).toBe(2)
+  })
+})
+
+describe('treinosPorSemana com pausas', () => {
+  it('marca as semanas pausadas', () => {
+    const s = treinosPorSemana([], '2026-12-01', 8, ['2026-11-18'])
+    expect(s.filter((x) => x.pausada).map((x) => x.inicio)).toEqual(['2026-11-16'])
   })
 })

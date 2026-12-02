@@ -30,6 +30,7 @@ export function calcularResumo(
   hoje: string,
   inicio: string,
   cargas: readonly PontoHistorico[] | null = null,
+  pausas: readonly string[] = [],
 ): Resumo {
   const ateHoje = treinos.filter((t) => t.data <= hoje)
   const streak = calcularStreak(
@@ -37,6 +38,7 @@ export function calcularResumo(
     meta,
     hoje,
     inicio,
+    pausas,
   )
   const xp = calcularXp(ateHoje, streak.semanasCumpridas)
   const recordes = cargas ? calcularRecordes(cargas.filter((p) => p.data <= hoje)) : null
@@ -55,6 +57,8 @@ export function calcularResumo(
     semanas: treinosPorSemana(
       ateHoje.map((t) => t.data),
       hoje,
+      8,
+      pausas,
     ),
     treinoDeHoje: ateHoje.find((t) => t.data === hoje),
   }

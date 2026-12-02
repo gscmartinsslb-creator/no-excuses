@@ -7,7 +7,9 @@ import { diaIsoDaSemana, eDataIso, segundaDaSemana, somarDias } from '../lib/dat
  *  - o streak conta os treinos seguidos desde a última semana falhada;
  *  - uma semana passada falha se acabou com menos treinos do que a meta;
  *  - a primeira semana (a do arranque) nunca falha, para não desmotivar logo;
- *  - a semana em curso só falha quando acaba.
+ *  - a semana em curso só falha quando acaba;
+ *  - uma semana de PAUSA (declarada pela pessoa, no máximo uma a cada 8 semanas) congela o streak:
+ *    não sobe, não cai, não pede a meta, não conta como semana cumprida e não quebra as semanas seguidas.
  */
 
 export type EstadoSemana = 'cumprida' | 'a-tempo' | 'no-limite' | 'perdida'
@@ -23,6 +25,8 @@ export type SemanaAtual = {
   estado: EstadoSemana
   /** É a semana de arranque: mesmo que falhe a meta, o streak não se perde. */
   protegida: boolean
+  /** A pessoa declarou esta semana como pausa: o streak está congelado. */
+  pausada: boolean
 }
 
 export type ResumoStreak = {
@@ -43,11 +47,15 @@ export function calcularStreak(
   meta: number,
   hoje: string,
   inicio: string,
+  /** Dias (AAAA-MM-DD) de semanas pausadas; qualquer dia da semana serve. */
+  pausas: readonly string[] = [],
 ): ResumoStreak {
   if (!Number.isInteger(meta) || meta < 1) throw new Error(`Meta semanal inválida: ${meta}`)
   validar(hoje, 'Data de hoje')
   validar(inicio, 'Data de início')
   datas.forEach((d) => validar(d, 'Data de treino'))
+  pausas.forEach((d) => validar(d, 'Data de pausa'))
+  const semanasPausadas = new Set(pausas.map((d) => segundaDaSemana(d)))
 
   // Só contam treinos até hoje, e um por dia.
   const treinos = [...new Set(datas)].filter((d) => d <= hoje).sort()
@@ -67,6 +75,8 @@ export function calcularStreak(
   const resultadoPassadas: boolean[] = [] // da mais antiga para a mais recente: meta cumprida?
 
   for (let semana = primeiraSemana; semana < semanaDeHoje; semana = somarDias(semana, 7)) {
+    // Semana de pausa: congela tudo (nem sobe, nem cai, nem quebra as semanas seguidas).
+    if (semanasPausadas.has(semana)) continue
     const feitos = contagemPorSemana.get(semana) ?? 0
     const cumprida = feitos >= meta
     resultadoPassadas.push(cumprida)
@@ -81,9 +91,10 @@ export function calcularStreak(
   }
 
   const feitosAgora = contagemPorSemana.get(semanaDeHoje) ?? 0
-  const concluida = feitosAgora >= meta
+  const pausada = semanasPausadas.has(semanaDeHoje)
+  const concluida = !pausada && feitosAgora >= meta
   if (concluida) semanasCumpridas += 1
-  sequencia += feitosAgora
+  if (!pausada) sequencia += feitosAgora
 
   const treinouHoje = treinos.includes(hoje)
   const diasRestantes = 8 - diaIsoDaSemana(hoje) // inclui hoje
@@ -109,6 +120,7 @@ export function calcularStreak(
       diasDisponiveis,
       estado,
       protegida: semanaDeHoje === primeiraSemana,
+      pausada,
     },
     semanasCumpridas,
     semanasSeguidas,

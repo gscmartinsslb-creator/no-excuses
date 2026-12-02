@@ -22,10 +22,10 @@ export function GraficoSemanas({ semanas, meta }: { semanas: readonly SemanaDoGr
   const larguraBarra = Math.min(26, larguraColuna - 8)
   const yMeta = BASE - altura(meta)
 
-  const cumpridas = semanas.filter((s) => !s.emCurso && s.feitos >= meta).length
-  const passadas = semanas.length - 1
+  const cumpridas = semanas.filter((s) => !s.emCurso && !s.pausada && s.feitos >= meta).length
+  const passadas = semanas.filter((s) => !s.emCurso && !s.pausada).length
   const descricao = `Treinos por semana nas últimas ${semanas.length} semanas: ${semanas
-    .map((s) => `${s.feitos}${s.emCurso ? ' (semana em curso)' : ''}`)
+    .map((s) => `${s.feitos}${s.emCurso ? ' (semana em curso)' : ''}${s.pausada ? ' (semana de pausa)' : ''}`)
     .join(', ')}. Meta: ${meta} por semana.`
 
   return (
@@ -35,7 +35,7 @@ export function GraficoSemanas({ semanas, meta }: { semanas: readonly SemanaDoGr
         {semanas.map((s, i) => {
           const x = i * larguraColuna + (larguraColuna - larguraBarra) / 2
           const h = altura(s.feitos)
-          const cumprida = s.feitos >= meta
+          const cumprida = !s.pausada && s.feitos >= meta
           const cor = cumprida ? 'var(--primary)' : '#cbd5e1'
           return (
             <g key={s.inicio}>
@@ -58,7 +58,7 @@ export function GraficoSemanas({ semanas, meta }: { semanas: readonly SemanaDoGr
                 </text>
               ) : null}
               <text x={x + larguraBarra / 2} y={ALTURA - 6} textAnchor="middle" fontSize="9" fill="var(--muted)">
-                {s.emCurso ? 'agora' : ddmm(s.inicio)}
+                {s.pausada ? 'pausa' : s.emCurso ? 'agora' : ddmm(s.inicio)}
               </text>
             </g>
           )

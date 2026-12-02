@@ -170,6 +170,7 @@ export async function simularDados(page: Page, opcoes: OpcoesDados = {}) {
   const treinos = (opcoes.treinos ?? []).map((t) => ({ data: t.data, planoDia: t.planoDia ?? null }))
   const series: SerieFalsa[] = [...(opcoes.series ?? [])]
   const notas: Array<{ data: string; exercicioKey: string; texto: string }> = []
+  const pausas: string[] = []
   const historico = [...(opcoes.historico ?? [])]
   const criadoEm = opcoes.criadoEm ?? new Date().toISOString()
 
@@ -468,6 +469,24 @@ export async function simularDados(page: Page, opcoes: OpcoesDados = {}) {
       if (ultima) linhas.push({ exercise_key: chave, note_date: ultima.data, note: ultima.texto })
     }
     return json(rota, linhas)
+  })
+  // Semana de pausa do streak (Fase 4): a semana em curso é a de hoje em Lisboa.
+  const segundaDeHoje = () => {
+    const h = hojeIso()
+    const d = new Date(h + 'T00:00:00Z')
+    d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7))
+    return d.toISOString().slice(0, 10)
+  }
+  await page.route('**/rest/v1/rpc/my_pauses', (rota) => json(rota, pausas.map((p) => ({ week_start: p }))))
+  await page.route('**/rest/v1/rpc/declare_pause', (rota) => {
+    const semana = segundaDeHoje()
+    if (!pausas.includes(semana)) pausas.push(semana)
+    return json(rota, semana)
+  })
+  await page.route('**/rest/v1/rpc/cancel_pause', (rota) => {
+    const i = pausas.indexOf(segundaDeHoje())
+    if (i >= 0) pausas.splice(i, 1)
+    return json(rota, i >= 0)
   })
   await page.route('**/rest/v1/rpc/weekly_muscle_sets', (rota) => json(rota, []))
 

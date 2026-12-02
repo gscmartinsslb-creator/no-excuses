@@ -5,7 +5,7 @@ import type { Dados } from '../dados/contexto'
 import { DEITAR_POR_OMISSAO, type ConfigDeitar, type ConfigLembretes, type SubscricaoPush } from '../lembretes/tipos'
 import type { AlimentoRegistado, BaseDasMetas, MetasDiarias } from '../nutricao/tipos'
 import type { ExercicioProprio, Plano } from '../plano/tipos'
-import { segundaDaSemana } from '../lib/datas'
+import { dataIsoLisboa, segundaDaSemana, somarDias } from '../lib/datas'
 import { exercicioPorKey } from '../plano/biblioteca'
 import type { PontoHistorico, SerieRegistada, SeriesDoMusculo, TreinoRegistado, UltimaNota } from '../progresso/tipos'
 import { PLANO_DE_TESTE } from './planoDeTeste'
@@ -22,6 +22,10 @@ export type BaseFalsa = {
   historico?: PontoHistorico[]
   /** Notas por exercício e dia (começam vazias). */
   notas?: Array<{ data: string; exercicioKey: string; texto: string }>
+  /** Segundas-feiras das semanas pausadas (começam vazias). */
+  pausas?: string[]
+  /** O "hoje" do servidor para as pausas (por defeito, o dia real). */
+  hoje?: string
   /** Identificadores das frases favoritas (as mais recentes primeiro). */
   favoritos?: string[]
   /** As metas de nutrição já definidas (por defeito, nenhuma). */
@@ -73,6 +77,7 @@ export function dadosFalsos(parcial: Partial<Dados> = {}, base: BaseFalsa = {}):
   const series = [...(base.series ?? [])]
   const historico = [...(base.historico ?? [])]
   let notas = [...(base.notas ?? [])]
+  let pausas = [...(base.pausas ?? [])]
   let favoritos = [...(base.favoritos ?? [])]
   let metas: MetasDiarias | null = base.metas ?? null
   let comida = [...(base.comida ?? [])]
@@ -289,6 +294,23 @@ export function dadosFalsos(parcial: Partial<Dados> = {}, base: BaseFalsa = {}):
         }
       }
       return { ok: true, valor }
+    }),
+    carregarPausas: vi.fn<Dados['carregarPausas']>(async () => ({ ok: true, valor: [...pausas].sort() })),
+    declararPausa: vi.fn<Dados['declararPausa']>(async () => {
+      const semana = segundaDaSemana(base.hoje ?? dataIsoLisboa(new Date()))
+      if (!pausas.includes(semana)) {
+        if (pausas.some((p) => p > somarDias(semana, -56))) {
+          return { ok: false, erro: 'Só podes pausar uma semana a cada 8 semanas' }
+        }
+        pausas = [...pausas, semana]
+      }
+      return { ok: true, valor: null }
+    }),
+    cancelarPausa: vi.fn<Dados['cancelarPausa']>(async () => {
+      const semana = segundaDaSemana(base.hoje ?? dataIsoLisboa(new Date()))
+      const havia = pausas.includes(semana)
+      pausas = pausas.filter((p) => p !== semana)
+      return { ok: true, valor: havia }
     }),
     carregarNotasDoDia: vi.fn<Dados['carregarNotasDoDia']>(async (data) => ({
       ok: true,

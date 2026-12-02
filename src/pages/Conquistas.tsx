@@ -10,6 +10,7 @@ import type { Medalha } from '../progresso/medalhas'
 import { useProgresso } from '../progresso/contexto'
 import { CalendarioDeTreinos } from '../historico/CalendarioDeTreinos'
 import { SeriesPorMusculo } from '../historico/SeriesPorMusculo'
+import { PausaDoStreak } from './PausaDoStreak'
 import { InstalarApp } from './InstalarApp'
 import { Lembretes } from './Lembretes'
 import { PreferenciasTreino } from '../treino/PreferenciasTreino'
@@ -149,6 +150,8 @@ export function Conquistas() {
           ))}
         </ul>
       </section>
+
+      <PausaDoStreak />
 
       <InstalarApp />
 

@@ -25,6 +25,7 @@ import {
   planoDeLinha,
   planoParaRpc,
   notasDeLinhas,
+  pausasDeLinhas,
   seriesDeLinhas,
   seriesPorMusculoDeLinhas,
   ultimasNotasDeLinhas,
@@ -232,6 +233,27 @@ export function criarDadosSupabase(cliente: SupabaseClient = supabase): Dados {
         const { data: linhas, error } = await cliente.rpc('weight_history')
         if (error) return { ok: false, erro: traduzirErro(error) }
         return { ok: true, valor: historicoDeLinhas(linhas) }
+      }),
+
+    carregarPausas: () =>
+      executar(async () => {
+        const { data: linhas, error } = await cliente.rpc('my_pauses')
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: pausasDeLinhas(linhas) }
+      }),
+
+    declararPausa: () =>
+      executar(async () => {
+        const { error } = await cliente.rpc('declare_pause')
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: null }
+      }),
+
+    cancelarPausa: () =>
+      executar(async () => {
+        const { data, error } = await cliente.rpc('cancel_pause')
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: data === true }
       }),
 
     carregarNotasDoDia: (data) =>
