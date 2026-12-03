@@ -24,6 +24,36 @@
   --success-soft: #f0fdf4;
   --success-border: #bbf7d0;
 
+  --danger: #b91c1c;
+  --danger-text: #b91c1c;
+  --danger-strong: #991b1b;
+  --danger-soft: #fef2f2;
+  --danger-border: #fecaca;
+  --danger-line: #dc2626;
+
+  --on-solid: #ffffff;
+  --muted-2: #9ca3af;
+  --raised: #ffffff;
+  --bar-past: #cbd5e1;
+  --overlay: rgba(17, 24, 39, 0.45);
+  --shadow-lg: 0 8px 30px rgba(17, 24, 39, 0.25);
+  --shadow-md: 0 6px 20px rgba(17, 24, 39, 0.15);
+
+  /* Boneco do exercício (a paleta escura está no tema escuro). */
+  --b-direita: #1d4ed8;
+  --b-esquerda: #60a5fa;
+  --b-tronco: #2563eb;
+  --b-cabeca: #93c5fd;
+  --b-chao: #f1f5f9;
+  --b-chao-borda: #e2e8f0;
+  --b-banco: #cbd5e1;
+  --b-banco-borda: #94a3b8;
+  --b-ferro: #334155;
+  --b-placa: #475569;
+  --b-cabo: #64748b;
+
+  color-scheme: light;
+
   --radius-chip: 999px;
   --radius-card: 12px;
   --radius-cta: 16px;
@@ -32,6 +62,59 @@
 
   --tabbar-h: 64px;
   --topbar-h: 56px;
+}
+
+/* Tema escuro: escolhido em Conquistas (automático, claro ou escuro). O atributo vem de src/lib/tema.ts. */
+:root[data-tema='escuro'] {
+  --bg: #172033;
+  --surface: #0e1522;
+  --text: #f1f5f9;
+  --muted: #a3afc2;
+  --border: #2c3a52;
+
+  --primary: #60a5fa;
+  --primary-hover: #93c5fd;
+  --primary-soft: #1b2f4f;
+  --primary-on: #0b1220;
+
+  --amber: #f59e0b;
+  --amber-hover: #fcd34d;
+  --amber-deep: #fbbf24;
+  --amber-strong: #fde68a;
+  --amber-soft: #33260c;
+  --amber-border: #6b4a12;
+
+  --success: #4ade80;
+  --success-soft: #0f2a1b;
+  --success-border: #14532d;
+
+  --danger: #dc2626;
+  --danger-text: #fca5a5;
+  --danger-strong: #fecaca;
+  --danger-soft: #3a1219;
+  --danger-border: #7f1d1d;
+  --danger-line: #f87171;
+
+  --muted-2: #6b7a92;
+  --raised: #0e1522;
+  --bar-past: #475569;
+  --overlay: rgba(0, 0, 0, 0.65);
+  --shadow-lg: 0 8px 30px rgba(0, 0, 0, 0.6);
+  --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.5);
+
+  --b-direita: #93c5fd;
+  --b-esquerda: #3b82f6;
+  --b-tronco: #60a5fa;
+  --b-cabeca: #bfdbfe;
+  --b-chao: #1e293b;
+  --b-chao-borda: #334155;
+  --b-banco: #475569;
+  --b-banco-borda: #94a3b8;
+  --b-ferro: #cbd5e1;
+  --b-placa: #94a3b8;
+  --b-cabo: #94a3b8;
+
+  color-scheme: dark;
 }
 
 *,
@@ -296,9 +379,9 @@ input {
 }
 
 .btn--danger {
-  border-color: #fecaca;
-  background: #fef2f2;
-  color: #991b1b;
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
+  color: var(--danger-strong);
 }
 
 /* Política de privacidade (texto corrido) */
@@ -509,9 +592,9 @@ details > summary {
 }
 
 .btn--perigo {
-  background: #b91c1c;
-  border-color: #b91c1c;
-  color: #fff;
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--on-solid);
 }
 
 .remover-confirmacao {
@@ -519,9 +602,9 @@ details > summary {
   flex-direction: column;
   gap: 12px;
   padding: 12px;
-  border: 1px solid #fecaca;
+  border: 1px solid var(--danger-border);
   border-radius: 10px;
-  background: #fef2f2;
+  background: var(--danger-soft);
 }
 
 select.input {
@@ -529,7 +612,7 @@ select.input {
 }
 
 .field::placeholder {
-  color: #9ca3af;
+  color: var(--muted-2);
   opacity: 1;
 }
 
@@ -788,11 +871,11 @@ select.input {
 }
 
 .input[aria-invalid='true'] {
-  border-color: #dc2626;
+  border-color: var(--danger-line);
 }
 
 .error-text {
-  color: #b91c1c;
+  color: var(--danger-text);
   font-size: 14px;
 }
 
@@ -803,9 +886,9 @@ select.input {
 }
 
 .alert--error {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #991b1b;
+  background: var(--danger-soft);
+  border: 1px solid var(--danger-border);
+  color: var(--danger-strong);
 }
 
 .alert--success {
@@ -854,7 +937,7 @@ select.input {
   align-items: flex-end;
   justify-content: center;
   padding: 16px;
-  background: rgba(17, 24, 39, 0.45);
+  background: var(--overlay);
 }
 
 .visita {
@@ -865,7 +948,7 @@ select.input {
   padding: 16px;
   border-radius: var(--radius-card);
   background: var(--bg);
-  box-shadow: 0 8px 30px rgba(17, 24, 39, 0.25);
+  box-shadow: var(--shadow-lg);
 }
 
 .visita .form-acoes {
@@ -1201,7 +1284,7 @@ body[data-visita='/conquistas'] .tab[href='#/conquistas'] {
 .boneco-tela {
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: #ffffff;
+  background: var(--raised);
   /* Deixa o dedo rodar o boneco na horizontal sem impedir a página de andar na vertical. */
   touch-action: pan-y;
   cursor: grab;
@@ -1263,7 +1346,7 @@ body[data-visita='/conquistas'] .tab[href='#/conquistas'] {
   border: 1px solid var(--primary);
   border-radius: var(--radius-card);
   background: var(--primary-soft);
-  box-shadow: 0 6px 20px rgba(17, 24, 39, 0.15);
+  box-shadow: var(--shadow-md);
 }
 
 .descanso--fim {
@@ -1306,7 +1389,7 @@ body[data-visita='/conquistas'] .tab[href='#/conquistas'] {
 .descanso-barra {
   height: 6px;
   border-radius: 999px;
-  background: #ffffff;
+  background: var(--raised);
   overflow: hidden;
 }
 
@@ -1507,7 +1590,7 @@ body[data-descanso='ativo'] .main {
 .calendario-dia--treino {
   background: var(--primary);
   border-color: var(--primary);
-  color: #fff;
+  color: var(--primary-on);
   font-weight: 700;
 }
 
@@ -1609,5 +1692,98 @@ body[data-descanso='ativo'] .main {
 }
 
 .musculo-barra--passada {
-  background: #cbd5e1;
+  background: var(--bar-past);
+}
+
+/* ==========================================================================
+   Aspeto (escolha do tema) e animações suaves.
+   As animações só mexem em posição e tamanho (nunca em opacidade, para o contraste ser sempre medido
+   com as cores finais) e o bloco «Movimento reduzido» acima desliga-as todas.
+   ========================================================================== */
+.aparencia {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.aparencia legend {
+  padding: 0;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+body,
+.card,
+.tabbar,
+.btn,
+.chip,
+.field,
+.input {
+  transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
+}
+
+@keyframes entrar {
+  from {
+    transform: translateY(8px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.main > * {
+  animation: entrar 260ms ease-out;
+}
+
+.btn:active,
+.cta:active,
+.tab:active {
+  transform: scale(0.97);
+}
+
+/* Visto verde ao guardar uma série: salta um bocadinho. */
+.set-estado svg:not(.girar) {
+  animation: pop 420ms cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+/* Recorde batido: o troféu dá um salto e a lista desliza. */
+@keyframes celebrar {
+  0% {
+    transform: scale(0.6) rotate(-12deg);
+  }
+  60% {
+    transform: scale(1.3) rotate(8deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+
+.resumo-recordes-titulo svg {
+  animation: celebrar 700ms cubic-bezier(0.2, 1.4, 0.4, 1) 150ms both;
+}
+
+.resumo-recordes li {
+  animation: entrar 360ms ease-out both;
+}
+
+.resumo-recordes li:nth-child(2) {
+  animation-delay: 80ms;
+}
+
+.resumo-recordes li:nth-child(3) {
+  animation-delay: 160ms;
+}
+
+/* Medalha conquistada: o ícone dá um pequeno salto ao abrir o ecrã. */
+.badge:not(.badge--locked) .badge-icon {
+  animation: celebrar 600ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.progress-fill,
+.musculo-barra {
+  transition: width 600ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }

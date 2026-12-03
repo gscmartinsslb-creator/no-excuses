@@ -19,17 +19,17 @@ export type Primitiva =
   | { tipo: 'poligono'; pontos: string; cor: string; contorno: string; prof: number }
 
 const COR = {
-  direita: '#1d4ed8',
-  esquerda: '#60a5fa',
-  tronco: '#2563eb',
-  cabeca: '#93c5fd',
-  chao: '#f1f5f9',
-  chaoBorda: '#e2e8f0',
-  banco: '#cbd5e1',
-  bancoBorda: '#94a3b8',
-  ferro: '#334155',
-  placa: '#475569',
-  cabo: '#64748b',
+  direita: 'var(--b-direita)',
+  esquerda: 'var(--b-esquerda)',
+  tronco: 'var(--b-tronco)',
+  cabeca: 'var(--b-cabeca)',
+  chao: 'var(--b-chao)',
+  chaoBorda: 'var(--b-chao-borda)',
+  banco: 'var(--b-banco)',
+  bancoBorda: 'var(--b-banco-borda)',
+  ferro: 'var(--b-ferro)',
+  placa: 'var(--b-placa)',
+  cabo: 'var(--b-cabo)',
 } as const
 
 const LARGURA = { tronco: 17, anca: 11, ombro: 11, coxa: 13, canela: 10, braco: 9, antebraco: 7.5, pe: 6 } as const

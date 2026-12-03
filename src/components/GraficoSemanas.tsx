@@ -36,7 +36,7 @@ export function GraficoSemanas({ semanas, meta }: { semanas: readonly SemanaDoGr
           const x = i * larguraColuna + (larguraColuna - larguraBarra) / 2
           const h = altura(s.feitos)
           const cumprida = !s.pausada && s.feitos >= meta
-          const cor = cumprida ? 'var(--primary)' : '#cbd5e1'
+          const cor = cumprida ? 'var(--primary)' : 'var(--bar-past)'
           return (
             <g key={s.inicio}>
               {s.feitos > 0 ? (

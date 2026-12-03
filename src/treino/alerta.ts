@@ -1,3 +1,4 @@
+import { prefereMenosMovimento } from '../lib/movimento'
 import type { PreferenciasTreino } from './preferencias'
 
 /* O aviso de fim de descanso: um som curto e uma vibração. Sem ficheiros de áudio: o som é gerado no telemóvel. */
@@ -59,4 +60,14 @@ export function vibrar(): void {
 export function avisarFimDoDescanso(p: Pick<PreferenciasTreino, 'som' | 'vibracao'>): void {
   if (p.som) tocarSom()
   if (p.vibracao) vibrar()
+}
+
+/** Vibração curta para celebrar um recorde (só se a pessoa não pediu menos movimento). */
+export function vibrarRecorde(): void {
+  if (prefereMenosMovimento()) return
+  try {
+    navigator.vibrate?.([60, 40, 140])
+  } catch {
+    // Sem vibração neste telemóvel.
+  }
 }

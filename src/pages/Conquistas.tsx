@@ -14,6 +14,7 @@ import { PausaDoStreak } from './PausaDoStreak'
 import { InstalarApp } from './InstalarApp'
 import { Lembretes } from './Lembretes'
 import { PreferenciasTreino } from '../treino/PreferenciasTreino'
+import { Aparencia } from './Aparencia'
 import { reabrirVisita } from '../visita/estado'
 import { PrivacidadeEDados } from './PrivacidadeEDados'
 
@@ -156,6 +157,8 @@ export function Conquistas() {
       <InstalarApp />
 
       <Lembretes />
+
+      <Aparencia />
 
       <PreferenciasTreino />
 

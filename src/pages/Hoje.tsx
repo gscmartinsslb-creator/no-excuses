@@ -1,5 +1,6 @@
 import { CircleCheck, Dumbbell } from 'lucide-react'
 import { Chip } from '../components/Chip'
+import { useNumeroAnimado } from '../lib/useNumeroAnimado'
 import { ProgressBar } from '../components/ProgressBar'
 import { chaveDia, nomeCompleto } from '../lib/dias'
 import { textoSemana, textoTreinos } from '../lib/texto'
@@ -15,6 +16,7 @@ export function Hoje({ hoje }: { hoje: Date }) {
   const treino = treinoDoDia(plano, dia)
   const seguinte = treino ? null : proximoTreino(plano, dia)
   const { nivel, xpNoNivel, xpParaProximo } = resumo.progresso
+  const xpMostrado = useNumeroAnimado(xpNoNivel)
   const { semanaAtual } = resumo
 
   const feito = resumo.treinoDeHoje !== undefined
@@ -103,7 +105,7 @@ export function Hoje({ hoje }: { hoje: Date }) {
         <div className="chips">
           <Chip>Nível {nivel.numero}</Chip>
           <Chip tone="neutral">
-            {xpParaProximo === null ? `${xpNoNivel} XP` : `${xpNoNivel}/${xpParaProximo} XP`}
+            {xpParaProximo === null ? `${xpMostrado} XP` : `${xpMostrado}/${xpParaProximo} XP`}
           </Chip>
         </div>
       </section>

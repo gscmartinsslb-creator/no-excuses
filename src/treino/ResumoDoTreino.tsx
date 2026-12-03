@@ -4,7 +4,9 @@ import { Chip } from '../components/Chip'
 import { eDeTempo, nomeDoExercicio, type Proprios } from '../plano/formatar'
 import { useProgresso } from '../progresso/contexto'
 import type { SerieRegistada } from '../progresso/tipos'
+import { vibrarRecorde } from './alerta'
 import { resumoDoTreino, textoDuracao, textoKg } from './calculosDoResumo'
+import { lerPreferencias } from './preferencias'
 
 type Props = {
   series: readonly SerieRegistada[]
@@ -28,6 +30,9 @@ export function ResumoDoTreino({ series, proprios, inicio, fim, aoFechar }: Prop
   useEffect(() => {
     titulo.current?.focus()
     titulo.current?.scrollIntoView?.({ block: 'start' })
+    // Um recorde merece uma vibração curta (respeita a escolha «vibrar» e o pedido de menos movimento).
+    if (recordesDeHoje.length > 0 && lerPreferencias().vibracao) vibrarRecorde()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só ao abrir o resumo
   }, [])
 
   return (

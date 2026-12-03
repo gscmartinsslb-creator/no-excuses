@@ -198,7 +198,7 @@ export function SerieLinha({
             <span className="sr-only">A guardar a série {numero}</span>
           </>
         ) : null}
-        {estado === 'erro' ? <CircleAlert size={18} aria-hidden="true" color="#b91c1c" /> : null}
+        {estado === 'erro' ? <CircleAlert size={18} aria-hidden="true" color="var(--danger-text)" /> : null}
       </span>
       {mensagem ? (
         <p className="error-text set-erro" role="alert">
