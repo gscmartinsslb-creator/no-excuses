@@ -14,6 +14,13 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     // O service worker esconde pedidos do mecanismo de simulação dos testes: só o teste da PWA o ativa.
     serviceWorkers: 'block',
+    // A página de apresentação só aparece à 1.ª vez: nos testes já foi vista (os testes dela limpam isto).
+    storageState: {
+      cookies: [],
+      origins: [
+        { origin: 'http://localhost:4173', localStorage: [{ name: 'no-excuses:apresentacao', value: '1' }] },
+      ],
+    },
   },
   projects: [
     {

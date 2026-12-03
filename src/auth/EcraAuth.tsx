@@ -22,9 +22,9 @@ const TITULOS: Readonly<Record<Modo, { titulo: string; texto: string }>> = {
   recuperar: { titulo: 'Recupera a palavra-passe', texto: 'Enviamos-te um link por email.' },
 }
 
-export function EcraAuth() {
+export function EcraAuth({ modoInicial = 'entrar' }: { modoInicial?: 'entrar' | 'criar' } = {}) {
   const auth = useAuth()
-  const [modo, setModo] = useState<Modo>('entrar')
+  const [modo, setModo] = useState<Modo>(modoInicial)
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const [nome, setNome] = useState('')

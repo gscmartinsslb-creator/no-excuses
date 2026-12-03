@@ -1,3 +1,6 @@
+import { useState } from 'react'
+import { Apresentacao } from './apresentacao/Apresentacao'
+import { apresentacaoJaVista, marcarApresentacaoVista } from './apresentacao/estado'
 import { useAuth } from './auth/contexto'
 import { EcraAuth } from './auth/EcraAuth'
 import { NovaSenha } from './auth/NovaSenha'
@@ -6,6 +9,15 @@ import { ComPerfil } from './ComPerfil'
 /** O "porteiro": decide o que mostrar consoante a pessoa está ou não autenticada. */
 export default function Raiz() {
   const { estado } = useAuth()
+  // A apresentação só aparece à primeira vez; qualquer botão dela leva ao ecrã de entrada e guarda que já foi vista.
+  const [vista, setVista] = useState(apresentacaoJaVista)
+  const [modoInicial, setModoInicial] = useState<'entrar' | 'criar'>('entrar')
+
+  function sair(modo: 'entrar' | 'criar') {
+    marcarApresentacaoVista()
+    setModoInicial(modo)
+    setVista(true)
+  }
 
   switch (estado.tipo) {
     case 'a-carregar':
@@ -15,7 +27,11 @@ export default function Raiz() {
         </div>
       )
     case 'sem-sessao':
-      return <EcraAuth />
+      return vista ? (
+        <EcraAuth modoInicial={modoInicial} />
+      ) : (
+        <Apresentacao onComecar={() => sair('criar')} onEntrar={() => sair('entrar')} />
+      )
     case 'recuperar-senha':
       return <NovaSenha />
     case 'autenticado':

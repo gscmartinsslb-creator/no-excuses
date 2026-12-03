@@ -15,6 +15,8 @@ window.scrollTo = vi.fn()
 // Os testes da própria visita limpam isto.
 beforeEach(() => {
   localStorage.setItem('no-excuses:visita-guiada', '1')
+  // Idem para a página de apresentação (antes de entrar): os testes dela limpam isto.
+  localStorage.setItem('no-excuses:apresentacao', '1')
 })
 
 afterEach(() => {
