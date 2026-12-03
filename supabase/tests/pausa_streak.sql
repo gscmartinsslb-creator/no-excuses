@@ -102,6 +102,7 @@ begin
   reset role;
 
   -- Terça 2026-12-01 17:30 (Lisboa): sem pausa há lembrete de treino...
+  delete from public.streak_pauses where user_id = a; -- limpar as pausas ensaiadas acima (a semana atual pode coincidir com 30/11)
   select count(*) into n from public.due_reminders('2026-12-01 17:30:00+00') where user_id = a;
   r := r || case when n = 1 then 'OK     sem pausa a terca avisa (prova do teste seguinte)' else 'FALHOU sem pausa: ' || n end || E'
 ';
