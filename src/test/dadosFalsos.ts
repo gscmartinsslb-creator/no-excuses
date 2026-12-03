@@ -1,6 +1,7 @@
 import { vi } from 'vitest'
 import { minutosDeSono } from '../bemestar/logica'
 import type { Acesso, RegistoCorpo, RegistoDiario, RegistoSono } from '../bemestar/tipos'
+import type { Amigo, Desafio, PedidoDeAmizade } from '../amigos/tipos'
 import type { Dados } from '../dados/contexto'
 import { DEITAR_POR_OMISSAO, type ConfigDeitar, type ConfigLembretes, type SubscricaoPush } from '../lembretes/tipos'
 import type { AlimentoRegistado, BaseDasMetas, MetasDiarias } from '../nutricao/tipos'
@@ -42,6 +43,17 @@ export type BaseFalsa = {
   sono?: RegistoSono[]
   corpo?: RegistoCorpo[]
   diario?: RegistoDiario[]
+  /** Amigos e desafios (por defeito: sem consentimento). */
+  social?: {
+    consentimento?: boolean
+    codigo?: string
+    amigos?: Amigo[]
+    recebidos?: PedidoDeAmizade[]
+    enviados?: PedidoDeAmizade[]
+    desafios?: Desafio[]
+    /** Códigos de outras pessoas que "existem" (código -> nome). */
+    codigosConhecidos?: Record<string, string>
+  }
 }
 
 const ACESSO_POR_OMISSAO: Acesso = {
@@ -91,6 +103,15 @@ export function dadosFalsos(parcial: Partial<Dados> = {}, base: BaseFalsa = {}):
   let sono = [...(base.sono ?? [])]
   let corpo = [...(base.corpo ?? [])]
   let diario = [...(base.diario ?? [])]
+  let social = {
+    consentimento: base.social?.consentimento ?? false,
+    codigo: base.social?.codigo ?? 'ABCD2345',
+    amigos: [...(base.social?.amigos ?? [])],
+    recebidos: [...(base.social?.recebidos ?? [])],
+    enviados: [...(base.social?.enviados ?? [])],
+    desafios: [...(base.social?.desafios ?? [])],
+  }
+  const codigosConhecidos = base.social?.codigosConhecidos ?? {}
 
   /** O mesmo que o servidor faz antes de guardar sono, corpo ou diário. */
   function recusaDeEscrita(): { ok: false; erro: string } | null {
@@ -443,6 +464,85 @@ export function dadosFalsos(parcial: Partial<Dados> = {}, base: BaseFalsa = {}):
       diario = [...diario.filter((d) => d.data !== data), { data, ...novo }]
       return { ok: true, valor: null }
     }),
+    carregarSocial: vi.fn<Dados['carregarSocial']>(async () => ({
+      ok: true,
+      valor: social.consentimento
+        ? {
+            consentimento: true,
+            codigo: social.codigo,
+            amigos: social.amigos.map((a) => ({ ...a })),
+            recebidos: social.recebidos.map((p) => ({ ...p })),
+            enviados: social.enviados.map((p) => ({ ...p })),
+          }
+        : { consentimento: false },
+    })),
+    darConsentimentoSocial: vi.fn<Dados['darConsentimentoSocial']>(async () => {
+      social.consentimento = true
+      return { ok: true, valor: null }
+    }),
+    retirarSocial: vi.fn<Dados['retirarSocial']>(async () => {
+      social = { ...social, consentimento: false, amigos: [], recebidos: [], enviados: [], desafios: [] }
+      return { ok: true, valor: null }
+    }),
+    mudarCodigoDeAmigo: vi.fn<Dados['mudarCodigoDeAmigo']>(async () => {
+      social.codigo = 'NOVO' + String(++contador).padStart(4, '2')
+      return { ok: true, valor: social.codigo }
+    }),
+    pedirAmizade: vi.fn<Dados['pedirAmizade']>(async (codigo) => {
+      const nome = codigosConhecidos[codigo.trim().toUpperCase()]
+      if (!nome) return { ok: true, valor: 'nao-encontrado' }
+      if (social.amigos.some((a) => a.nome === nome)) return { ok: true, valor: 'amigos' }
+      if (social.enviados.some((p) => p.nome === nome)) return { ok: true, valor: 'ja-enviado' }
+      social.enviados.push({ id: `pedido-${++contador}`, nome })
+      return { ok: true, valor: 'enviado' }
+    }),
+    responderPedidoDeAmizade: vi.fn<Dados['responderPedidoDeAmizade']>(async (id, aceitar) => {
+      const pedido = social.recebidos.find((p) => p.id === id)
+      if (!pedido) return { ok: true, valor: false }
+      social.recebidos = social.recebidos.filter((p) => p.id !== id)
+      if (aceitar) social.amigos.push({ id: pedido.id, nome: pedido.nome, diasNaSemana: 0, diasNoMes: 0, metaSemanal: null })
+      return { ok: true, valor: true }
+    }),
+    removerAmigo: vi.fn<Dados['removerAmigo']>(async (id) => {
+      const antes = social.amigos.length + social.enviados.length
+      social.amigos = social.amigos.filter((a) => a.id !== id)
+      social.enviados = social.enviados.filter((p) => p.id !== id)
+      return { ok: true, valor: social.amigos.length + social.enviados.length < antes }
+    }),
+    carregarDesafios: vi.fn<Dados['carregarDesafios']>(async () => ({
+      ok: true,
+      valor: social.desafios.map((d) => ({ ...d, membros: d.membros.map((m) => ({ ...m })) })),
+    })),
+    criarDesafio: vi.fn<Dados['criarDesafio']>(async (novo) => {
+      social.desafios.push({
+        id: `desafio-${++contador}`,
+        nome: novo.nome,
+        inicio: novo.inicio,
+        fim: novo.fim,
+        meu: true,
+        estado: 'dentro',
+        criador: 'Tu',
+        membros: [{ nome: 'Tu', eu: true, dias: 0 }],
+      })
+      return { ok: true, valor: null }
+    }),
+    responderDesafio: vi.fn<Dados['responderDesafio']>(async (id, aceitar) => {
+      const d = social.desafios.find((x) => x.id === id)
+      if (!d || d.estado !== 'convidado') return { ok: true, valor: false }
+      if (aceitar) {
+        d.estado = 'dentro'
+        d.membros = [{ nome: 'Tu', eu: true, dias: 0 }]
+      } else {
+        social.desafios = social.desafios.filter((x) => x.id !== id)
+      }
+      return { ok: true, valor: true }
+    }),
+    sairDoDesafio: vi.fn<Dados['sairDoDesafio']>(async (id) => {
+      const antes = social.desafios.length
+      social.desafios = social.desafios.filter((x) => x.id !== id)
+      return { ok: true, valor: social.desafios.length < antes }
+    }),
+
     apagarEntradaBemEstar: vi.fn<Dados['apagarEntradaBemEstar']>(async (tipo, data) => {
       const antes = sono.length + corpo.length + diario.length
       if (tipo === 'sono') sono = sono.filter((s) => s.data !== data)

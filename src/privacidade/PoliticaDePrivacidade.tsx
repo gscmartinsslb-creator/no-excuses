@@ -25,6 +25,11 @@ export function PoliticaDePrivacidade() {
           Bem-estar, só se aceitares (consentimento explícito, por serem dados de saúde): horas de sono e como dormiste,
           peso e cintura, energia, humor e as notas que escreveres no diário.
         </li>
+        <li>
+          Amigos, só se aceitares: um código de amigo, quem aceitaste como amigo e os desafios de treino em que entras. Os teus
+          amigos veem o teu nome, os dias em que treinaste esta semana e este mês e a tua meta semanal; nunca veem pesos,
+          comida, sono, medidas nem notas. Ninguém te encontra por nome ou email.
+        </li>
         <li>Frases favoritas e as definições dos lembretes.</li>
         <li>
           Se ativares os lembretes: o endereço de notificações do teu telemóvel (não é o teu número nem o teu email).
@@ -70,6 +75,7 @@ export function PoliticaDePrivacidade() {
         <li>Retificação: podes alterar o plano e as metas na app.</li>
         <li>Retirar o consentimento dos dados do corpo: «Apagar dados do corpo» (apaga também os registos de peso).</li>
         <li>Retirar o consentimento do bem-estar: «Retirar consentimento do bem-estar» (apaga sono, peso e diário).</li>
+        <li>Retirar o consentimento dos amigos: «Retirar partilha com amigos» (apaga o código, as amizades e os desafios que criaste).</li>
         <li>Apagamento: «Apagar a minha conta».</li>
       </ul>
 

@@ -4,6 +4,7 @@ import { useDados } from '../dados/contexto'
 import { FRASES, type Frase } from '../data/frases'
 import { dataIsoLisboa } from '../lib/datas'
 import { fraseDoDia, outraFrase } from '../motivacao/fraseDoDia'
+import { AmigosEDesafios } from './AmigosEDesafios'
 
 type Favoritos =
   | { tipo: 'a-carregar' }
@@ -151,7 +152,7 @@ export function Motivacao({ hoje }: { hoje: Date }) {
           <p className="card empty">Ainda não guardaste nenhuma frase. Carrega em Guardar para a teres sempre à mão.</p>
         ) : null}
         {guardadas.length > 0 ? (
-          <ul className="fav-list">
+          <ul className="fav-list" aria-label="Frases favoritas">
             {guardadas.map((f) => (
               <li key={f.id} className="card fav-item">
                 <p>“{f.texto}”</p>
@@ -170,6 +171,7 @@ export function Motivacao({ hoje }: { hoje: Date }) {
           </ul>
         ) : null}
       </section>
+      <AmigosEDesafios hoje={dataIso} />
     </>
   )
 }

@@ -24,7 +24,7 @@ function abrir(o: { parcial?: Partial<Dados>; base?: BaseFalsa; hoje?: Date } = 
 }
 
 const frase = () => document.querySelector('.quote-text')?.textContent
-const lista = () => screen.queryByRole('list')
+const lista = () => screen.queryByRole('list', { name: 'Frases favoritas' })
 
 describe('frase do dia', () => {
   it('começa na frase do dia e diz que é a frase do dia', async () => {
@@ -53,7 +53,7 @@ describe('frase do dia', () => {
 describe('favoritas na conta', () => {
   it('mostra as favoritas que já estavam guardadas, a mais recente primeiro', async () => {
     abrir({ base: { favoritos: ['q7', 'q3'] } })
-    const itens = await within(await screen.findByRole('list')).findAllByRole('listitem')
+    const itens = await within(await screen.findByRole('list', { name: 'Frases favoritas' })).findAllByRole('listitem')
     expect(itens).toHaveLength(2)
     expect(itens[0]).toHaveTextContent(FRASES.find((f) => f.id === 'q7')!.texto)
     expect(itens[1]).toHaveTextContent(FRASES.find((f) => f.id === 'q3')!.texto)
@@ -65,7 +65,7 @@ describe('favoritas na conta', () => {
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
     expect(dados.guardarFavorito).toHaveBeenCalledWith(DO_DIA.id)
     expect(screen.getByRole('button', { name: 'Guardada' })).toHaveAttribute('aria-pressed', 'true')
-    expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(1)
+    expect(within(screen.getByRole('list', { name: 'Frases favoritas' })).getAllByRole('listitem')).toHaveLength(1)
   })
 
   it('as favoritas ficam guardadas: ao voltar ao ecrã continuam lá', async () => {
@@ -98,7 +98,7 @@ describe('favoritas na conta', () => {
 
   it('ignora favoritas cujo identificador já não existe na app', async () => {
     abrir({ base: { favoritos: ['q99999', DO_DIA.id] } })
-    const itens = await within(await screen.findByRole('list')).findAllByRole('listitem')
+    const itens = await within(await screen.findByRole('list', { name: 'Frases favoritas' })).findAllByRole('listitem')
     expect(itens).toHaveLength(1)
   })
 
@@ -154,7 +154,7 @@ describe('quando algo falha', () => {
     await user.click(await screen.findByRole('button', { name: 'Guardada' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Sem ligação')
     expect(screen.getByRole('button', { name: 'Guardada' })).toBeInTheDocument()
-    expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(1)
+    expect(within(screen.getByRole('list', { name: 'Frases favoritas' })).getAllByRole('listitem')).toHaveLength(1)
   })
 
   it('um erro antigo desaparece quando se tenta outra vez', async () => {

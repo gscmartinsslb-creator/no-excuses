@@ -9,7 +9,7 @@ import { PoliticaDePrivacidade } from '../privacidade/PoliticaDePrivacidade'
 /** A palavra que a pessoa escreve para confirmar que quer mesmo apagar a conta. */
 export const PALAVRA_DE_CONFIRMACAO = 'APAGAR'
 
-type Pedido = 'corpo' | 'bemestar' | 'conta' | null
+type Pedido = 'corpo' | 'bemestar' | 'amigos' | 'conta' | null
 
 /** Os direitos RGPD: ver a política, descarregar os dados, apagar os dados do corpo e apagar a conta. */
 export function PrivacidadeEDados() {
@@ -76,6 +76,14 @@ export function PrivacidadeEDados() {
       if (!r.ok) return setMensagem({ tipo: 'erro', texto: r.erro })
       setPedido(null)
       setMensagem({ tipo: 'ok', texto: 'Retirámos o consentimento e apagámos o teu sono, peso e medidas e diário.' })
+    })
+
+  const retirarAmigos = () =>
+    fazer(async () => {
+      const r = await dados.retirarSocial()
+      if (!r.ok) return setMensagem({ tipo: 'erro', texto: r.erro })
+      setPedido(null)
+      setMensagem({ tipo: 'ok', texto: 'Retirámos a partilha com amigos e apagámos o teu código, as amizades e os desafios que criaste.' })
     })
 
   const apagarConta = () =>
@@ -149,10 +157,30 @@ export function PrivacidadeEDados() {
           </button>
         )}
 
+        {pedido === 'amigos' ? (
+          <div role="group" aria-label="Confirmar retirar a partilha com amigos">
+            <p>
+              Vamos apagar o teu código de amigo, as tuas amizades e os desafios que criaste, e sair dos desafios dos outros. Isto não se pode desfazer.
+            </p>
+            <div className="form-acoes">
+              <button type="button" className="btn btn--danger" onClick={() => void retirarAmigos()} disabled={aTrabalhar}>
+                Sim, retirar e apagar
+              </button>
+              <button type="button" className="btn" onClick={() => setPedido(null)} disabled={aTrabalhar}>
+                Cancelar
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" className="btn" onClick={() => setPedido('amigos')} disabled={aTrabalhar}>
+            Retirar partilha com amigos
+          </button>
+        )}
+
         {pedido === 'conta' ? (
           <div role="group" aria-label="Confirmar apagar a conta">
             <p>
-              Vamos apagar a conta e TUDO o que está nela: plano, treinos, séries, comida, bem-estar (sono, peso e diário) e lembretes. Não há volta a dar.
+              Vamos apagar a conta e TUDO o que está nela: plano, treinos, séries, comida, bem-estar (sono, peso e diário), amigos e desafios e lembretes. Não há volta a dar.
               Se quiseres guardar uma cópia, descarrega primeiro os teus dados.
             </p>
             <Campo

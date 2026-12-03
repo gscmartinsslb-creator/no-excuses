@@ -27,16 +27,16 @@ test.describe('frases favoritas na conta', () => {
 
     await page.reload()
     await expect(page.getByRole('button', { name: 'Guardada' })).toBeVisible()
-    await expect(page.getByRole('list').getByRole('listitem')).toHaveCount(1)
+    await expect(page.getByRole('list', { name: 'Frases favoritas' }).getByRole('listitem')).toHaveCount(1)
   })
 
   test('as favoritas que já existiam aparecem logo, e dá para tirar da lista', async ({ page }) => {
     const dados = await entrarComoUtilizador(page, { favoritos: ['q7', 'q3'] })
     await page.goto('/#/motivacao')
-    await expect(page.getByRole('list').getByRole('listitem')).toHaveCount(2)
+    await expect(page.getByRole('list', { name: 'Frases favoritas' }).getByRole('listitem')).toHaveCount(2)
 
     await page.getByRole('button', { name: /^Tirar das favoritas/ }).first().tap()
-    await expect(page.getByRole('list').getByRole('listitem')).toHaveCount(1)
+    await expect(page.getByRole('list', { name: 'Frases favoritas' }).getByRole('listitem')).toHaveCount(1)
     expect(dados.favoritosAtuais()).toEqual(['q3'])
   })
 
@@ -63,7 +63,7 @@ test.describe('frases favoritas na conta', () => {
   test('cabe no ecrã do telemóvel', async ({ page }) => {
     await entrarComoUtilizador(page, { favoritos: ['q1', 'q2', 'q3'] })
     await page.goto('/#/motivacao')
-    await expect(page.getByRole('list').getByRole('listitem')).toHaveCount(3)
+    await expect(page.getByRole('list', { name: 'Frases favoritas' }).getByRole('listitem')).toHaveCount(3)
     expect(await semScrollHorizontal(page)).toBe(true)
   })
 })

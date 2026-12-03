@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react'
+import type { Desafio, EstadoSocial, NovoDesafio, RespostaAoPedido } from '../amigos/tipos'
 import type { Acesso, NovoCorpo, NovoDiario, NovoSono, RegistoCorpo, RegistoDiario, RegistoSono, TipoBemEstar } from '../bemestar/tipos'
 import type { ConfigDeitar, ConfigLembretes, ResultadoDoTeste, SubscricaoPush } from '../lembretes/tipos'
 import type { AlimentoRegistado, BaseDasMetas, MetasDiarias, NovoAlimento } from '../nutricao/tipos'
@@ -97,6 +98,26 @@ export type Dados = {
   guardarDiario: (data: string, diario: NovoDiario) => Promise<Resultado<null>>
   /** Apaga uma entrada (sempre permitido). Devolve se algo foi apagado. */
   apagarEntradaBemEstar: (tipo: TipoBemEstar, data: string) => Promise<Resultado<boolean>>
+
+
+  /** O estado dos amigos: consentimento, código, amigos (com contagens) e pedidos. */
+  carregarSocial: () => Promise<Resultado<EstadoSocial>>
+  /** Aceita partilhar contagens de treinos com amigos (cria o código de amigo). Repetir não faz mal. */
+  darConsentimentoSocial: () => Promise<Resultado<null>>
+  /** Retira o consentimento e APAGA código, amizades e desafios criados. */
+  retirarSocial: () => Promise<Resultado<null>>
+  /** Muda o código de amigo (o antigo deixa de funcionar) e devolve o novo. */
+  mudarCodigoDeAmigo: () => Promise<Resultado<string>>
+  pedirAmizade: (codigo: string) => Promise<Resultado<RespostaAoPedido>>
+  /** Devolve se havia um pedido para responder. */
+  responderPedidoDeAmizade: (id: string, aceitar: boolean) => Promise<Resultado<boolean>>
+  /** Deixa de ser amigo (ou cancela um pedido enviado). Devolve se algo foi apagado. */
+  removerAmigo: (id: string) => Promise<Resultado<boolean>>
+  carregarDesafios: () => Promise<Resultado<Desafio[]>>
+  criarDesafio: (novo: NovoDesafio) => Promise<Resultado<null>>
+  responderDesafio: (id: string, aceitar: boolean) => Promise<Resultado<boolean>>
+  /** Quem criou apaga o desafio; os outros só saem. */
+  sairDoDesafio: (id: string) => Promise<Resultado<boolean>>
 
   /** Todos os dados da pessoa, em texto JSON legível (direito de acesso e portabilidade). */
   exportarDados: () => Promise<Resultado<string>>

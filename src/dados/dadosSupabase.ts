@@ -4,6 +4,9 @@ import { supabase } from '../lib/supabase'
 import type { Dados } from './contexto'
 import {
   acessoDeResposta,
+  desafiosDeResposta,
+  respostaAoPedidoDeTexto,
+  socialDeResposta,
   baseDasMetasDeLinha,
   chavesProprias,
   comidaDeLinhas,
@@ -502,6 +505,89 @@ export function criarDadosSupabase(cliente: SupabaseClient = supabase): Dados {
         const { data: apagou, error } = await cliente.rpc('delete_wellbeing_entry', { p_kind: tipo, p_date: data })
         if (error) return { ok: false, erro: traduzirErro(error) }
         return { ok: true, valor: apagou === true }
+      }),
+
+    carregarSocial: () =>
+      executar(async () => {
+        const { data, error } = await cliente.rpc('my_social')
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: socialDeResposta(data) }
+      }),
+
+    darConsentimentoSocial: () =>
+      executar(async () => {
+        const { error } = await cliente.rpc('give_social_consent')
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: null }
+      }),
+
+    retirarSocial: () =>
+      executar(async () => {
+        const { error } = await cliente.rpc('withdraw_social')
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: null }
+      }),
+
+    mudarCodigoDeAmigo: () =>
+      executar(async () => {
+        const { data, error } = await cliente.rpc('regenerate_friend_code')
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        if (typeof data !== 'string') throw new Error('Resposta inesperada do servidor: código inválido.')
+        return { ok: true, valor: data }
+      }),
+
+    pedirAmizade: (codigo) =>
+      executar(async () => {
+        const { data, error } = await cliente.rpc('request_friend', { p_code: codigo })
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: respostaAoPedidoDeTexto(data) }
+      }),
+
+    responderPedidoDeAmizade: (id, aceitar) =>
+      executar(async () => {
+        const { data, error } = await cliente.rpc('respond_friend_request', { p_id: id, p_accept: aceitar })
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: data === true }
+      }),
+
+    removerAmigo: (id) =>
+      executar(async () => {
+        const { data, error } = await cliente.rpc('remove_friend', { p_id: id })
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: data === true }
+      }),
+
+    carregarDesafios: () =>
+      executar(async () => {
+        const { data, error } = await cliente.rpc('my_challenges')
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: desafiosDeResposta(data) }
+      }),
+
+    criarDesafio: (novo) =>
+      executar(async () => {
+        const { error } = await cliente.rpc('create_challenge', {
+          p_name: novo.nome,
+          p_start: novo.inicio,
+          p_end: novo.fim,
+          p_friend_ids: novo.amigosIds,
+        })
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: null }
+      }),
+
+    responderDesafio: (id, aceitar) =>
+      executar(async () => {
+        const { data, error } = await cliente.rpc('respond_challenge', { p_id: id, p_accept: aceitar })
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: data === true }
+      }),
+
+    sairDoDesafio: (id) =>
+      executar(async () => {
+        const { data, error } = await cliente.rpc('leave_challenge', { p_id: id })
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: data === true }
       }),
 
     exportarDados: () =>

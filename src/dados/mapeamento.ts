@@ -1,4 +1,6 @@
 import type { Acesso, RegistoCorpo, RegistoDiario, RegistoSono } from '../bemestar/tipos'
+import type { Amigo, Desafio, EstadoSocial, PedidoDeAmizade, RespostaAoPedido } from '../amigos/tipos'
+import { RESPOSTAS_AO_PEDIDO } from '../amigos/tipos'
 import { dataIsoLisboa, eDataIso } from '../lib/datas'
 import type {
   NotaDeExercicio,
@@ -492,5 +494,69 @@ export function pausasDeLinhas(linhas: unknown): string[] {
   return lista(linhas, 'pausas').map((linha) => {
     if (!eObjeto(linha)) throw new Error('Resposta inesperada do servidor: pausa inválida.')
     return dataDoServidor(linha.week_start, 'week_start')
+  })
+}
+
+// ---------------------------------------------------------------------------
+// Amigos e desafios (Fase 6)
+// ---------------------------------------------------------------------------
+
+function pedidosDeLista(valor: unknown, campo: string): PedidoDeAmizade[] {
+  return lista(valor, campo).map((l) => {
+    if (!eObjeto(l)) throw new Error(`Resposta inesperada do servidor: "${campo}" inválido.`)
+    return { id: texto(l.id, `${campo}.id`), nome: texto(l.name, `${campo}.name`) }
+  })
+}
+
+export function socialDeResposta(resposta: unknown): EstadoSocial {
+  if (!eObjeto(resposta) || typeof resposta.consent !== 'boolean') {
+    throw new Error('Resposta inesperada do servidor: estado social inválido.')
+  }
+  if (!resposta.consent) return { consentimento: false }
+  const amigos = lista(resposta.friends, 'friends').map((l): Amigo => {
+    if (!eObjeto(l)) throw new Error('Resposta inesperada do servidor: amigo inválido.')
+    return {
+      id: texto(l.id, 'friends.id'),
+      nome: texto(l.name, 'friends.name'),
+      diasNaSemana: numero(l.week_days, 'week_days'),
+      diasNoMes: numero(l.month_days, 'month_days'),
+      metaSemanal: l.week_goal === null || l.week_goal === undefined ? null : numero(l.week_goal, 'week_goal'),
+    }
+  })
+  return {
+    consentimento: true,
+    codigo: texto(resposta.code, 'code'),
+    amigos,
+    recebidos: pedidosDeLista(resposta.received, 'received'),
+    enviados: pedidosDeLista(resposta.sent, 'sent'),
+  }
+}
+
+export function respostaAoPedidoDeTexto(valor: unknown): RespostaAoPedido {
+  const t = texto(valor, 'resposta')
+  const achada = RESPOSTAS_AO_PEDIDO.find((r) => r === t)
+  if (!achada) throw new Error('Resposta inesperada do servidor: resposta ao pedido desconhecida.')
+  return achada
+}
+
+export function desafiosDeResposta(resposta: unknown): Desafio[] {
+  return lista(resposta, 'desafios').map((l): Desafio => {
+    if (!eObjeto(l)) throw new Error('Resposta inesperada do servidor: desafio inválido.')
+    if (typeof l.mine !== 'boolean') throw new Error('Resposta inesperada do servidor: desafio inválido.')
+    const estado = l.status === 'joined' ? 'dentro' : l.status === 'invited' ? 'convidado' : null
+    if (!estado) throw new Error('Resposta inesperada do servidor: estado do desafio inválido.')
+    return {
+      id: texto(l.id, 'id'),
+      nome: texto(l.name, 'name'),
+      inicio: dataDoServidor(l.start, 'start'),
+      fim: dataDoServidor(l.end, 'end'),
+      meu: l.mine,
+      estado,
+      criador: texto(l.owner_name, 'owner_name'),
+      membros: lista(l.members, 'members').map((m) => {
+        if (!eObjeto(m) || typeof m.me !== 'boolean') throw new Error('Resposta inesperada do servidor: membro inválido.')
+        return { nome: texto(m.name, 'name'), eu: m.me, dias: numero(m.days, 'days') }
+      }),
+    }
   })
 }

@@ -299,7 +299,7 @@ describe('ecrã Motivação', () => {
 
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
     expect(screen.getByRole('button', { name: 'Guardada' })).toHaveAttribute('aria-pressed', 'true')
-    expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(1)
+    expect(within(screen.getByRole('list', { name: 'Frases favoritas' })).getAllByRole('listitem')).toHaveLength(1)
 
     await user.click(screen.getByRole('button', { name: 'Guardada' }))
     expect(screen.getByText(/Ainda não guardaste nenhuma frase/)).toBeInTheDocument()

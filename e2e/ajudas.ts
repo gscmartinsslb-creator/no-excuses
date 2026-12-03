@@ -143,6 +143,10 @@ type OpcoesDados = {
   lembretes?: { treino: boolean; emRisco: boolean; minutos: number }
   /** true = a conta já aceitou guardar dados de sono, peso e humor. */
   bemEstarConsentimento?: boolean
+  /** Amigos: já aceitou partilhar com amigos (por omissão não). */
+  socialConsentimento?: boolean
+  amigos?: Array<Record<string, unknown>>
+  pedidosRecebidos?: Array<Record<string, unknown>>
   /** Fim do teste grátis (por defeito, daqui a 7 dias). */
   testeAte?: string
   /** true = a visita guiada ainda não foi vista (por defeito já foi, para não tapar os outros testes). */
@@ -641,6 +645,53 @@ export async function simularDados(page: Page, opcoes: OpcoesDados = {}) {
     return json(rota, i >= 0)
   })
 
+  // Amigos e desafios (Fase 6): simulação com memória, só o necessário para o ecrã.
+  const social = {
+    consentimento: opcoes.socialConsentimento ?? false,
+    codigo: 'ABCD2345',
+    amigos: [...(opcoes.amigos ?? [])] as Array<Record<string, unknown>>,
+    recebidos: [...(opcoes.pedidosRecebidos ?? [])] as Array<Record<string, unknown>>,
+    enviados: [] as Array<Record<string, unknown>>,
+    desafios: [] as Array<Record<string, unknown>>,
+    pedidos: [] as string[],
+  }
+  await page.route('**/rest/v1/rpc/my_social', (rota) =>
+    json(
+      rota,
+      social.consentimento
+        ? { consent: true, code: social.codigo, friends: social.amigos, received: social.recebidos, sent: social.enviados }
+        : { consent: false },
+    ),
+  )
+  await page.route('**/rest/v1/rpc/my_challenges', (rota) => json(rota, social.desafios))
+  await page.route('**/rest/v1/rpc/give_social_consent', (rota) => {
+    social.consentimento = true
+    return json(rota, null)
+  })
+  await page.route('**/rest/v1/rpc/request_friend', (rota) => {
+    const codigo = String(corpoDe(rota).p_code)
+    social.pedidos.push(codigo)
+    if (codigo.toUpperCase() !== 'QWER2345') return json(rota, 'nao-encontrado')
+    social.enviados.push({ id: 'pedido-1', name: 'Diogo' })
+    return json(rota, 'enviado')
+  })
+  await page.route('**/rest/v1/rpc/respond_friend_request', (rota) => {
+    const c = corpoDe(rota)
+    const i = social.recebidos.findIndex((p) => p.id === c.p_id)
+    if (i < 0) return json(rota, false)
+    const [p] = social.recebidos.splice(i, 1)
+    if (c.p_accept) social.amigos.push({ id: p!.id, name: p!.name, week_days: 0, month_days: 0, week_goal: null })
+    return json(rota, true)
+  })
+  await page.route('**/rest/v1/rpc/create_challenge', (rota) => {
+    const c = corpoDe(rota)
+    social.desafios.push({
+      id: 'desafio-1', name: c.p_name, start: c.p_start, end: c.p_end, mine: true, status: 'joined', owner_name: 'Tu',
+      members: [{ name: 'Tu', me: true, days: 0 }],
+    })
+    return json(rota, 'desafio-1')
+  })
+
   // Privacidade: exportar, apagar corpo, apagar conta
   const pedidosDePrivacidade: string[] = []
   await page.route('**/rest/v1/rpc/export_my_data', (rota) => {
@@ -665,6 +716,7 @@ export async function simularDados(page: Page, opcoes: OpcoesDados = {}) {
 
   return {
     bemEstar,
+    social,
     pedidosDePrivacidade,
     subscricoes,
     chamadasDaFuncao,
