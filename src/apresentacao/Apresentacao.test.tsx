@@ -40,11 +40,28 @@ describe('Apresentação', () => {
     expect(texto).not.toMatch(/€|\d+\s*(mil|utilizadores|clientes|avalia)/i)
   })
 
-  it('o botão «Quero testar» abre um email para o endereço da app (e só dele)', () => {
+  it('mostra o endereço escrito e «Abrir o email» aponta para ele (e só para ele)', () => {
     render(<Apresentacao onComecar={vi.fn()} onEntrar={vi.fn()} />)
-    const ligacao = screen.getByRole('link', { name: 'Quero testar' })
+    expect(screen.getByText('noexcuses.training.app@gmail.com')).toBeInTheDocument()
+    const ligacao = screen.getByRole('link', { name: 'Abrir o email' })
     expect(ligacao).toHaveAttribute('href', expect.stringMatching(/^mailto:noexcuses\.training\.app@gmail\.com\?/))
     expect(document.body.innerHTML).not.toContain('gscmartinsslb')
+  })
+
+  it('«Copiar endereço» copia o endereço e avisa', async () => {
+    const utilizador = userEvent.setup()
+    render(<Apresentacao onComecar={vi.fn()} onEntrar={vi.fn()} />)
+    await utilizador.click(screen.getByRole('button', { name: 'Copiar endereço' }))
+    expect(await navigator.clipboard.readText()).toBe('noexcuses.training.app@gmail.com')
+    expect(screen.getByRole('button', { name: 'Endereço copiado' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Copiado')
+  })
+
+  it('o endereço direto «#/entrar» salta a apresentação (versão anterior sempre acessível)', () => {
+    window.location.hash = '#/entrar'
+    abrirRaiz()
+    expect(screen.getByRole('heading', { level: 1, name: 'Entra na tua conta' })).toBeInTheDocument()
+    window.location.hash = ''
   })
 
   it('à 1.ª vez a Raiz mostra a apresentação; «Começar» abre «Cria a tua conta» e guarda que já foi vista', async () => {

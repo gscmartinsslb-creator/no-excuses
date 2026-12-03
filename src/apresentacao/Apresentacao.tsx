@@ -1,4 +1,5 @@
 import { Dumbbell, Flame, ShieldCheck, Users, Utensils, WifiOff } from 'lucide-react'
+import { useState } from 'react'
 import { BonecoExercicio } from '../boneco/BonecoExercicio'
 import { animacaoDoExercicio } from '../boneco/mapa'
 import { PoliticaDePrivacidade } from '../privacidade/PoliticaDePrivacidade'
@@ -6,6 +7,42 @@ import { CONTACTO_TREINADORES } from './contacto'
 import './apresentacao.css'
 
 const EXERCICIO_DE_DESTAQUE = 'agachamento-barra'
+
+/**
+ * O endereço aparece escrito (para quem não tem uma app de email que abra a ligação, como no computador),
+ * com um botão para o copiar e outro que tenta abrir a app de email.
+ */
+function ContactoTreinadores({ endereco }: { endereco: string }) {
+  const [copiado, setCopiado] = useState(false)
+
+  async function copiar() {
+    try {
+      await navigator.clipboard.writeText(endereco)
+      setCopiado(true)
+    } catch {
+      setCopiado(false) // sem permissão: o endereço continua escrito para ser copiado à mão
+    }
+  }
+
+  return (
+    <div className="apresentacao-contacto">
+      <p>
+        Escreve-nos para: <strong className="apresentacao-endereco">{endereco}</strong>
+      </p>
+      <div className="apresentacao-acoes">
+        <button type="button" className="btn" onClick={copiar}>
+          {copiado ? 'Endereço copiado' : 'Copiar endereço'}
+        </button>
+        <a className="btn" href={`mailto:${endereco}?subject=Quero%20testar%20como%20treinador`}>
+          Abrir o email
+        </a>
+      </div>
+      <p className="muted" role="status">
+        {copiado ? 'Copiado. Cola-o na tua app de email.' : ''}
+      </p>
+    </div>
+  )
+}
 
 /**
  * Página que a pessoa vê antes de entrar (uma vez por telemóvel). Só diz o que a app já faz:
@@ -141,11 +178,7 @@ export function Apresentacao({ onComecar, onEntrar }: { onComecar: () => void; o
             Estamos a criar um painel para atribuíres planos aos teus clientes e veres quem cumpriu a semana, sem veres o
             resto da vida deles. Procuramos treinadores para testar connosco.
           </p>
-          {CONTACTO_TREINADORES ? (
-            <a className="btn" href={`mailto:${CONTACTO_TREINADORES}?subject=Quero%20testar%20como%20treinador`}>
-              Quero testar
-            </a>
-          ) : null}
+          {CONTACTO_TREINADORES ? <ContactoTreinadores endereco={CONTACTO_TREINADORES} /> : null}
         </section>
 
         <footer className="apresentacao-rodape">

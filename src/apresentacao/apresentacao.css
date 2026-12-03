@@ -151,8 +151,17 @@
   padding: 24px;
 }
 
-.apresentacao-treinadores .btn {
+.apresentacao-contacto {
   margin-top: 16px;
+}
+
+.apresentacao-endereco {
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.apresentacao-contacto .apresentacao-acoes {
+  margin-top: 12px;
 }
 
 .apresentacao-selo {

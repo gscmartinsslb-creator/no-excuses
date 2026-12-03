@@ -10,7 +10,8 @@ import { ComPerfil } from './ComPerfil'
 export default function Raiz() {
   const { estado } = useAuth()
   // A apresentação só aparece à primeira vez; qualquer botão dela leva ao ecrã de entrada e guarda que já foi vista.
-  const [vista, setVista] = useState(apresentacaoJaVista)
+  // O endereço direto «…/#/entrar» salta a apresentação (é a versão anterior do site, sempre acessível).
+  const [vista, setVista] = useState(() => apresentacaoJaVista() || window.location.hash.startsWith('#/entrar'))
   const [modoInicial, setModoInicial] = useState<'entrar' | 'criar'>('entrar')
 
   function sair(modo: 'entrar' | 'criar') {

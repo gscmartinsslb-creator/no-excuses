@@ -47,14 +47,25 @@ test.describe('página de apresentação', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Entra na tua conta' })).toBeVisible()
   })
 
-  test('treinadores: o botão abre um email para o endereço da app', async ({ page }) => {
+  test('treinadores: o endereço aparece escrito, copia-se e há ligação para o email', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
     await simularServidorAuth(page)
     await page.goto('/')
     await expect(page.getByRole('heading', { name: 'És treinador?' })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Quero testar' })).toHaveAttribute(
+    await expect(page.getByText('noexcuses.training.app@gmail.com')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Abrir o email' })).toHaveAttribute(
       'href',
       /^mailto:noexcuses\.training\.app@gmail\.com\?/,
     )
+    await page.getByRole('button', { name: 'Copiar endereço' }).tap()
+    await expect(page.getByRole('button', { name: 'Endereço copiado' })).toBeVisible()
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('noexcuses.training.app@gmail.com')
+  })
+
+  test('o endereço direto /#/entrar mostra logo a entrada (versão anterior do site)', async ({ page }) => {
+    await simularServidorAuth(page)
+    await page.goto('/#/entrar')
+    await expect(page.getByRole('heading', { level: 1, name: 'Entra na tua conta' })).toBeVisible()
   })
 })
 
