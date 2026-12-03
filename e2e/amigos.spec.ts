@@ -43,6 +43,8 @@ test.describe('amigos e desafios', () => {
 
     for (const tema of ['claro', 'escuro']) {
       await page.evaluate((t) => document.documentElement.setAttribute('data-tema', t), tema)
+      // As cores têm uma transição de 200 ms: medir a meio dela dá contrastes falsos (falhou na CI, mais lenta).
+      await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)))
       const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
       expect(r.violations, `axe (${tema})`).toEqual([])
     }
