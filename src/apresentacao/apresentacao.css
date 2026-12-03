@@ -151,8 +151,15 @@
   padding: 24px;
 }
 
-.apresentacao-contacto {
+.apresentacao-experimentar {
   margin-top: 16px;
+  width: auto;
+  min-height: 56px;
+  padding: 0 28px;
+}
+
+.apresentacao-contacto {
+  margin-top: 20px;
 }
 
 .apresentacao-endereco {

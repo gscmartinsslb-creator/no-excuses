@@ -1,0 +1,232 @@
+/* Demonstração do painel do treinador. Só usa as variáveis de src/index.css (nada de cores soltas). */
+.demo {
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.demo-miolo {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 20px 16px 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.demo-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.demo-faixa {
+  padding: 12px 14px;
+  border: 1px solid var(--amber-border);
+  border-radius: var(--radius-card);
+  background: var(--amber-soft);
+  color: var(--amber-strong);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.demo-abas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.demo-abas .btn[aria-pressed='true'] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-on);
+}
+
+.demo-rolar {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.demo-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  min-width: 460px;
+}
+
+.demo-tabela--alunos {
+  min-width: 640px;
+}
+
+.demo-tabela th,
+.demo-tabela td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.demo-tabela thead th {
+  background: var(--surface);
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.demo-tabela tbody th {
+  font-weight: 600;
+}
+
+.demo-tabela tbody tr:last-child th,
+.demo-tabela tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.demo-aluno {
+  display: block;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.demo-objetivo {
+  display: block;
+  font-weight: 400;
+}
+
+.demo-estado {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: var(--radius-chip);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.demo-estado--atencao {
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
+  color: var(--danger-strong);
+}
+
+.demo-dica {
+  margin-top: 12px;
+}
+
+.demo-voltar {
+  margin-bottom: 8px;
+}
+
+.demo-bloco {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.demo-numeros {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.demo-numeros > div {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.demo-numeros dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.demo-numeros dd {
+  margin: 2px 0 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.demo-foco {
+  padding: 12px 14px;
+  border-radius: var(--radius-card);
+  background: var(--primary-soft);
+  line-height: 1.45;
+}
+
+.demo-avisos {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+}
+
+.demo-aviso {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+  border-radius: var(--radius-card);
+  line-height: 1.4;
+}
+
+.demo-aviso--atencao {
+  border-left-color: var(--danger-line);
+}
+
+.demo-aviso--info {
+  border-left-color: var(--amber);
+}
+
+.demo-aviso--positivo {
+  border-left-color: var(--success);
+}
+
+.demo-aviso span {
+  color: var(--muted);
+}
+
+.demo-campo {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.demo-campo select {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-weight: 400;
+}
+
+@media (min-width: 768px) {
+  .demo-miolo {
+    padding: 28px 32px 72px;
+  }
+  .demo-numeros {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .demo-tabela {
+    min-width: 0;
+  }
+}

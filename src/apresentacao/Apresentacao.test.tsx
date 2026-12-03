@@ -28,20 +28,20 @@ describe('Apresentação', () => {
   })
 
   it('diz o que a app é e mostra a ilustração animada', () => {
-    render(<Apresentacao onComecar={vi.fn()} onEntrar={vi.fn()} />)
+    render(<Apresentacao onComecar={vi.fn()} onEntrar={vi.fn()} onExperimentar={vi.fn()} />)
     expect(screen.getByRole('heading', { level: 1, name: /Sem desculpas/ })).toBeInTheDocument()
     expect(screen.getByRole('img', { name: /Ilustração animada/ })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Como funciona' })).toBeInTheDocument()
   })
 
   it('não inventa números, preços nem testemunhos', () => {
-    render(<Apresentacao onComecar={vi.fn()} onEntrar={vi.fn()} />)
+    render(<Apresentacao onComecar={vi.fn()} onEntrar={vi.fn()} onExperimentar={vi.fn()} />)
     const texto = document.body.textContent ?? ''
     expect(texto).not.toMatch(/€|\d+\s*(mil|utilizadores|clientes|avalia)/i)
   })
 
   it('mostra o endereço escrito e «Abrir o email» aponta para ele (e só para ele)', () => {
-    render(<Apresentacao onComecar={vi.fn()} onEntrar={vi.fn()} />)
+    render(<Apresentacao onComecar={vi.fn()} onEntrar={vi.fn()} onExperimentar={vi.fn()} />)
     expect(screen.getByText('noexcuses.training.app@gmail.com')).toBeInTheDocument()
     const ligacao = screen.getByRole('link', { name: 'Abrir o email' })
     expect(ligacao).toHaveAttribute('href', expect.stringMatching(/^mailto:noexcuses\.training\.app@gmail\.com\?/))
@@ -50,7 +50,7 @@ describe('Apresentação', () => {
 
   it('«Copiar endereço» copia o endereço e avisa', async () => {
     const utilizador = userEvent.setup()
-    render(<Apresentacao onComecar={vi.fn()} onEntrar={vi.fn()} />)
+    render(<Apresentacao onComecar={vi.fn()} onEntrar={vi.fn()} onExperimentar={vi.fn()} />)
     await utilizador.click(screen.getByRole('button', { name: 'Copiar endereço' }))
     expect(await navigator.clipboard.readText()).toBe('noexcuses.training.app@gmail.com')
     expect(screen.getByRole('button', { name: 'Endereço copiado' })).toBeInTheDocument()

@@ -27,7 +27,7 @@ function ContactoTreinadores({ endereco }: { endereco: string }) {
   return (
     <div className="apresentacao-contacto">
       <p>
-        Escreve-nos para: <strong className="apresentacao-endereco">{endereco}</strong>
+        Queres usá-lo com os teus alunos? Escreve-nos para: <strong className="apresentacao-endereco">{endereco}</strong>
       </p>
       <div className="apresentacao-acoes">
         <button type="button" className="btn" onClick={copiar}>
@@ -48,7 +48,16 @@ function ContactoTreinadores({ endereco }: { endereco: string }) {
  * Página que a pessoa vê antes de entrar (uma vez por telemóvel). Só diz o que a app já faz:
  * sem números de utilizadores, testemunhos nem preços inventados.
  */
-export function Apresentacao({ onComecar, onEntrar }: { onComecar: () => void; onEntrar: () => void }) {
+export function Apresentacao({
+  onComecar,
+  onEntrar,
+  onExperimentar,
+}: {
+  onComecar: () => void
+  onEntrar: () => void
+  /** Abre a demonstração do painel do treinador (alunos fictícios, sem conta). */
+  onExperimentar: () => void
+}) {
   const animacao = animacaoDoExercicio(EXERCICIO_DE_DESTAQUE)
 
   return (
@@ -76,6 +85,9 @@ export function Apresentacao({ onComecar, onEntrar }: { onComecar: () => void; o
             <div className="apresentacao-acoes">
               <button type="button" className="cta" onClick={onComecar}>
                 Começar
+              </button>
+              <button type="button" className="btn" onClick={onExperimentar}>
+                Sou treinador: experimentar
               </button>
               <button type="button" className="btn btn--ghost" onClick={onEntrar}>
                 Já tenho conta
@@ -175,9 +187,13 @@ export function Apresentacao({ onComecar, onEntrar }: { onComecar: () => void; o
           <span className="apresentacao-selo">Em construção</span>
           <h2 id="ap-treinadores">És treinador?</h2>
           <p>
-            Estamos a criar um painel para atribuíres planos aos teus clientes e veres quem cumpriu a semana, sem veres o
-            resto da vida deles. Procuramos treinadores para testar connosco.
+            Experimenta já o painel, sem criar conta, com 6 alunos inventados: vês a adesão, a força, o sono, o peso e a
+            comida de cada um, em tabelas e gráficos. O painel real, com os teus alunos e só com o consentimento deles,
+            está em construção e procuramos treinadores para o testar connosco.
           </p>
+          <button type="button" className="cta apresentacao-experimentar" onClick={onExperimentar}>
+            Experimentar já, sem conta
+          </button>
           {CONTACTO_TREINADORES ? <ContactoTreinadores endereco={CONTACTO_TREINADORES} /> : null}
         </section>
 
