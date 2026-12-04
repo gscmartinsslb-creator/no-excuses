@@ -18,6 +18,9 @@ test.describe('enviar sugestão ou erro', () => {
       await page.getByLabel('A tua mensagem').fill(`Sugestão número ${i} para a app.`)
       await page.getByRole('button', { name: 'Enviar' }).tap()
       await expect.poll(() => dados.sugestoes.length).toBe(i)
+      // Esperar que o envio acabe (a caixa fica vazia): senão o texto seguinte é escrito e logo apagado pela resposta.
+      await expect(page.getByLabel('A tua mensagem')).toHaveValue('')
+      await expect(page.getByRole('button', { name: 'Enviar' })).toBeEnabled()
     }
     await page.getByLabel('A tua mensagem').fill('Mais uma sugestão para hoje.')
     await page.getByRole('button', { name: 'Enviar' }).tap()
