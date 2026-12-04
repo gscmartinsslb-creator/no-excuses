@@ -23,9 +23,10 @@ describe('rascunhoDasRespostas (mudar o plano começa com as respostas atuais)',
     expect(rascunhoDasRespostas(RESPOSTAS, [2, 4]).corpo.saltar).toBe(true)
   })
 
-  it('com dados do corpo, vêm preenchidos e com o consentimento dado', () => {
+  it('com dados do corpo, vêm preenchidos mas o consentimento tem de ser dado outra vez (nunca vem marcado)', () => {
     const r = rascunhoDasRespostas({ ...RESPOSTAS, corpo: { idade: 30, alturaCm: 180, pesoKg: 80.5, sexo: 'masculino' } }, [2, 4])
-    expect(r.corpo).toEqual({ saltar: false, idade: '30', altura: '180', peso: '80,5', sexo: 'masculino', consentimento: true })
+    expect(r.corpo).toEqual({ saltar: false, idade: '30', altura: '180', peso: '80,5', sexo: 'masculino', consentimento: false })
+    expect(validarPasso('corpo', r)).not.toBeNull()
   })
 
   it('os dias vêm ordenados', () => {

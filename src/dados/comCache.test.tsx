@@ -217,3 +217,39 @@ describe('DadosComCache e o aviso', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 })
+
+describe('comCache: chaves', () => {
+  it('cada leitura guardada tem uma chave só sua (sem isto, sem internet uma leitura recebia os dados de outra)', async () => {
+    const { dados, armazem } = montar({}, armazemFalso())
+    await dados.carregarMetas()
+    await dados.carregarMetasDoPlano()
+    const nomes = [...armazem.dados.keys()].map((k) => k.split(':')[2])
+    expect(new Set(nomes).size).toBe(nomes.length)
+    expect(nomes).toHaveLength(2)
+  })
+
+  it('sem internet, o histórico de planos não recebe as metas de nutrição', async () => {
+    const armazem = armazemFalso()
+    const online = montar({ carregarMetas: async () => ({ ok: true, valor: { calorias: 2500, proteinaG: 160 } }) }, armazem)
+    await online.dados.carregarMetasDoPlano()
+    await online.dados.carregarMetas()
+    const offline = montar({ carregarMetasDoPlano: async () => SEM_REDE, carregarMetas: async () => SEM_REDE }, armazem)
+    const r = await offline.dados.carregarMetasDoPlano()
+    expect(r.ok && Array.isArray(r.valor)).toBe(true)
+  })
+
+  it('os «Recentes» da comida não ficam guardados (a chave mudava todos os dias e enchia o telemóvel)', async () => {
+    const { dados, armazem } = montar({}, armazemFalso())
+    await dados.carregarComidaRecente('2026-11-01')
+    expect([...armazem.dados.keys()].some((k) => k.includes('comida-recente'))).toBe(false)
+  })
+})
+
+describe('comCache: nomes únicos', () => {
+  it('nenhum nome de envolver() se repete no código', async () => {
+    const { default: fonte } = (await import('./comCache.ts?raw')) as { default: string }
+    const nomes = [...fonte.matchAll(/envolver\('([^']+)'/g)].map((m) => m[1])
+    expect(nomes.length).toBeGreaterThan(10)
+    expect(nomes.filter((n, i) => nomes.indexOf(n) !== i)).toEqual([])
+  })
+})

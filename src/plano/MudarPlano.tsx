@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react'
+import { dataIsoLisboa, diaIsoDaSemana } from '../lib/datas'
+import { useHoje } from '../lib/useHoje'
 import { usePlano, usePlanoAcoes } from './contexto'
 
 /** Secção «O teu plano» nas Definições: voltar ao questionário (já preenchido) para gerar um plano novo. */
@@ -9,6 +11,8 @@ export function MudarPlano() {
   const [aAbrir, setAAbrir] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const emCurso = useRef(false)
+  // A meta de cada semana é a do plano ativo na segunda-feira: mudar à segunda já conta nessa semana.
+  const eSegunda = diaIsoDaSemana(dataIsoLisboa(useHoje())) === 1
 
   if (!acoes) return null
 
@@ -40,7 +44,10 @@ export function MudarPlano() {
           <div className="remover-confirmacao">
             <p>
               O plano novo substitui o atual. Os exercícios que criaste e as mudanças que fizeste ao plano ficam no plano antigo. Os
-              treinos, séries, recordes, medalhas e XP ficam todos. A meta nova conta a partir da próxima segunda-feira.
+              treinos, séries, recordes, medalhas e XP ficam todos.{' '}
+              {eSegunda
+                ? 'Hoje é segunda-feira: a meta nova já conta esta semana.'
+                : 'A meta nova conta a partir da próxima segunda-feira.'}
             </p>
             <div className="form-acoes">
               <button type="button" className="btn" disabled={aAbrir} onClick={() => setAConfirmar(false)}>

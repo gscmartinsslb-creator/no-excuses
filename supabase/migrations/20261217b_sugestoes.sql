@@ -17,6 +17,47 @@ grant select on public.feedback_log to authenticated;
 create policy "feedback_log: ler os próprios" on public.feedback_log
   for select to authenticated using (user_id = (select auth.uid()));
 
+-- Reservar um lugar ANTES de enviar o email: insere a linha e conta as últimas 24 h já com ela.
+-- O bloqueio por pessoa faz com que pedidos em simultâneo esperem uns pelos outros
+-- (sem ele, 10 pedidos ao mesmo tempo viam todos "menos de 5" e saíam 10 emails).
+-- Devolve o id do lugar, ou null se já havia 5 (nesse caso não fica nada na tabela).
+create or replace function public.reserve_feedback_slot(p_user uuid)
+returns bigint
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_id bigint;
+  v_total integer;
+begin
+  perform pg_advisory_xact_lock(hashtext('feedback:' || p_user::text));
+  insert into public.feedback_log (user_id) values (p_user) returning id into v_id;
+  select count(*) into v_total from public.feedback_log
+   where user_id = p_user and created_at > now() - interval '24 hours';
+  if v_total > 5 then
+    delete from public.feedback_log where id = v_id;
+    return null;
+  end if;
+  return v_id;
+end $$;
+
+-- Se o email não sair, o lugar volta a ficar livre (só o da própria pessoa).
+create or replace function public.release_feedback_slot(p_id bigint, p_user uuid)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  delete from public.feedback_log where id = p_id and user_id = p_user;
+$$;
+
+-- Só o servidor (a função «sugestoes», com a chave de serviço) as usa.
+revoke execute on function public.reserve_feedback_slot(uuid) from public, anon, authenticated;
+revoke execute on function public.release_feedback_slot(bigint, uuid) from public, anon, authenticated;
+grant execute on function public.reserve_feedback_slot(uuid) to service_role;
+grant execute on function public.release_feedback_slot(bigint, uuid) to service_role;
+
 -- Exportar os dados passa a incluir as horas das sugestões enviadas.
 create or replace function public.export_my_data()
 returns jsonb

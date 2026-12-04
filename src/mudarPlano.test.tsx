@@ -81,3 +81,19 @@ describe('mudar o meu plano', () => {
     expect(screen.getByRole('heading', { name: 'Definições', level: 1 })).toBeInTheDocument()
   })
 })
+
+describe('quando conta a meta nova', () => {
+  it('a meio da semana: a partir da próxima segunda-feira', async () => {
+    const { user } = abrir() // terça 1/12
+    await user.click(await screen.findByRole('button', { name: 'Mudar o meu plano' }))
+    expect(screen.getByText(/A meta nova conta a partir da próxima segunda-feira/)).toBeInTheDocument()
+  })
+
+  it('à segunda-feira: já conta esta semana', async () => {
+    vi.setSystemTime(new Date('2026-12-07T12:00:00Z')) // segunda
+    const { user } = abrir()
+    await user.click(await screen.findByRole('button', { name: 'Mudar o meu plano' }))
+    expect(screen.getByText(/Hoje é segunda-feira: a meta nova já conta esta semana/)).toBeInTheDocument()
+    expect(screen.queryByText(/a partir da próxima segunda-feira/)).not.toBeInTheDocument()
+  })
+})

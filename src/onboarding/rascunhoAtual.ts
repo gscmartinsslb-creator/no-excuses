@@ -22,7 +22,7 @@ export function rascunhoDasRespostas(r: RespostasGuardadas, diasSemana: readonly
           altura: String(r.corpo.alturaCm),
           peso: comVirgula(r.corpo.pesoKg),
           sexo: r.corpo.sexo,
-          consentimento: true,
+          consentimento: false, // o consentimento é um ato novo: nunca vem marcado
         }
       : { saltar: true, idade: '', altura: '', peso: '', sexo: null, consentimento: false },
   }

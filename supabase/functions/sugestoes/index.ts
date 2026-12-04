@@ -4,7 +4,9 @@
 //  - No máximo 5 por pessoa em 24 horas (tabela feedback_log: guarda só a hora, nunca o texto).
 //  - Envio por SMTP do Gmail na porta 465 (as portas 25 e 587 estão bloqueadas nas Edge Functions).
 //  - Segredos só no painel do Supabase (Edge Functions → Secrets): GMAIL_USER e GMAIL_APP_PASSWORD.
-//  - Só regista o envio DEPOIS de o email sair; se falhar, a pessoa vê o erro e pode tentar outra vez.
+//  - Reserva o lugar ANTES de enviar (reserve_feedback_slot, com bloqueio por pessoa: pedidos em simultâneo
+//    não passam o limite); se o email não sair, liberta-o e a pessoa pode tentar outra vez.
+//  - Tempos limite curtos para o Gmail: se não responder, a pessoa vê o erro em segundos, não em minutos.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import nodemailer from 'npm:nodemailer@6.9.16'
 
@@ -50,18 +52,13 @@ Deno.serve(async (pedido) => {
     if (!tipo) return json({ erro: 'Escolhe se é uma sugestão ou um problema.' }, 400)
     if (texto.length < MIN || texto.length > MAX) return json({ erro: `A mensagem tem de ter entre ${MIN} e ${MAX} caracteres.` }, 400)
 
-    const desde = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
-    const { count, error: erroContagem } = await admin
-      .from('feedback_log')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', pessoa.id)
-      .gte('created_at', desde)
-    if (erroContagem) throw erroContagem
-    if ((count ?? 0) >= POR_DIA) return json({ erro: 'Já enviaste 5 mensagens hoje. Tenta amanhã.' }, 429)
-
     const utilizador = Deno.env.get('GMAIL_USER')
     const palavraPasse = Deno.env.get('GMAIL_APP_PASSWORD')
     if (!utilizador || !palavraPasse) return json({ erro: 'As sugestões ainda não estão ligadas.' }, 503)
+
+    const { data: lugar, error: erroReserva } = await admin.rpc('reserve_feedback_slot', { p_user: pessoa.id })
+    if (erroReserva) throw erroReserva
+    if (lugar === null) return json({ erro: `Já enviaste ${POR_DIA} mensagens hoje. Tenta amanhã.` }, 429)
 
     const { data: perfil } = await admin.from('profiles').select('display_name').eq('id', pessoa.id).maybeSingle()
     const email = pessoa.email ?? ''
@@ -74,6 +71,9 @@ Deno.serve(async (pedido) => {
       port: 465,
       secure: true,
       auth: { user: utilizador, pass: palavraPasse },
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 15_000,
     })
     try {
       await transporte.sendMail({
@@ -98,11 +98,10 @@ Deno.serve(async (pedido) => {
       })
     } catch (erro) {
       console.error('Envio do email falhou', erro)
+      await admin.rpc('release_feedback_slot', { p_id: lugar, p_user: pessoa.id })
       return json({ erro: 'Não foi possível enviar agora. Tenta mais tarde.' }, 502)
     }
 
-    const { error: erroRegisto } = await admin.from('feedback_log').insert({ user_id: pessoa.id })
-    if (erroRegisto) console.error('O email saiu mas o registo do limite falhou', erroRegisto)
     return json({ ok: true })
   } catch (erro) {
     console.error(erro)
