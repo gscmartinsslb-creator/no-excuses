@@ -1,4 +1,7 @@
 // Função de servidor "sugestoes" (Supabase Edge Function, Deno).
+// SEM USO desde 2026-12-04: o site guarda as sugestões na base de dados (função send_feedback,
+// migração 20261218_sugestoes_na_base.sql) porque a conta Gmail da app ficou bloqueada pela Google.
+// Fica aqui (e publicada) para se voltar a ligar o email mais tarde, se se quiser.
 // Quem tem sessão escreve uma sugestão ou um erro na app; esta função envia-a por email para o Gmail da app.
 //  - Só com sessão iniciada (a função faz a sua própria autenticação: verify_jwt desligado, como "lembretes").
 //  - No máximo 5 por pessoa em 24 horas (tabela feedback_log: guarda só a hora, nunca o texto).

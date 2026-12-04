@@ -430,15 +430,14 @@ export function criarDadosSupabase(cliente: SupabaseClient = supabase): Dados {
 
     enviarSugestao: (sugestao) =>
       executar(async () => {
-        const { error } = await cliente.functions.invoke('sugestoes', { body: sugestao })
-        if (!error) return { ok: true, valor: null }
-        // O servidor explica em PT o que correu mal (limite do dia, ainda não ligado…).
-        const contexto = (error as { context?: unknown }).context
-        if (contexto instanceof Response) {
-          const corpo = (await contexto.json().catch(() => null)) as { erro?: unknown } | null
-          if (typeof corpo?.erro === 'string') return { ok: false, erro: corpo.erro }
-        }
-        return { ok: false, erro: erroDaFuncao(error) }
+        // Fica guardada na base de dados (tabela feedback_messages); o dono da app lê-a no painel do Supabase.
+        const { error } = await cliente.rpc('send_feedback', {
+          p_kind: sugestao.tipo,
+          p_body: sugestao.texto,
+          p_context: sugestao.contexto,
+        })
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: null }
       }),
 
     obterChavePush: () =>

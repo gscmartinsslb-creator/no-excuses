@@ -12,7 +12,7 @@ import type { PerfilResumo, RespostasGuardadas, RespostasOnboarding, Resultado }
 /** Tudo o que o site pede à base de dados. Os testes substituem isto por uma versão falsa. */
 export type Dados = {
   carregarPerfil: () => Promise<Resultado<PerfilResumo>>
-  /** Envia uma sugestão ou um erro (o servidor manda-a por email para o Gmail da app). */
+  /** Envia uma sugestão ou um erro (fica guardada na base de dados; o dono da app lê-a no painel). */
   enviarSugestao: (sugestao: NovaSugestao) => Promise<Resultado<null>>
   /** As respostas do questionário que estão guardadas (para «Mudar o meu plano»); null se ainda não o fez. */
   carregarRespostas: () => Promise<Resultado<RespostasGuardadas | null>>

@@ -22,7 +22,7 @@ describe('Enviar sugestão ou erro', () => {
   it('diz o que vai junto antes de enviar', () => {
     abrir()
     expect(screen.getByRole('heading', { name: 'Enviar sugestão ou erro' })).toBeInTheDocument()
-    expect(screen.getByText(/o teu nome e email \(para te podermos responder\), a versão da app e o tipo de telemóvel/)).toBeInTheDocument()
+    expect(screen.getByText(/Fica guardada com a tua conta \(para te podermos responder\), junto com a versão da app e o tipo de telemóvel/)).toBeInTheDocument()
   })
 
   it('envia o tipo, o texto e o contexto, e limpa a caixa quando corre bem', async () => {
@@ -50,10 +50,11 @@ describe('Enviar sugestão ou erro', () => {
   })
 
   it('se o servidor recusar, mostra o erro e o texto fica na caixa', async () => {
-    const { user } = abrir({ enviarSugestao: async () => ({ ok: false, erro: 'Já enviaste 5 mensagens hoje. Tenta amanhã.' }) })
+    const limite = 'Já enviaste 5 mensagens nas últimas 24 horas. Tenta mais tarde.'
+    const { user } = abrir({ enviarSugestao: async () => ({ ok: false, erro: limite }) })
     await user.type(caixa(), 'Uma sugestão qualquer aqui.')
     await user.click(screen.getByRole('button', { name: 'Enviar' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Já enviaste 5 mensagens hoje. Tenta amanhã.')
+    expect(await screen.findByRole('alert')).toHaveTextContent(limite)
     expect(caixa()).toHaveValue('Uma sugestão qualquer aqui.')
   })
 

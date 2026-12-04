@@ -8,7 +8,7 @@ const TIPOS: ReadonlyArray<{ valor: TipoDeSugestao; texto: string }> = [
   { valor: 'problema', texto: 'Algo não funciona' },
 ]
 
-/** Secção das Definições: escrever uma sugestão ou um erro; o servidor envia-a por email para o Gmail da app. */
+/** Secção das Definições: escrever uma sugestão ou um erro; fica guardada na base de dados, ligada à conta. */
 export function EnviarSugestao() {
   const dados = useDados()
   const [tipo, setTipo] = useState<TipoDeSugestao>('sugestao')
@@ -92,7 +92,7 @@ export function EnviarSugestao() {
           ) : null}
         </div>
         <p className="muted">
-          Vai junto: o teu nome e email (para te podermos responder), a versão da app e o tipo de telemóvel.
+          Fica guardada com a tua conta (para te podermos responder), junto com a versão da app e o tipo de telemóvel.
         </p>
         {erroEnvio ? (
           <p className="alert alert--error" role="alert">

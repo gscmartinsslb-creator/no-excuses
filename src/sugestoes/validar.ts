@@ -3,7 +3,7 @@ export const MAX_SUGESTAO = 2000
 
 export type TipoDeSugestao = 'sugestao' | 'problema'
 
-/** O que vai para o servidor (e, por email, para o Gmail da app). */
+/** O que fica guardado na base de dados (função send_feedback). */
 export type NovaSugestao = {
   tipo: TipoDeSugestao
   texto: string

@@ -718,15 +718,16 @@ export async function simularDados(page: Page, opcoes: OpcoesDados = {}) {
     pedidosDePrivacidade.push('conta')
     return json(rota, null)
   })
-  // Sugestões: as 5 primeiras são aceites; a 6.ª é recusada pelo limite do dia (como no servidor).
+  // Sugestões (guardadas na base pela função send_feedback): as 5 primeiras são aceites;
+  // a 6.ª é recusada pelo limite de 24 horas (como na base de dados).
   const sugestoes: Array<Record<string, unknown>> = []
-  await page.route('**/functions/v1/sugestoes', (rota) => {
-    if (rota.request().method() === 'OPTIONS') return rota.fulfill({ status: 204, headers: cors })
-    const pronto = (status: number, corpo: unknown) =>
-      rota.fulfill({ status, headers: cors, contentType: 'application/json', body: JSON.stringify(corpo) })
-    if (sugestoes.length >= 5) return pronto(429, { erro: 'Já enviaste 5 mensagens hoje. Tenta amanhã.' })
-    sugestoes.push(corpoDe(rota))
-    return pronto(200, { ok: true })
+  await page.route('**/rest/v1/rpc/send_feedback', (rota) => {
+    if (sugestoes.length >= 5) {
+      return json(rota, { code: '54000', message: 'Já enviaste 5 mensagens nas últimas 24 horas. Tenta mais tarde.' }, 400)
+    }
+    const c = corpoDe(rota)
+    sugestoes.push({ tipo: c.p_kind, texto: c.p_body, contexto: c.p_context })
+    return json(rota, null)
   })
   await page.route('**/functions/v1/lembretes', (rota) => {
     if (rota.request().method() === 'OPTIONS') return rota.fulfill({ status: 204, headers: cors })

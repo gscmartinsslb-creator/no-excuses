@@ -21,7 +21,7 @@ test.describe('enviar sugestão ou erro', () => {
     }
     await page.getByLabel('A tua mensagem').fill('Mais uma sugestão para hoje.')
     await page.getByRole('button', { name: 'Enviar' }).tap()
-    await expect(page.getByRole('alert')).toHaveText('Já enviaste 5 mensagens hoje. Tenta amanhã.')
+    await expect(page.getByRole('alert')).toHaveText('Já enviaste 5 mensagens nas últimas 24 horas. Tenta mais tarde.')
     await expect(page.getByLabel('A tua mensagem')).toHaveValue('Mais uma sugestão para hoje.')
   })
 })

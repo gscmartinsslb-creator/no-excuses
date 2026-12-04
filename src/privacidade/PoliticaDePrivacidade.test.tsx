@@ -4,9 +4,10 @@ import { PoliticaDePrivacidade } from './PoliticaDePrivacidade'
 
 /* A política tem de refletir o que a app faz: cada serviço externo novo entra aqui. */
 describe('política de privacidade', () => {
-  it('explica para onde vão as sugestões e que o texto não fica na base de dados', () => {
+  it('diz que as sugestões ficam guardadas com a conta e já não vão por email', () => {
     render(<PoliticaDePrivacidade />)
-    expect(screen.getByText(/Google \(Gmail\), só se enviares uma sugestão ou um erro/)).toBeInTheDocument()
-    expect(screen.getByText(/guardamos só a hora de cada envio/)).toBeInTheDocument()
+    expect(screen.getByText(/Sugestões e erros que envias: o texto/)).toBeInTheDocument()
+    expect(screen.getByText(/Ficam guardados com a tua conta/)).toBeInTheDocument()
+    expect(screen.queryByText(/Gmail/)).not.toBeInTheDocument()
   })
 })
