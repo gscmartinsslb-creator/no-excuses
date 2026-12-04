@@ -1821,3 +1821,9 @@ body,
   color: var(--primary);
   text-decoration: none;
 }
+
+/* Os cartões das Definições que não tinham margem interior (o texto encostava à borda). */
+.card.preferencias,
+.pausa-card {
+  padding: 16px;
+}

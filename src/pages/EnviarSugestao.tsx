@@ -54,7 +54,7 @@ export function EnviarSugestao() {
       <h2 className="section-title" id="titulo-sugestao">
         Enviar sugestão ou erro
       </h2>
-      <form className="card preferencias" onSubmit={(e) => void enviar(e)} noValidate>
+      <form className="card card--padded" onSubmit={(e) => void enviar(e)} noValidate>
         <p>Alguma coisa não funciona, é confusa ou falta? Diz-nos: lemos tudo.</p>
         <fieldset className="aparencia">
           <legend>É uma…</legend>

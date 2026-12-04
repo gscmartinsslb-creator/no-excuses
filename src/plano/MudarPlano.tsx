@@ -35,7 +35,7 @@ export function MudarPlano() {
       <h2 className="section-title" id="titulo-plano">
         O teu plano
       </h2>
-      <div className="card pausa-card">
+      <div className="card card--padded">
         <p>
           {plano.diasPorSemana} treinos por semana. Mudaste de rotina, de objetivo ou de ginásio? Responde outra vez ao questionário
           e geramos um plano novo.
