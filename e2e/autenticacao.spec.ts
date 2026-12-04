@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { entrarComoUtilizador, simularServidorAuth } from './ajudas'
 
@@ -99,6 +100,54 @@ test.describe('sem sessão', () => {
     await expect(page.getByRole('alert')).toContainText('Convite inválido')
   })
 
+  test('depois de criar a conta dá para reenviar o email de confirmação (e passa a acessibilidade)', async ({ page }) => {
+    const reenvios: unknown[] = []
+    await page.route('https://api.pwnedpasswords.com/**', (rota) => rota.fulfill({ status: 200, body: '' }))
+    await page.route('**/auth/v1/signup*', (rota) =>
+      rota.fulfill({ status: 200, json: { id: 'u1', email: 'ana@exemplo.pt', confirmation_sent_at: new Date().toISOString() } }),
+    )
+    await page.route('**/auth/v1/resend*', (rota) => {
+      reenvios.push(rota.request().postDataJSON())
+      return rota.fulfill({ status: 200, json: {} })
+    })
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Criar conta', pressed: false }).tap()
+    await page.getByLabel('Nome').fill('Ana')
+    await page.getByLabel('Email').fill('ana@exemplo.pt')
+    await page.getByLabel('Palavra-passe').fill('segredo123')
+    await page.getByLabel('Código de convite').fill('abc12345')
+    await page.getByRole('button', { name: 'Criar a minha conta' }).tap()
+
+    await expect(page.getByRole('heading', { level: 1, name: 'Verifica o teu email' })).toBeVisible()
+    await expect(page.getByText(/Procura em Spam e em Promoções/)).toBeVisible()
+    await page.getByRole('button', { name: 'Reenviar o email de confirmação' }).tap()
+    await expect(page.getByText(/Enviámos outra vez o email para ana@exemplo\.pt/)).toBeVisible()
+    await expect(page.getByRole('button', { name: /daqui a 1 minuto/ })).toBeDisabled()
+    expect(reenvios).toEqual([expect.objectContaining({ type: 'signup', email: 'ana@exemplo.pt' })])
+
+    const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+    expect(axe.violations).toEqual([])
+  })
+
+  test('entrar sem ter confirmado o email oferece reenviá-lo', async ({ page }) => {
+    let reenvios = 0
+    await page.route('**/auth/v1/token*', (rota) =>
+      rota.fulfill({ status: 400, json: { code: 400, error_code: 'email_not_confirmed', msg: 'Email not confirmed' } }),
+    )
+    await page.route('**/auth/v1/resend*', (rota) => {
+      reenvios += 1
+      return rota.fulfill({ status: 200, json: {} })
+    })
+    await page.goto('/')
+    await page.getByLabel('Email').fill('ana@exemplo.pt')
+    await page.getByLabel('Palavra-passe').fill('segredo123')
+    await page.getByRole('button', { name: 'Entrar na conta' }).tap()
+    await expect(page.getByRole('alert')).toContainText('Ainda não confirmaste o email')
+    await page.getByRole('button', { name: 'Reenviar o email de confirmação' }).tap()
+    await expect(page.getByRole('status')).toContainText('Enviámos outra vez o email')
+    expect(reenvios).toBe(1)
+  })
+
   test('recuperar palavra-passe dá sempre a mesma resposta', async ({ page }) => {
     await page.goto('/')
     await page.getByRole('button', { name: 'Esqueci-me da palavra-passe' }).tap()
@@ -139,7 +188,10 @@ test.describe('com sessão', () => {
   test('terminar sessão volta ao ecrã de entrada e não deixa voltar atrás', async ({ page }) => {
     await page.goto('/#/definicoes')
     await expect(page.getByText('Sessão iniciada como Teste.')).toBeVisible()
+    const saida = page.waitForRequest('**/auth/v1/logout*')
     await page.getByRole('button', { name: 'Terminar sessão' }).tap()
+    // Só este aparelho: sair aqui não pode tirar a sessão do telemóvel (antes saía em todos).
+    expect(new URL((await saida).url()).searchParams.get('scope')).toBe('local')
     await expect(page.getByRole('heading', { level: 1, name: 'Entra na tua conta' })).toBeVisible()
 
     await page.goto('/#/treino')

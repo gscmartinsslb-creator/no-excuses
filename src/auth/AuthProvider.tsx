@@ -47,7 +47,10 @@ export function AuthProvider({ api = supabase.auth, children }: { api?: AuthApi;
     async (email: string, senha: string): Promise<ResultadoAuth> => {
       try {
         const { error } = await api.signInWithPassword({ email: email.trim(), password: senha })
-        return error ? { ok: false, erro: traduzirErro(error) } : { ok: true }
+        if (!error) return { ok: true }
+        return error.code === 'email_not_confirmed'
+          ? { ok: false, erro: traduzirErro(error), porConfirmar: true }
+          : { ok: false, erro: traduzirErro(error) }
       } catch (erro) {
         return { ok: false, erro: traduzirErro(erro) }
       }
@@ -95,6 +98,23 @@ export function AuthProvider({ api = supabase.auth, children }: { api?: AuthApi;
     [api],
   )
 
+  const reenviarConfirmacao = useCallback(
+    async (email: string): Promise<ResultadoAuth> => {
+      try {
+        const limpo = email.trim()
+        const { error } = await api.resend({ type: 'signup', email: limpo, options: { emailRedirectTo: enderecoDoSite() } })
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return {
+          ok: true,
+          mensagem: `Enviámos outra vez o email para ${limpo}. Pode demorar uns minutos; procura também em Spam e em Promoções.`,
+        }
+      } catch (erro) {
+        return { ok: false, erro: traduzirErro(erro) }
+      }
+    },
+    [api],
+  )
+
   const definirNovaSenha = useCallback(
     async (senha: string): Promise<ResultadoAuth> => {
       try {
@@ -110,7 +130,8 @@ export function AuthProvider({ api = supabase.auth, children }: { api?: AuthApi;
   )
 
   const sair = useCallback(async () => {
-    await api.signOut()
+    // Só neste aparelho: por omissão o Supabase termina a sessão em TODOS (o telemóvel saía quando se saía no PC).
+    await api.signOut({ scope: 'local' })
   }, [api])
 
   const estado = useMemo<EstadoAuth>(() => {
@@ -121,8 +142,8 @@ export function AuthProvider({ api = supabase.auth, children }: { api?: AuthApi;
   }, [carregou, aRecuperar, sessao])
 
   const valor = useMemo<Auth>(
-    () => ({ estado, entrar, registar, pedirRecuperacao, definirNovaSenha, sair }),
-    [estado, entrar, registar, pedirRecuperacao, definirNovaSenha, sair],
+    () => ({ estado, entrar, registar, pedirRecuperacao, reenviarConfirmacao, definirNovaSenha, sair }),
+    [estado, entrar, registar, pedirRecuperacao, reenviarConfirmacao, definirNovaSenha, sair],
   )
 
   return <AuthContext.Provider value={valor}>{children}</AuthContext.Provider>

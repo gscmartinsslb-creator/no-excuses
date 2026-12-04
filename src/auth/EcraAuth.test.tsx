@@ -179,6 +179,89 @@ describe('Criar conta', () => {
   })
 })
 
+describe('Reenviar o email de confirmação', () => {
+  async function criarConta(parcial: Partial<Auth> = {}) {
+    const resultado = abrir(parcial)
+    const { user } = resultado
+    await user.click(screen.getByRole('button', { name: 'Criar conta', pressed: false }))
+    await user.type(screen.getByLabelText('Nome'), 'Ana')
+    await user.type(screen.getByLabelText('Email'), ' ana@exemplo.pt ')
+    await user.type(screen.getByLabelText('Palavra-passe'), 'segredo123')
+    await user.type(screen.getByLabelText('Código de convite'), 'abc12345')
+    await user.click(screen.getByRole('button', { name: 'Criar a minha conta' }))
+    await screen.findByRole('heading', { level: 1, name: 'Verifica o teu email' })
+    return resultado
+  }
+
+  it('depois de criar a conta, explica o spam e deixa reenviar para o mesmo email', async () => {
+    const { auth, user } = await criarConta()
+    expect(screen.getByText(/Procura em Spam e em Promoções/)).toBeInTheDocument()
+    expect(screen.getByText(/pede um código novo a quem te convidou/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Reenviar o email de confirmação' }))
+    expect(auth.reenviarConfirmacao).toHaveBeenCalledWith('ana@exemplo.pt')
+    expect(await screen.findByText('Enviámos outra vez o email.')).toBeInTheDocument()
+  })
+
+  it('depois de reenviar, espera um minuto antes de deixar pedir outra vez', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const { auth, user } = await criarConta()
+      await user.click(screen.getByRole('button', { name: 'Reenviar o email de confirmação' }))
+      const espera = await screen.findByRole('button', { name: /daqui a 1 minuto/ })
+      expect(espera).toBeDisabled()
+      await user.click(espera)
+      expect(auth.reenviarConfirmacao).toHaveBeenCalledTimes(1)
+
+      await act(async () => {
+        vi.advanceTimersByTime(60_000)
+      })
+      expect(screen.getByRole('button', { name: 'Reenviar o email de confirmação' })).toBeEnabled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('mostra o erro se o reenvio falhar', async () => {
+    const { user } = await criarConta({
+      reenviarConfirmacao: async () => ({ ok: false, erro: 'Já foram enviados emails a mais.' }),
+    })
+    await user.click(screen.getByRole('button', { name: 'Reenviar o email de confirmação' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('emails a mais')
+    expect(screen.getByRole('button', { name: 'Reenviar o email de confirmação' })).toBeEnabled()
+  })
+
+  it('não oferece reenviar depois de pedir a recuperação da palavra-passe', async () => {
+    const { user } = abrir()
+    await user.click(screen.getByRole('button', { name: 'Esqueci-me da palavra-passe' }))
+    await user.type(screen.getByLabelText('Email'), 'ana@exemplo.pt')
+    await user.click(screen.getByRole('button', { name: 'Enviar link' }))
+    await screen.findByRole('status')
+    expect(screen.queryByRole('button', { name: /Reenviar/ })).not.toBeInTheDocument()
+  })
+
+  it('ao entrar sem ter confirmado, oferece reenviar o email', async () => {
+    const { auth, user } = abrir({
+      entrar: async () => ({ ok: false, erro: 'Ainda não confirmaste o email.', porConfirmar: true }),
+    })
+    await user.type(screen.getByLabelText('Email'), 'ana@exemplo.pt')
+    await user.type(screen.getByLabelText('Palavra-passe'), 'segredo123')
+    await user.click(screen.getByRole('button', { name: 'Entrar na conta' }))
+    await user.click(await screen.findByRole('button', { name: 'Reenviar o email de confirmação' }))
+    expect(auth.reenviarConfirmacao).toHaveBeenCalledWith('ana@exemplo.pt')
+    expect(await screen.findByRole('status')).toHaveTextContent('Enviámos outra vez o email.')
+  })
+
+  it('com a palavra-passe errada não oferece reenviar', async () => {
+    const { user } = abrir({ entrar: async () => ({ ok: false, erro: 'Email ou palavra-passe incorretos.' }) })
+    await user.type(screen.getByLabelText('Email'), 'ana@exemplo.pt')
+    await user.type(screen.getByLabelText('Palavra-passe'), 'errada123')
+    await user.click(screen.getByRole('button', { name: 'Entrar na conta' }))
+    await screen.findByRole('alert')
+    expect(screen.queryByRole('button', { name: /Reenviar/ })).not.toBeInTheDocument()
+  })
+})
+
 describe('Recuperar palavra-passe', () => {
   it('pede só o email e mostra a mensagem neutra', async () => {
     const { auth, user } = abrir()

@@ -1,5 +1,5 @@
 import { Dumbbell } from 'lucide-react'
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { PoliticaDePrivacidade } from '../privacidade/PoliticaDePrivacidade'
 import { Campo } from './Campo'
 import { useAuth } from './contexto'
@@ -15,6 +15,9 @@ import {
 
 type Modo = 'entrar' | 'criar' | 'recuperar'
 type Erros = Partial<Record<'email' | 'senha' | 'nome' | 'convite', string>>
+
+/** Depois de reenviar, o Supabase só aceita outro pedido para o mesmo email ao fim de ~60 s. */
+export const ESPERA_REENVIO_MS = 60_000
 
 const TITULOS: Readonly<Record<Modo, { titulo: string; texto: string }>> = {
   entrar: { titulo: 'Entra na tua conta', texto: 'Continua de onde ficaste.' },
@@ -35,6 +38,20 @@ export function EcraAuth({ modoInicial = 'entrar' }: { modoInicial?: 'entrar' | 
   const [aEnviar, setAEnviar] = useState(false)
   // Marca imediata contra toques muito rápidos (o estado só atualiza entre eventos).
   const emCurso = useRef(false)
+  // Email cuja confirmação se pode reenviar (depois de criar a conta, ou ao entrar sem a ter confirmado).
+  const [reenviarPara, setReenviarPara] = useState<string | null>(null)
+  const [reenvio, setReenvio] = useState<{ tipo: 'ok' | 'erro'; texto: string } | null>(null)
+  const [aReenviar, setAReenviar] = useState(false)
+  const [emEspera, setEmEspera] = useState(false)
+  const reenvioEmCurso = useRef(false)
+  const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(
+    () => () => {
+      if (temporizador.current) clearTimeout(temporizador.current)
+    },
+    [],
+  )
 
   function mudarModo(novo: Modo) {
     setModo(novo)
@@ -42,7 +59,47 @@ export function EcraAuth({ modoInicial = 'entrar' }: { modoInicial?: 'entrar' | 
     setErroGeral(null)
     setSucesso(null)
     setSenha('')
+    setReenviarPara(null)
+    setReenvio(null)
   }
+
+  async function reenviar() {
+    if (!reenviarPara || reenvioEmCurso.current || emEspera) return
+    reenvioEmCurso.current = true
+    setAReenviar(true)
+    setReenvio(null)
+    try {
+      const resultado = await auth.reenviarConfirmacao(reenviarPara)
+      if (!resultado.ok) {
+        setReenvio({ tipo: 'erro', texto: resultado.erro })
+        return
+      }
+      setReenvio({ tipo: 'ok', texto: resultado.mensagem ?? 'Enviámos outra vez o email.' })
+      setEmEspera(true)
+      temporizador.current = setTimeout(() => setEmEspera(false), ESPERA_REENVIO_MS)
+    } finally {
+      reenvioEmCurso.current = false
+      setAReenviar(false)
+    }
+  }
+
+  const blocoReenvio = reenviarPara ? (
+    <div className="auth-form">
+      <button type="button" className="btn" onClick={() => void reenviar()} disabled={aReenviar || emEspera}>
+        {aReenviar ? 'A enviar…' : emEspera ? 'Podes pedir outra vez daqui a 1 minuto' : 'Reenviar o email de confirmação'}
+      </button>
+      {reenvio?.tipo === 'ok' ? (
+        <p className="alert alert--success" role="status">
+          {reenvio.texto}
+        </p>
+      ) : null}
+      {reenvio?.tipo === 'erro' ? (
+        <p className="alert alert--error" role="alert">
+          {reenvio.texto}
+        </p>
+      ) : null}
+    </div>
+  ) : null
 
   async function submeter(evento: FormEvent) {
     evento.preventDefault()
@@ -65,6 +122,8 @@ export function EcraAuth({ modoInicial = 'entrar' }: { modoInicial?: 'entrar' | 
     }
     setErros(novos)
     setErroGeral(null)
+    setReenviarPara(null)
+    setReenvio(null)
     if (Object.keys(novos).length > 0) return
 
     emCurso.current = true
@@ -83,8 +142,10 @@ export function EcraAuth({ modoInicial = 'entrar' }: { modoInicial?: 'entrar' | 
 
       if (!resultado.ok) {
         setErroGeral(resultado.erro)
+        if (resultado.porConfirmar) setReenviarPara(email.trim())
       } else if (resultado.mensagem) {
         setSucesso(resultado.mensagem)
+        if (modo === 'criar') setReenviarPara(email.trim())
       }
     } finally {
       emCurso.current = false
@@ -110,6 +171,17 @@ export function EcraAuth({ modoInicial = 'entrar' }: { modoInicial?: 'entrar' | 
             <p className="alert alert--success" role="status">
               {sucesso}
             </p>
+            {reenviarPara ? (
+              <>
+                <p className="muted">
+                  Não chegou? Procura em Spam e em Promoções. Se o link já não funcionar, pede outro aqui em baixo.
+                </p>
+                {blocoReenvio}
+                <p className="muted">
+                  Enganaste-te no email? O convite já ficou gasto nesta conta: pede um código novo a quem te convidou.
+                </p>
+              </>
+            ) : null}
             <button type="button" className="btn" onClick={() => mudarModo('entrar')}>
               Voltar a entrar
             </button>
@@ -200,6 +272,8 @@ export function EcraAuth({ modoInicial = 'entrar' }: { modoInicial?: 'entrar' | 
                       : 'Enviar link'}
               </button>
             </form>
+
+            {modo === 'entrar' ? blocoReenvio : null}
 
             {modo === 'entrar' ? (
               <button type="button" className="btn btn--ghost" onClick={() => mudarModo('recuperar')}>

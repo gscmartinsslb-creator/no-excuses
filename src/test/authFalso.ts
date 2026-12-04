@@ -10,6 +10,9 @@ export function authFalso(parcial: Partial<Auth> = {}): Auth {
     pedirRecuperacao: vi
       .fn<Auth['pedirRecuperacao']>()
       .mockResolvedValue({ ok: true, mensagem: 'Se existir uma conta, enviámos um link.' }),
+    reenviarConfirmacao: vi
+      .fn<Auth['reenviarConfirmacao']>()
+      .mockResolvedValue({ ok: true, mensagem: 'Enviámos outra vez o email.' }),
     definirNovaSenha: vi.fn<Auth['definirNovaSenha']>().mockResolvedValue({ ok: true }),
     sair: vi.fn<Auth['sair']>().mockResolvedValue(undefined),
     ...parcial,

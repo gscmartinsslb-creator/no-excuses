@@ -27,6 +27,7 @@ function montar(sessaoInicial: Session | null = null) {
     signUp: vi.fn().mockResolvedValue({ data: {}, error: null }),
     resetPasswordForEmail: vi.fn().mockResolvedValue({ data: {}, error: null }),
     updateUser: vi.fn().mockResolvedValue({ data: {}, error: null }),
+    resend: vi.fn().mockResolvedValue({ data: {}, error: null }),
     signOut: vi.fn().mockResolvedValue({ error: null }),
   }
   const api = mocks as unknown as AuthApi
@@ -183,5 +184,64 @@ describe('recuperar e sair', () => {
       await result.current.sair()
     })
     expect(mocks.signOut).toHaveBeenCalledTimes(1)
+    // Só neste aparelho: sair no PC não pode tirar a sessão do telemóvel.
+    expect(mocks.signOut).toHaveBeenCalledWith({ scope: 'local' })
+  })
+})
+
+describe('email por confirmar', () => {
+  it('ao entrar, marca a conta como por confirmar', async () => {
+    const { result, mocks } = montar()
+    mocks.signInWithPassword.mockResolvedValue({ data: {}, error: { code: 'email_not_confirmed', message: 'x' } })
+    let resposta: unknown
+    await act(async () => {
+      resposta = await result.current.entrar('ana@exemplo.pt', 'segredo123')
+    })
+    expect(resposta).toEqual({ ok: false, erro: expect.stringMatching(/confirmaste o email/), porConfirmar: true })
+  })
+
+  it('outros erros não oferecem reenviar', async () => {
+    const { result, mocks } = montar()
+    mocks.signInWithPassword.mockResolvedValue({ data: {}, error: { code: 'invalid_credentials', message: 'x' } })
+    let resposta: unknown
+    await act(async () => {
+      resposta = await result.current.entrar('ana@exemplo.pt', 'segredo123')
+    })
+    expect(resposta).not.toHaveProperty('porConfirmar')
+  })
+
+  it('reenvia o email de confirmação com o endereço do site', async () => {
+    const { result, mocks } = montar()
+    let resposta: { ok: boolean; mensagem?: string } | undefined
+    await act(async () => {
+      resposta = await result.current.reenviarConfirmacao('  ana@exemplo.pt ')
+    })
+    expect(mocks.resend).toHaveBeenCalledWith({
+      type: 'signup',
+      email: 'ana@exemplo.pt',
+      options: { emailRedirectTo: expect.any(String) },
+    })
+    expect(resposta?.ok).toBe(true)
+    expect(resposta?.mensagem).toMatch(/ana@exemplo\.pt.*Spam/)
+  })
+
+  it('traduz o limite de envios ao reenviar', async () => {
+    const { result, mocks } = montar()
+    mocks.resend.mockResolvedValue({ data: {}, error: { code: 'over_email_send_rate_limit', message: 'x' } })
+    let resposta: unknown
+    await act(async () => {
+      resposta = await result.current.reenviarConfirmacao('ana@exemplo.pt')
+    })
+    expect(resposta).toMatchObject({ ok: false, erro: expect.stringMatching(/emails a mais/) })
+  })
+
+  it('reenviar sem rede não rebenta', async () => {
+    const { result, mocks } = montar()
+    mocks.resend.mockRejectedValue(new TypeError('Failed to fetch'))
+    let resposta: unknown
+    await act(async () => {
+      resposta = await result.current.reenviarConfirmacao('ana@exemplo.pt')
+    })
+    expect(resposta).toEqual({ ok: false, erro: 'Sem ligação à internet. Tenta outra vez.' })
   })
 })

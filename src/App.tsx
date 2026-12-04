@@ -5,6 +5,7 @@ import { Header } from './components/Header'
 import { TabBar } from './components/TabBar'
 import { dataIsoLisboa } from './lib/datas'
 import { useHoje } from './lib/useHoje'
+import { useSincronizarLembretes } from './lembretes/sincronizar'
 import { BemEstar } from './pages/BemEstar'
 import { Comida } from './pages/Comida'
 import { Conquistas } from './pages/Conquistas'
@@ -48,6 +49,7 @@ export default function App({ hoje: hojeFixo, inicio }: { hoje?: Date; inicio?: 
   const plano = usePlano()
   const hojeIso = dataIsoLisboa(data)
   useMudancaDeEcra()
+  useSincronizarLembretes()
 
   return (
     <ProgressoProvider hoje={hojeIso} meta={plano.diasPorSemana} inicio={inicio ?? hojeIso}>
