@@ -74,11 +74,39 @@ describe('mudar o meu plano', () => {
     expect(await screen.findByRole('navigation', { name: 'Navegação principal' })).toBeInTheDocument()
   })
 
-  it('se as respostas não carregarem, explica e não abre o questionário', async () => {
+  it('se as respostas não carregarem, explica, não abre o questionário e «Voltar» regressa às Definições', async () => {
     const { user } = abrir({ carregarRespostas: async () => ({ ok: false, erro: 'Sem ligação.' }) })
     await abrirQuestionario(user)
     expect(await screen.findByRole('alert')).toHaveTextContent('Sem ligação.')
-    expect(screen.getByRole('heading', { name: 'Definições', level: 1 })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Confirmar e começar' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Voltar' }))
+    expect(await screen.findByRole('heading', { name: 'Definições', level: 1 })).toBeInTheDocument()
+  })
+
+  it('o questionário abre dentro da app: o descanso entre séries continua a contar', async () => {
+    localStorage.setItem('no-excuses:descanso', JSON.stringify({ fimEm: Date.now() + 60_000, total: 90 }))
+    const { user } = abrir()
+    expect(await screen.findByRole('timer')).toBeInTheDocument()
+    await abrirQuestionario(user)
+    expect(await screen.findByRole('radio', { name: /Ganhar força/ })).toBeChecked()
+    expect(screen.getByRole('timer')).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Navegação principal' })).toBeInTheDocument()
+    localStorage.removeItem('no-excuses:descanso')
+  })
+
+  it('confirmar não volta a carregar a conta: só o plano e o progresso', async () => {
+    const { user, dados } = abrir()
+    await screen.findByRole('button', { name: 'Mudar o meu plano' })
+    const perfisAntes = vi.mocked(dados.carregarPerfil).mock.calls.length
+    const planosAntes = vi.mocked(dados.carregarPlanoAtivo).mock.calls.length
+    const metasAntes = vi.mocked(dados.carregarMetasDoPlano).mock.calls.length
+    await abrirQuestionario(user)
+    for (let i = 0; i < 6; i++) await user.click(await screen.findByRole('button', { name: 'Continuar' }))
+    await user.click(await screen.findByRole('button', { name: 'Confirmar e começar' }))
+    expect(await screen.findByRole('navigation', { name: 'Navegação principal' })).toBeInTheDocument()
+    await vi.waitFor(() => expect(vi.mocked(dados.carregarPlanoAtivo).mock.calls.length).toBe(planosAntes + 1))
+    expect(vi.mocked(dados.carregarMetasDoPlano).mock.calls.length).toBeGreaterThan(metasAntes)
+    expect(vi.mocked(dados.carregarPerfil).mock.calls.length).toBe(perfisAntes)
   })
 })
 

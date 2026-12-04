@@ -13,6 +13,7 @@ import { Hoje } from './pages/Hoje'
 import { Motivacao } from './pages/Motivacao'
 import { Treino } from './pages/Treino'
 import { usePlano } from './plano/contexto'
+import { QuestionarioMudarPlano } from './plano/QuestionarioMudarPlano'
 import { ProgressoProvider } from './progresso/ProgressoProvider'
 import { DescansoProvider } from './treino/DescansoProvider'
 import { TemporizadorDescanso } from './treino/TemporizadorDescanso'
@@ -26,6 +27,7 @@ const TITULOS: Readonly<Record<string, string>> = {
   '/motivacao': 'Motivação',
   '/conquistas': 'Conquistas',
   '/definicoes': 'Definições',
+  '/mudar-plano': 'Mudar o meu plano',
 }
 
 /** Atualiza o título do separador e volta ao topo quando mudas de ecrã. */
@@ -62,6 +64,7 @@ export default function App({ hoje: hojeFixo, inicio }: { hoje?: Date; inicio?: 
             <Route path="/motivacao" element={<Motivacao hoje={data} />} />
             <Route path="/conquistas" element={<Conquistas />} />
             <Route path="/definicoes" element={<Definicoes />} />
+            <Route path="/mudar-plano" element={<QuestionarioMudarPlano />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>

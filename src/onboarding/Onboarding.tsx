@@ -49,9 +49,14 @@ type Props = {
   inicial?: Rascunho
   /** Com isto aparece «Cancelar» em todos os passos (só em «Mudar o meu plano»: na 1.ª vez não há para onde voltar). */
   aoCancelar?: () => void
+  /**
+   * Dentro da app (em «Mudar o meu plano»): sem ecrã próprio nem logótipo, porque o cabeçalho, os separadores
+   * e o descanso entre séries continuam à volta. Na 1.ª vez (sem plano ainda) ocupa o ecrã todo.
+   */
+  embutido?: boolean
 }
 
-export function Onboarding({ aoConcluir, inicial, aoCancelar }: Props) {
+export function Onboarding({ aoConcluir, inicial, aoCancelar, embutido = false }: Props) {
   const dados = useDados()
   const [indice, setIndice] = useState(0)
   const [rascunho, setRascunho] = useState<Rascunho>(() => inicial ?? rascunhoVazio())
@@ -118,15 +123,8 @@ export function Onboarding({ aoConcluir, inicial, aoCancelar }: Props) {
   const errosCorpo = tentou ? validarCorpo(rascunho.corpo) : {}
   const mostrarErroGeral = tentou && erroPasso !== null && passo !== 'corpo'
 
-  return (
-    <div className="app">
-      <main className="wizard">
-        <span className="wordmark">
-          <span className="wordmark-mark" aria-hidden="true">
-            <Dumbbell size={16} strokeWidth={2.5} />
-          </span>
-          No Excuses
-        </span>
+  const conteudo = (
+    <>
 
         <ProgressBar
           label="Progresso do questionário"
@@ -390,6 +388,21 @@ export function Onboarding({ aoConcluir, inicial, aoCancelar }: Props) {
             Cancelar
           </button>
         ) : null}
+    </>
+  )
+
+  if (embutido) return <div className="wizard wizard--embutido">{conteudo}</div>
+
+  return (
+    <div className="app">
+      <main className="wizard">
+        <span className="wordmark">
+          <span className="wordmark-mark" aria-hidden="true">
+            <Dumbbell size={16} strokeWidth={2.5} />
+          </span>
+          No Excuses
+        </span>
+        {conteudo}
       </main>
     </div>
   )

@@ -22,8 +22,8 @@ export type PlanoAcoes = {
   reordenarExerciciosDoDia: (diaId: string, idsPelaOrdemNova: readonly string[]) => Promise<Resultado<null>>
   /** Tira qualquer exercício do plano (o histórico fica). */
   removerExercicioDoPlano: (exercicioDoPlanoId: string) => Promise<Resultado<null>>
-  /** Abre o questionário já preenchido para gerar um plano novo (o atual fica guardado como antigo). */
-  mudarPlano: () => Promise<Resultado<null>>
+  /** Volta a ler o plano ativo (depois de «Mudar o meu plano» gravar um plano novo), sem fechar a app. */
+  recarregarPlano: () => Promise<Resultado<null>>
 }
 
 export const PlanoAcoesContext = createContext<PlanoAcoes | null>(null)

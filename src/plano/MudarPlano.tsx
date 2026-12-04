@@ -1,34 +1,22 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { dataIsoLisboa, diaIsoDaSemana } from '../lib/datas'
 import { useHoje } from '../lib/useHoje'
 import { usePlano, usePlanoAcoes } from './contexto'
 
-/** Secção «O teu plano» nas Definições: voltar ao questionário (já preenchido) para gerar um plano novo. */
+/**
+ * Secção «O teu plano» nas Definições: depois de confirmar, abre o ecrã #/mudar-plano
+ * (o questionário já preenchido, dentro da app) para gerar um plano novo.
+ */
 export function MudarPlano() {
   const plano = usePlano()
   const acoes = usePlanoAcoes()
+  const navigate = useNavigate()
   const [aConfirmar, setAConfirmar] = useState(false)
-  const [aAbrir, setAAbrir] = useState(false)
-  const [erro, setErro] = useState<string | null>(null)
-  const emCurso = useRef(false)
   // A meta de cada semana é a do plano ativo na segunda-feira: mudar à segunda já conta nessa semana.
   const eSegunda = diaIsoDaSemana(dataIsoLisboa(useHoje())) === 1
 
   if (!acoes) return null
-
-  async function continuar() {
-    if (emCurso.current || !acoes) return
-    emCurso.current = true
-    setAAbrir(true)
-    setErro(null)
-    try {
-      const r = await acoes.mudarPlano()
-      if (!r.ok) setErro(r.erro)
-    } finally {
-      emCurso.current = false
-      setAAbrir(false)
-    }
-  }
 
   return (
     <section aria-labelledby="titulo-plano" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -50,11 +38,11 @@ export function MudarPlano() {
                 : 'A meta nova conta a partir da próxima segunda-feira.'}
             </p>
             <div className="form-acoes">
-              <button type="button" className="btn" disabled={aAbrir} onClick={() => setAConfirmar(false)}>
+              <button type="button" className="btn" onClick={() => setAConfirmar(false)}>
                 Não mudar
               </button>
-              <button type="button" className="btn btn--primary" disabled={aAbrir} onClick={() => void continuar()}>
-                {aAbrir ? 'A abrir…' : 'Continuar'}
+              <button type="button" className="btn btn--primary" onClick={() => navigate('/mudar-plano')}>
+                Continuar
               </button>
             </div>
           </div>
@@ -63,11 +51,6 @@ export function MudarPlano() {
             Mudar o meu plano
           </button>
         )}
-        {erro ? (
-          <p className="alert alert--error" role="alert">
-            {erro}
-          </p>
-        ) : null}
       </div>
     </section>
   )

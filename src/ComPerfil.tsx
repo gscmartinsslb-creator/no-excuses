@@ -3,8 +3,6 @@ import App from './App'
 import { useAuth } from './auth/contexto'
 import { useDados } from './dados/contexto'
 import { Onboarding } from './onboarding/Onboarding'
-import type { Rascunho } from './onboarding/rascunho'
-import { rascunhoDasRespostas } from './onboarding/rascunhoAtual'
 import { PlanoAcoesContext, PlanoContext, type PlanoAcoes } from './plano/contexto'
 import type { Plano } from './plano/tipos'
 
@@ -13,8 +11,8 @@ type Estado =
   | { tipo: 'erro'; erro: string }
   | { tipo: 'questionario'; inicio: string }
   | { tipo: 'pronto'; plano: Plano; inicio: string }
-  /** «Mudar o meu plano»: o questionário com as respostas atuais; cancelar volta ao plano que já existia. */
-  | { tipo: 'mudar-plano'; plano: Plano; inicio: string; inicial: Rascunho }
+// «Mudar o meu plano» já não é um estado daqui: é o ecrã #/mudar-plano DENTRO da app
+// (plano/QuestionarioMudarPlano.tsx), para não desligar o descanso entre séries nem o resto da app.
 
 /**
  * Depois do login: vê se a pessoa já fez o questionário.
@@ -106,17 +104,7 @@ export function ComPerfil() {
         if (!r.ok) return r
         return depoisDeMudar('A nova ordem ficou guardada')
       },
-      async mudarPlano() {
-        const respostas = await dados.carregarRespostas()
-        if (!respostas.ok) return { ok: false, erro: respostas.erro }
-        setEstado((e) => {
-          if (e.tipo !== 'pronto') return e
-          const dias = e.plano.dias.map((d) => d.diaSemana)
-          const inicial = respostas.valor ? rascunhoDasRespostas(respostas.valor, dias) : undefined
-          return inicial ? { tipo: 'mudar-plano', plano: e.plano, inicio: e.inicio, inicial } : e
-        })
-        return respostas.valor ? { ok: true, valor: null } : { ok: false, erro: 'Não encontrei as tuas respostas ao questionário.' }
-      },
+      recarregarPlano: () => depoisDeMudar('O plano novo ficou guardado'),
       async removerExercicioDoPlano(exercicioDoPlanoId) {
         const removido = await dados.removerExercicioDoPlano(exercicioDoPlanoId)
         if (!removido.ok) return { ok: false, erro: removido.erro }
@@ -157,14 +145,6 @@ export function ComPerfil() {
       // Depois de guardar, volta-se a ler o plano à base de dados: assim já traz os identificadores
       // de cada dia e exercício (necessários, por exemplo, para juntar exercícios próprios).
       return <Onboarding aoConcluir={() => setTentativa((n) => n + 1)} />
-    case 'mudar-plano':
-      return (
-        <Onboarding
-          inicial={estado.inicial}
-          aoConcluir={() => setTentativa((n) => n + 1)}
-          aoCancelar={() => setEstado({ tipo: 'pronto', plano: estado.plano, inicio: estado.inicio })}
-        />
-      )
     case 'pronto':
       return (
         <PlanoContext.Provider value={estado.plano}>

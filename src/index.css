@@ -1104,6 +1104,12 @@ body[data-visita='/conquistas'] .tab[href='#/conquistas'] {
   outline: none;
 }
 
+/* «Mudar o meu plano»: dentro da app, a área principal já tem margens. */
+.wizard--embutido {
+  flex: none;
+  padding: 0;
+}
+
 .opcoes {
   display: flex;
   flex-direction: column;

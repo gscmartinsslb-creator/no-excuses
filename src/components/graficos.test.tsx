@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { GraficoSemanas } from './GraficoSemanas'
+import { caminhoDaMeta, GraficoSemanas } from './GraficoSemanas'
 import { ProgressChart } from './ProgressChart'
 
 const pontos = [
@@ -122,5 +122,53 @@ describe('GraficoSemanas com metas diferentes por semana', () => {
     ]
     render(<GraficoSemanas semanas={semanas} meta={3} />)
     expect(screen.getByText(/Cumpriste a meta em 2 das últimas 2 semanas/)).toBeInTheDocument()
+  })
+})
+
+describe('GraficoSemanas: a meta de cada semana', () => {
+  // Mudou de 2 para 4 treinos por semana na semana de 23/11.
+  const semanas = [
+    { inicio: '2026-11-16', feitos: 2, emCurso: false, meta: 2 },
+    { inicio: '2026-11-23', feitos: 3, emCurso: false, meta: 4 },
+    { inicio: '2026-11-30', feitos: 1, emCurso: true, meta: 4 },
+  ]
+
+  it('a linha da meta faz um degrau na semana em que a meta mudou', () => {
+    const y = (n: number) => 100 - n * 10
+    expect(caminhoDaMeta(semanas, (s) => s.meta!, y, 100)).toBe('M0 80 H100 V60 H200 V60 H300')
+  })
+
+  it('a linha interrompe-se nas semanas de pausa (não pedem meta)', () => {
+    const comPausa = [semanas[0]!, { ...semanas[1]!, pausada: true }, semanas[2]!]
+    expect(caminhoDaMeta(comPausa, (s) => s.meta!, (n) => 100 - n * 10, 100)).toBe('M0 80 H100 M200 60 H300')
+  })
+
+  it('sem semanas com meta não há linha', () => {
+    const pausadas = semanas.map((s) => ({ ...s, pausada: true }))
+    const { container } = render(<GraficoSemanas semanas={pausadas} meta={4} />)
+    expect(container.querySelector('[data-testid="linha-da-meta"]')).toBeNull()
+  })
+
+  it('o gráfico desenha a linha em degrau, não uma reta na meta atual', () => {
+    const { container } = render(<GraficoSemanas semanas={semanas} meta={4} />)
+    const d = container.querySelector('[data-testid="linha-da-meta"]')!.getAttribute('d')!
+    expect(d).toMatch(/^M0 [\d.]+ H[\d.]+ V[\d.]+/)
+    expect(container.querySelectorAll('line')).toHaveLength(1) // só a linha de base
+  })
+
+  it('diz em texto que a meta mudou e qual era a de cada semana', () => {
+    render(<GraficoSemanas semanas={semanas} meta={4} />)
+    expect(
+      screen.getByRole('img', {
+        name: 'Treinos por semana nas últimas 3 semanas: 2 de 2, 3 de 4, 1 de 4 (semana em curso). A meta mudou; a atual é 4 por semana.',
+      }),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/meta de cada semana: mudou quando mudaste de plano \(agora são 4 treinos por semana\)/)).toBeInTheDocument()
+    expect(screen.getByText(/Cumpriste a meta em 1 das últimas 2 semanas/)).toBeInTheDocument()
+  })
+
+  it('com a mesma meta em todas as semanas, o texto fica como antes', () => {
+    render(<GraficoSemanas semanas={semanas.map((s) => ({ ...s, meta: 4 }))} meta={4} />)
+    expect(screen.getByText(/A linha tracejada é a tua meta \(4 treinos por semana\)/)).toBeInTheDocument()
   })
 })
