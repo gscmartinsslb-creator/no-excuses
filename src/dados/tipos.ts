@@ -14,6 +14,9 @@ export type DadosCorpo = {
 /** Tudo o que o questionário inicial recolhe. */
 export type RespostasOnboarding = RespostasPlano & { corpo: DadosCorpo | null }
 
+/** O que ficou guardado do questionário (o perfil não guarda os dias da semana; vêm do plano). */
+export type RespostasGuardadas = Omit<RespostasPlano, 'diasSemana'> & { corpo: DadosCorpo | null }
+
 export type PerfilResumo = {
   nome: string | null
   onboardingConcluido: boolean

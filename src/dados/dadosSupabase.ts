@@ -29,6 +29,7 @@ import {
   planoParaRpc,
   notasDeLinhas,
   metasDeLinhas,
+  respostasDeLinha,
   pausasDeLinhas,
   seriesDeLinhas,
   seriesPorMusculoDeLinhas,
@@ -71,6 +72,16 @@ export function criarDadosSupabase(cliente: SupabaseClient = supabase): Dados {
           .maybeSingle()
         if (error) return { ok: false, erro: traduzirErro(error) }
         return { ok: true, valor: perfilDeLinha(data) }
+      }),
+
+    carregarRespostas: () =>
+      executar(async () => {
+        const { data, error } = await cliente
+          .from('profiles')
+          .select('goal, level, days_per_week, equipment, session_minutes, age, height_cm, weight_kg, sex')
+          .maybeSingle()
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: respostasDeLinha(data) }
       }),
 
     carregarPlanoAtivo: () =>

@@ -189,6 +189,10 @@ export async function simularDados(page: Page, opcoes: OpcoesDados = {}) {
       onboarding_completed_at: onboardingConcluido ? '2026-12-01T10:00:00+00:00' : null,
       created_at: criadoEm,
       goal: 'musculo',
+      level: 'intermedio',
+      days_per_week: 2,
+      equipment: 'ginasio',
+      session_minutes: 60,
       ...(opcoes.comCorpo ? { age: 30, height_cm: 180, weight_kg: '80.0', sex: 'masculino' } : {}),
     }),
   )

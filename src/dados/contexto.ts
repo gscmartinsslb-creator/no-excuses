@@ -6,11 +6,13 @@ import type { AlimentoRegistado, BaseDasMetas, MetasDiarias, NovoAlimento } from
 import type { NovoExercicioProprio, ParametrosExercicio, Plano } from '../plano/tipos'
 import type { NotaDeExercicio, PontoHistorico, SerieRegistada, SeriesDoMusculo, TreinoRegistado, UltimaNota } from '../progresso/tipos'
 import type { MetaDoPlano } from '../progresso/streak'
-import type { PerfilResumo, RespostasOnboarding, Resultado } from './tipos'
+import type { PerfilResumo, RespostasGuardadas, RespostasOnboarding, Resultado } from './tipos'
 
 /** Tudo o que o site pede à base de dados. Os testes substituem isto por uma versão falsa. */
 export type Dados = {
   carregarPerfil: () => Promise<Resultado<PerfilResumo>>
+  /** As respostas do questionário que estão guardadas (para «Mudar o meu plano»); null se ainda não o fez. */
+  carregarRespostas: () => Promise<Resultado<RespostasGuardadas | null>>
   /** null = ainda não há plano (a pessoa não fez o questionário). */
   carregarPlanoAtivo: () => Promise<Resultado<Plano | null>>
   guardarOnboarding: (respostas: RespostasOnboarding, plano: Plano) => Promise<Resultado<null>>

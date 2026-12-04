@@ -6,6 +6,7 @@ import type { Dados } from '../dados/contexto'
 import { DEITAR_POR_OMISSAO, type ConfigDeitar, type ConfigLembretes, type SubscricaoPush } from '../lembretes/tipos'
 import type { AlimentoRegistado, BaseDasMetas, MetasDiarias } from '../nutricao/tipos'
 import type { ExercicioProprio, Plano } from '../plano/tipos'
+import type { RespostasGuardadas } from '../dados/tipos'
 import { dataIsoLisboa, segundaDaSemana, somarDias } from '../lib/datas'
 import { exercicioPorKey } from '../plano/biblioteca'
 import type { PontoHistorico, SerieRegistada, SeriesDoMusculo, TreinoRegistado, UltimaNota } from '../progresso/tipos'
@@ -17,6 +18,8 @@ export type BaseFalsa = {
   inicio?: string
   /** false = a conta ainda não fez o questionário (passa a true quando o guardar). */
   onboardingConcluido?: boolean
+  /** Respostas guardadas do questionário (para «Mudar o meu plano»). */
+  respostas?: RespostasGuardadas | null
   plano?: Plano
   treinos?: TreinoRegistado[]
   series?: Array<SerieRegistada & { data: string }>
@@ -138,6 +141,13 @@ export function dadosFalsos(parcial: Partial<Dados> = {}, base: BaseFalsa = {}):
     carregarPerfil: vi.fn<Dados['carregarPerfil']>(async () => ({
       ok: true,
       valor: { nome: 'Guilherme', onboardingConcluido, inicio: base.inicio ?? '2026-11-30' },
+    })),
+    carregarRespostas: vi.fn<Dados['carregarRespostas']>(async () => ({
+      ok: true,
+      valor:
+        base.respostas === undefined
+          ? { objetivo: 'musculo', nivel: 'intermedio', diasPorSemana: 2, equipamento: 'ginasio', duracaoMin: 60, corpo: null }
+          : base.respostas,
     })),
     carregarPlanoAtivo: vi.fn<Dados['carregarPlanoAtivo']>(async () => ({ ok: true, valor: structuredClone(plano) })),
     guardarOnboarding: vi.fn<Dados['guardarOnboarding']>(async (_respostas, novo) => {

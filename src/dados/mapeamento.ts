@@ -11,7 +11,12 @@ import type {
   UltimaNota,
 } from '../progresso/tipos'
 import {
+  DIAS_POR_SEMANA,
+  DURACOES,
+  EQUIPAMENTOS,
   GRUPOS,
+  NIVEIS,
+  OBJETIVOS,
   type DiaPlano,
   type ExercicioPlano,
   type ExercicioProprio,
@@ -21,7 +26,7 @@ import {
 } from '../plano/tipos'
 import { DEITAR_POR_OMISSAO, type ConfigDeitar, type ConfigLembretes, type ResultadoDoTeste } from '../lembretes/tipos'
 import { REFEICOES, type AlimentoRegistado, type BaseDasMetas, type MetasDiarias, type NovoAlimento, type Refeicao } from '../nutricao/tipos'
-import type { PerfilResumo, RespostasOnboarding } from './tipos'
+import type { PerfilResumo, RespostasGuardadas, RespostasOnboarding } from './tipos'
 
 /*
  * Conversões entre o que o site usa (português, camelCase) e o que a base de dados usa
@@ -275,6 +280,26 @@ export function exercicioProprioParaRpc(diaId: string, v: NovoExercicioProprio):
 
 const OBJETIVOS_CONHECIDOS = ['musculo', 'perder-gordura', 'forca', 'saude'] as const
 type ObjetivoConhecido = (typeof OBJETIVOS_CONHECIDOS)[number]
+
+/** As respostas guardadas do questionário (para começar «Mudar o meu plano» com elas). */
+export function respostasDeLinha(linha: unknown): RespostasGuardadas | null {
+  if (linha === null) return null
+  if (!eObjeto(linha)) throw new Error('Resposta inesperada do servidor: perfil inválido.')
+  if (linha.goal === null || linha.goal === undefined) return null
+  const uma = <T extends string | number>(valor: unknown, opcoes: readonly T[], campo: string): T => {
+    if (!(opcoes as readonly unknown[]).includes(valor)) throw new Error(`Resposta inesperada do servidor: ${campo} inválido.`)
+    return valor as T
+  }
+  const { corpo } = baseDasMetasDeLinha(linha)
+  return {
+    objetivo: uma(linha.goal, OBJETIVOS, 'goal'),
+    nivel: uma(linha.level, NIVEIS, 'level'),
+    diasPorSemana: uma(linha.days_per_week, DIAS_POR_SEMANA, 'days_per_week'),
+    equipamento: uma(linha.equipment, EQUIPAMENTOS, 'equipment'),
+    duracaoMin: uma(linha.session_minutes, DURACOES, 'session_minutes'),
+    corpo,
+  }
+}
 
 /** Os dados do perfil de que as metas precisam. O corpo só existe se os 4 campos foram dados (com consentimento). */
 export function baseDasMetasDeLinha(linha: unknown): BaseDasMetas {

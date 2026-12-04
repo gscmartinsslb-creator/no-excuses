@@ -43,10 +43,18 @@ const TITULOS: Readonly<Record<(typeof PASSOS)[number], string>> = {
   revisao: 'O teu plano está pronto',
 }
 
-export function Onboarding({ aoConcluir }: { aoConcluir: (plano: Plano) => void }) {
+type Props = {
+  aoConcluir: (plano: Plano) => void
+  /** Respostas com que o questionário começa (em «Mudar o meu plano», as atuais). */
+  inicial?: Rascunho
+  /** Com isto aparece «Cancelar» em todos os passos (só em «Mudar o meu plano»: na 1.ª vez não há para onde voltar). */
+  aoCancelar?: () => void
+}
+
+export function Onboarding({ aoConcluir, inicial, aoCancelar }: Props) {
   const dados = useDados()
   const [indice, setIndice] = useState(0)
-  const [rascunho, setRascunho] = useState<Rascunho>(rascunhoVazio)
+  const [rascunho, setRascunho] = useState<Rascunho>(() => inicial ?? rascunhoVazio())
   const [tentou, setTentou] = useState(false)
   const [aGuardar, setAGuardar] = useState(false)
   const [erroGuardar, setErroGuardar] = useState<string | null>(null)
@@ -377,6 +385,11 @@ export function Onboarding({ aoConcluir }: { aoConcluir: (plano: Plano) => void 
             </button>
           )}
         </div>
+        {aoCancelar ? (
+          <button type="button" className="btn btn--ghost" onClick={aoCancelar} disabled={aGuardar}>
+            Cancelar
+          </button>
+        ) : null}
       </main>
     </div>
   )
