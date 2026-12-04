@@ -2,7 +2,7 @@ import { progressoDeXp, type ProgressoNivel } from '../lib/niveis'
 import { calcularMedalhas, type Medalha } from './medalhas'
 import { calcularRecordes, type Recorde } from './recordes'
 import { treinosPorSemana, type SemanaDoGrafico } from './semanas'
-import { calcularStreak, type ResumoStreak } from './streak'
+import { calcularStreak, metaDaSemana, type MetaDoPlano, type ResumoStreak } from './streak'
 import type { PontoHistorico, TreinoRegistado } from './tipos'
 import { calcularXp } from './xp'
 
@@ -31,6 +31,8 @@ export function calcularResumo(
   inicio: string,
   cargas: readonly PontoHistorico[] | null = null,
   pausas: readonly string[] = [],
+  /** Histórico de planos: cada semana usa a meta do plano ativo na sua segunda-feira. */
+  metas: readonly MetaDoPlano[] = [],
 ): Resumo {
   const ateHoje = treinos.filter((t) => t.data <= hoje)
   const streak = calcularStreak(
@@ -39,6 +41,7 @@ export function calcularResumo(
     hoje,
     inicio,
     pausas,
+    metas,
   )
   const xp = calcularXp(ateHoje, streak.semanasCumpridas)
   const recordes = cargas ? calcularRecordes(cargas.filter((p) => p.data <= hoje)) : null
@@ -59,6 +62,7 @@ export function calcularResumo(
       hoje,
       8,
       pausas,
+      (segunda) => metaDaSemana(segunda, metas, meta),
     ),
     treinoDeHoje: ateHoje.find((t) => t.data === hoje),
   }

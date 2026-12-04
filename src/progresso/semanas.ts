@@ -8,6 +8,8 @@ export type SemanaDoGrafico = {
   emCurso: boolean
   /** A pessoa pausou esta semana (não pede a meta). */
   pausada?: boolean
+  /** A meta desta semana (quem mudou de plano pode ter metas diferentes em semanas diferentes). */
+  meta?: number
 }
 
 /**
@@ -19,6 +21,8 @@ export function treinosPorSemana(
   hoje: string,
   quantas = 8,
   pausas: readonly string[] = [],
+  /** Meta de cada semana (pela segunda-feira). Sem isto, as semanas não levam meta e o gráfico usa a atual. */
+  metaDe?: (segunda: string) => number,
 ): SemanaDoGrafico[] {
   const pausadas = new Set(pausas.map((p) => segundaDaSemana(p)))
   const contagem = new Map<string, number>()
@@ -30,6 +34,8 @@ export function treinosPorSemana(
   const atual = segundaDaSemana(hoje)
   return Array.from({ length: quantas }, (_, i) => {
     const inicio = somarDias(atual, -7 * (quantas - 1 - i))
-    return { inicio, feitos: contagem.get(inicio) ?? 0, emCurso: inicio === atual, pausada: pausadas.has(inicio) }
+    const semana: SemanaDoGrafico = { inicio, feitos: contagem.get(inicio) ?? 0, emCurso: inicio === atual, pausada: pausadas.has(inicio) }
+    if (metaDe) semana.meta = metaDe(inicio)
+    return semana
   })
 }

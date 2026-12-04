@@ -25,6 +25,8 @@ export type BaseFalsa = {
   notas?: Array<{ data: string; exercicioKey: string; texto: string }>
   /** Segundas-feiras das semanas pausadas (começam vazias). */
   pausas?: string[]
+  /** Histórico de planos (meta de cada semana); por defeito vazio (a meta atual vale para todas as semanas). */
+  metasDoPlano?: Array<{ desde: string; dias: number }>
   /** O "hoje" do servidor para as pausas (por defeito, o dia real). */
   hoje?: string
   /** Identificadores das frases favoritas (as mais recentes primeiro). */
@@ -316,6 +318,7 @@ export function dadosFalsos(parcial: Partial<Dados> = {}, base: BaseFalsa = {}):
       }
       return { ok: true, valor }
     }),
+    carregarMetasDoPlano: vi.fn<Dados['carregarMetasDoPlano']>(async () => ({ ok: true, valor: [...(base.metasDoPlano ?? [])] })),
     carregarPausas: vi.fn<Dados['carregarPausas']>(async () => ({ ok: true, valor: [...pausas].sort() })),
     declararPausa: vi.fn<Dados['declararPausa']>(async () => {
       const semana = segundaDaSemana(base.hoje ?? dataIsoLisboa(new Date()))

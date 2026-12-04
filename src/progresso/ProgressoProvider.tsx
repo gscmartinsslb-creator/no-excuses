@@ -5,12 +5,13 @@ import type { Resultado } from '../dados/tipos'
 import { ProgressoContext, type Progresso } from './contexto'
 import { calcularResumo } from './resumo'
 import type { PontoHistorico, SerieRegistada, TreinoRegistado } from './tipos'
+import type { MetaDoPlano } from './streak'
 
 type Estado =
   | { tipo: 'a-carregar' }
   | { tipo: 'erro'; erro: string }
   // `cargas` null = não foi possível carregar o histórico de cargas (o resto da app funciona na mesma).
-  | { tipo: 'pronto'; treinos: TreinoRegistado[]; cargas: PontoHistorico[] | null; pausas: string[] }
+  | { tipo: 'pronto'; treinos: TreinoRegistado[]; cargas: PontoHistorico[] | null; pausas: string[]; metas: MetaDoPlano[] }
 
 /** Espera um pouco antes de voltar a pedir o resumo, para juntar várias séries guardadas seguidas. */
 const ATRASO_DA_RECARGA_MS = 600
@@ -41,10 +42,11 @@ export function ProgressoProvider({ hoje, meta, inicio, children }: Props) {
   const ativo = useRef(true)
 
   const recarregar = useCallback(async () => {
-    const [r, c, p] = await Promise.all([
+    const [r, c, p, m] = await Promise.all([
       dados.carregarTreinos(),
       dados.carregarHistoricoDeCargas(),
       dados.carregarPausas(),
+      dados.carregarMetasDoPlano(),
     ])
     if (!ativo.current) return
     // Se falhar ao atualizar, mantém o que já se mostra (não deita a app abaixo por causa de um pedido).
@@ -54,6 +56,7 @@ export function ProgressoProvider({ hoje, meta, inicio, children }: Props) {
         treinos: r.valor,
         cargas: c.ok ? c.valor : e.tipo === 'pronto' ? e.cargas : null,
         pausas: p.ok ? p.valor : e.tipo === 'pronto' ? e.pausas : [],
+        metas: m.ok ? m.valor : e.tipo === 'pronto' ? e.metas : [],
       }))
     }
   }, [dados])
@@ -67,12 +70,24 @@ export function ProgressoProvider({ hoje, meta, inicio, children }: Props) {
     ativo.current = true
     let cancelado = false
     setEstado({ tipo: 'a-carregar' })
-    void Promise.all([dados.carregarTreinos(), dados.carregarHistoricoDeCargas(), dados.carregarPausas()]).then(
-      ([r, c, p]) => {
+    void Promise.all([
+      dados.carregarTreinos(),
+      dados.carregarHistoricoDeCargas(),
+      dados.carregarPausas(),
+      dados.carregarMetasDoPlano(),
+    ]).then(
+      ([r, c, p, m]) => {
         if (cancelado) return
         setEstado(
           r.ok
-            ? { tipo: 'pronto', treinos: r.valor, cargas: c.ok ? c.valor : null, pausas: p.ok ? p.valor : [] }
+            ? {
+                tipo: 'pronto',
+                treinos: r.valor,
+                cargas: c.ok ? c.valor : null,
+                pausas: p.ok ? p.valor : [],
+                // Se o histórico de planos falhar, a meta atual vale para todas as semanas (como antes).
+                metas: m.ok ? m.valor : [],
+              }
             : { tipo: 'erro', erro: r.erro },
         )
       },
@@ -87,10 +102,11 @@ export function ProgressoProvider({ hoje, meta, inicio, children }: Props) {
   const treinos = estado.tipo === 'pronto' ? estado.treinos : null
   const cargas = estado.tipo === 'pronto' ? estado.cargas : null
   const pausas = estado.tipo === 'pronto' ? estado.pausas : null
+  const metas = estado.tipo === 'pronto' ? estado.metas : null
 
   const resumo = useMemo(
-    () => (treinos ? calcularResumo(treinos, meta, hoje, inicio, cargas, pausas ?? []) : null),
-    [treinos, meta, hoje, inicio, cargas, pausas],
+    () => (treinos ? calcularResumo(treinos, meta, hoje, inicio, cargas, pausas ?? [], metas ?? []) : null),
+    [treinos, meta, hoje, inicio, cargas, pausas, metas],
   )
 
   const marcarHoje = useCallback(

@@ -112,3 +112,15 @@ describe('GraficoSemanas', () => {
     expect(container).toBeEmptyDOMElement()
   })
 })
+
+describe('GraficoSemanas com metas diferentes por semana', () => {
+  it('uma semana antiga com meta 2 cumprida conta, mesmo que a meta atual seja 3', () => {
+    const semanas = [
+      { inicio: '2026-11-16', feitos: 2, emCurso: false, meta: 2 },
+      { inicio: '2026-11-23', feitos: 2, emCurso: false, meta: 2 },
+      { inicio: '2026-11-30', feitos: 0, emCurso: true, meta: 3 },
+    ]
+    render(<GraficoSemanas semanas={semanas} meta={3} />)
+    expect(screen.getByText(/Cumpriste a meta em 2 das últimas 2 semanas/)).toBeInTheDocument()
+  })
+})

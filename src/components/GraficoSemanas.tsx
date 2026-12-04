@@ -22,7 +22,7 @@ export function GraficoSemanas({ semanas, meta }: { semanas: readonly SemanaDoGr
   const larguraBarra = Math.min(26, larguraColuna - 8)
   const yMeta = BASE - altura(meta)
 
-  const cumpridas = semanas.filter((s) => !s.emCurso && !s.pausada && s.feitos >= meta).length
+  const cumpridas = semanas.filter((s) => !s.emCurso && !s.pausada && s.feitos >= (s.meta ?? meta)).length
   const passadas = semanas.filter((s) => !s.emCurso && !s.pausada).length
   const descricao = `Treinos por semana nas últimas ${semanas.length} semanas: ${semanas
     .map((s) => `${s.feitos}${s.emCurso ? ' (semana em curso)' : ''}${s.pausada ? ' (semana de pausa)' : ''}`)
@@ -35,7 +35,7 @@ export function GraficoSemanas({ semanas, meta }: { semanas: readonly SemanaDoGr
         {semanas.map((s, i) => {
           const x = i * larguraColuna + (larguraColuna - larguraBarra) / 2
           const h = altura(s.feitos)
-          const cumprida = !s.pausada && s.feitos >= meta
+          const cumprida = !s.pausada && s.feitos >= (s.meta ?? meta)
           const cor = cumprida ? 'var(--primary)' : 'var(--bar-past)'
           return (
             <g key={s.inicio}>

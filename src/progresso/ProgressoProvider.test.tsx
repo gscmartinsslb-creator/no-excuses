@@ -287,3 +287,40 @@ describe('ProgressoProvider', () => {
     })
   })
 })
+
+describe('meta de cada semana', () => {
+  it('quem mudou de plano esta semana continua com a meta antiga até segunda-feira', async () => {
+    const dados = dadosFalsos({}, { metasDoPlano: [{ desde: '2026-11-01', dias: 2 }, { desde: '2026-12-01', dias: 3 }] })
+    function Meta() {
+      return <p data-testid="meta">{useProgresso().resumo.semanaAtual.meta}</p>
+    }
+    render(
+      <AuthContext.Provider value={authFalso()}>
+        <DadosContext.Provider value={dados}>
+          <ProgressoProvider hoje="2026-12-02" meta={3} inicio="2026-11-02">
+            <Meta />
+          </ProgressoProvider>
+        </DadosContext.Provider>
+      </AuthContext.Provider>,
+    )
+    expect((await screen.findByTestId('meta')).textContent).toBe('2')
+    expect(dados.carregarMetasDoPlano).toHaveBeenCalled()
+  })
+
+  it('se o histórico de planos não carregar, usa a meta atual (a app não pára)', async () => {
+    const dados = dadosFalsos({ carregarMetasDoPlano: async () => ({ ok: false, erro: 'sem rede' }) }, {})
+    function Meta() {
+      return <p data-testid="meta">{useProgresso().resumo.semanaAtual.meta}</p>
+    }
+    render(
+      <AuthContext.Provider value={authFalso()}>
+        <DadosContext.Provider value={dados}>
+          <ProgressoProvider hoje="2026-12-02" meta={3} inicio="2026-11-02">
+            <Meta />
+          </ProgressoProvider>
+        </DadosContext.Provider>
+      </AuthContext.Provider>,
+    )
+    expect((await screen.findByTestId('meta')).textContent).toBe('3')
+  })
+})

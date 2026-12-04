@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calcularStreak } from './streak'
+import { calcularStreak, metaDaSemana, type MetaDoPlano } from './streak'
 
 /*
  * Calendário usado nos testes (semanas de segunda a domingo):
@@ -300,5 +300,59 @@ describe('semana de pausa', () => {
 
   it('uma pausa por engano em data inválida é recusada', () => {
     expect(() => calcularStreak([], 2, TERCA, INICIO, ['ontem'])).toThrow()
+  })
+})
+
+describe('meta de cada semana (mudar de plano)', () => {
+  const METAS: MetaDoPlano[] = [
+    { desde: '2026-11-01', dias: 2 },
+    { desde: '2026-12-02', dias: 3 },
+  ]
+
+  it('usa o plano que estava ativo na segunda-feira dessa semana', () => {
+    expect(metaDaSemana('2026-11-30', METAS, 3)).toBe(2)
+    expect(metaDaSemana('2026-12-07', METAS, 3)).toBe(3)
+  })
+
+  it('um plano criado na própria segunda-feira já conta nessa semana', () => {
+    expect(metaDaSemana('2026-12-07', [{ desde: '2026-11-01', dias: 2 }, { desde: '2026-12-07', dias: 4 }], 4)).toBe(4)
+  })
+
+  it('semanas antes do primeiro plano usam o primeiro plano', () => {
+    expect(metaDaSemana('2026-10-26', METAS, 3)).toBe(2)
+  })
+
+  it('sem histórico de planos usa a meta atual', () => {
+    expect(metaDaSemana('2026-11-30', [], 3)).toBe(3)
+  })
+
+  // 2 treinos por semana desde 9/11, e 2 já feitos nesta semana (segunda 30/11 e terça 1/12).
+  const DUAS_POR_SEMANA = [
+    '2026-11-10', '2026-11-12',
+    '2026-11-17', '2026-11-19',
+    '2026-11-24', '2026-11-26',
+    '2026-11-30', TERCA,
+  ]
+
+  it('mudar de 2 para 3 dias a meio da semana não muda esta semana', () => {
+    const r = calcularStreak(DUAS_POR_SEMANA, 3, QUINTA, '2026-11-09', [], METAS)
+    expect(r.semanaAtual.meta).toBe(2)
+    expect(r.semanaAtual.estado).toBe('cumprida')
+    expect(r.streak).toBe(calcularStreak(DUAS_POR_SEMANA, 2, QUINTA, '2026-11-09').streak)
+    expect(r.streak).toBe(8)
+  })
+
+  it('as semanas antigas continuam cumpridas depois de subir a meta', () => {
+    const r = calcularStreak(DUAS_POR_SEMANA, 3, '2026-12-08', '2026-11-09', [], METAS)
+    expect(r.streak).toBe(8)
+    expect(r.semanasSeguidas).toBe(4)
+    expect(r.semanaAtual.meta).toBe(3)
+    expect(r.semanaAtual.faltam).toBe(3)
+  })
+
+  it('conta criada a meio da semana, com o primeiro plano criado depois da segunda', () => {
+    const r = calcularStreak([TERCA], 3, QUINTA, TERCA, [], [{ desde: '2026-12-02', dias: 3 }])
+    expect(r.semanaAtual.meta).toBe(3)
+    expect(r.semanaAtual.protegida).toBe(true)
   })
 })

@@ -490,6 +490,17 @@ export function seriesPorMusculoDeLinhas(linhas: unknown): SeriesDoMusculo[] {
 }
 
 /** As segundas-feiras das semanas pausadas. */
+/** Histórico de planos (para a meta de cada semana): o dia em Lisboa em que cada plano foi criado e os seus dias. */
+export function metasDeLinhas(linhas: unknown): Array<{ desde: string; dias: number }> {
+  return lista(linhas, 'planos').map((linha) => {
+    if (!eObjeto(linha)) throw new Error('Resposta inesperada do servidor: plano inválido.')
+    const dias = numero(linha.days_per_week, 'days_per_week')
+    const criado = new Date(texto(linha.created_at, 'created_at'))
+    if (Number.isNaN(criado.getTime())) throw new Error('Resposta inesperada do servidor: created_at inválido.')
+    return { desde: dataIsoLisboa(criado), dias }
+  })
+}
+
 export function pausasDeLinhas(linhas: unknown): string[] {
   return lista(linhas, 'pausas').map((linha) => {
     if (!eObjeto(linha)) throw new Error('Resposta inesperada do servidor: pausa inválida.')

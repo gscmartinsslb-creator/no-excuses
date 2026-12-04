@@ -45,3 +45,11 @@ describe('treinosPorSemana com pausas', () => {
     expect(s.filter((x) => x.pausada).map((x) => x.inicio)).toEqual(['2026-11-16'])
   })
 })
+
+describe('treinosPorSemana com a meta de cada semana', () => {
+  it('cada semana leva a meta que tinha (para o gráfico pintar bem quem mudou de plano)', () => {
+    const metaDe = (segunda: string) => (segunda < '2026-11-30' ? 2 : 3)
+    const r = treinosPorSemana(['2026-11-24', '2026-11-26'], '2026-12-01', 2, [], metaDe)
+    expect(r.map((s) => s.meta)).toEqual([2, 3])
+  })
+})

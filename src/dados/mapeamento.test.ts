@@ -399,3 +399,23 @@ describe('pausas do streak (Fase 4)', () => {
     expect(() => pausasDeLinhas(null)).toThrow()
   })
 })
+
+describe('metasDeLinhas (histórico de planos)', () => {
+  it('converte a hora de criação para o dia em Lisboa', async () => {
+    const { metasDeLinhas } = await import('./mapeamento')
+    expect(
+      metasDeLinhas([
+        { days_per_week: 2, created_at: '2026-11-01T10:00:00+00:00' },
+        { days_per_week: 3, created_at: '2026-12-01T23:30:00+00:00' },
+      ]),
+    ).toEqual([
+      { desde: '2026-11-01', dias: 2 },
+      { desde: '2026-12-01', dias: 3 },
+    ])
+  })
+
+  it('recusa linhas estranhas', async () => {
+    const { metasDeLinhas } = await import('./mapeamento')
+    expect(() => metasDeLinhas([{ days_per_week: 'x', created_at: '2026-11-01T10:00:00Z' }])).toThrow()
+  })
+})

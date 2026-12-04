@@ -5,6 +5,7 @@ import type { ConfigDeitar, ConfigLembretes, ResultadoDoTeste, SubscricaoPush } 
 import type { AlimentoRegistado, BaseDasMetas, MetasDiarias, NovoAlimento } from '../nutricao/tipos'
 import type { NovoExercicioProprio, ParametrosExercicio, Plano } from '../plano/tipos'
 import type { NotaDeExercicio, PontoHistorico, SerieRegistada, SeriesDoMusculo, TreinoRegistado, UltimaNota } from '../progresso/tipos'
+import type { MetaDoPlano } from '../progresso/streak'
 import type { PerfilResumo, RespostasOnboarding, Resultado } from './tipos'
 
 /** Tudo o que o site pede à base de dados. Os testes substituem isto por uma versão falsa. */
@@ -44,6 +45,8 @@ export type Dados = {
   carregarHistoricoDeCargas: () => Promise<Resultado<PontoHistorico[]>>
   /** As segundas-feiras das semanas pausadas (da mais antiga para a mais recente). */
   carregarPausas: () => Promise<Resultado<string[]>>
+  /** Todos os planos da pessoa (ativo e antigos): desde quando e quantos treinos por semana. Serve a meta de cada semana. */
+  carregarMetasDoPlano: () => Promise<Resultado<MetaDoPlano[]>>
   /** Declara a semana em curso como pausa (máx. uma a cada 8 semanas; repetir não faz mal). */
   declararPausa: () => Promise<Resultado<null>>
   /** Cancela a pausa da semana em curso. Devolve se havia pausa. */

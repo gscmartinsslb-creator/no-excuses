@@ -180,8 +180,8 @@ describe('calcularResumo', () => {
   it('traz as últimas 8 semanas para o gráfico, com a atual em último', () => {
     const r = calcularResumo([treino('2026-11-24', 1), treino('2026-11-26', 1), treino(hoje, 1)], 2, hoje, '2026-11-20')
     expect(r.semanas).toHaveLength(8)
-    expect(r.semanas[7]).toEqual({ inicio: '2026-11-30', feitos: 1, emCurso: true, pausada: false })
-    expect(r.semanas[6]).toEqual({ inicio: '2026-11-23', feitos: 2, emCurso: false, pausada: false })
+    expect(r.semanas[7]).toEqual({ inicio: '2026-11-30', feitos: 1, emCurso: true, pausada: false, meta: 2 })
+    expect(r.semanas[6]).toEqual({ inicio: '2026-11-23', feitos: 2, emCurso: false, pausada: false, meta: 2 })
   })
 
   it('o XP é consistente com o streak: calcula-se tudo a partir dos mesmos treinos', () => {

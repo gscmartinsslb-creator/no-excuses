@@ -28,6 +28,7 @@ import {
   planoDeLinha,
   planoParaRpc,
   notasDeLinhas,
+  metasDeLinhas,
   pausasDeLinhas,
   seriesDeLinhas,
   seriesPorMusculoDeLinhas,
@@ -236,6 +237,13 @@ export function criarDadosSupabase(cliente: SupabaseClient = supabase): Dados {
         const { data: linhas, error } = await cliente.rpc('weight_history')
         if (error) return { ok: false, erro: traduzirErro(error) }
         return { ok: true, valor: historicoDeLinhas(linhas) }
+      }),
+
+    carregarMetasDoPlano: () =>
+      executar(async () => {
+        const { data: linhas, error } = await cliente.from('plans').select('days_per_week, created_at').order('created_at')
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: metasDeLinhas(linhas) }
       }),
 
     carregarPausas: () =>
