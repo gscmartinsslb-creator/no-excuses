@@ -335,7 +335,7 @@ describe('ecrã Conquistas', () => {
   })
 
   it('mostra quem tem a sessão iniciada e permite terminá-la', async () => {
-    const { user } = abrir('/conquistas')
+    const { user } = abrir('/definicoes')
     await navegacao()
     expect(screen.getByText('Sessão iniciada como Guilherme.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Terminar sessão' }))

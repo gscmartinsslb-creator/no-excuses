@@ -51,6 +51,7 @@ test.describe('qualidade: acessibilidade e segurança do browser', () => {
     ['Bem-estar (consentimento)', '/#/bem-estar'],
     ['Motivação', '/#/motivacao'],
     ['Conquistas', '/#/conquistas'],
+    ['Definições', '/#/definicoes'],
   ] as const) {
     test(`página ${nome}`, async ({ page }) => {
       const bloqueios = vigiarBloqueios(page)
@@ -74,6 +75,7 @@ test.describe('tema escuro: contraste e escolha', () => {
     ['Bem-estar (consentimento)', '/#/bem-estar'],
     ['Motivação', '/#/motivacao'],
     ['Conquistas', '/#/conquistas'],
+    ['Definições', '/#/definicoes'],
   ] as const) {
     test(`escuro (segue o telemóvel): ${nome}`, async ({ page }) => {
       const bloqueios = vigiarBloqueios(page)
@@ -98,9 +100,9 @@ test.describe('tema escuro: contraste e escolha', () => {
     expect(await violacoes(page)).toEqual([])
   })
 
-  test('escolher «Claro» em Conquistas vence o telemóvel, fica guardado e passa o contraste', async ({ page }) => {
+  test('escolher «Claro» nas Definições vence o telemóvel, fica guardado e passa o contraste', async ({ page }) => {
     await entrarComoUtilizador(page)
-    await page.goto('/#/conquistas')
+    await page.goto('/#/definicoes')
     await expect(page.locator('html')).toHaveAttribute('data-tema', 'escuro')
     await page.getByRole('radio', { name: 'Claro' }).check()
     await expect(page.locator('html')).toHaveAttribute('data-tema', 'claro')

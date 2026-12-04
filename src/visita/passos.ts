@@ -40,6 +40,6 @@ export const PASSOS: readonly Passo[] = [
     rota: '/conquistas',
     titulo: 'Conquistas',
     texto:
-      'O teu nível, as medalhas e os recordes. Aqui também ligas os lembretes, instalas a app no telemóvel e geres a tua privacidade. Podes rever esta visita quando quiseres.',
+      'O teu nível, as medalhas e os recordes. No ⚙ lá em cima ficam as definições: lembretes, aspeto, instalar a app, privacidade e esta visita.',
   },
 ]

@@ -8,6 +8,7 @@ import { useHoje } from './lib/useHoje'
 import { BemEstar } from './pages/BemEstar'
 import { Comida } from './pages/Comida'
 import { Conquistas } from './pages/Conquistas'
+import { Definicoes } from './pages/Definicoes'
 import { Hoje } from './pages/Hoje'
 import { Motivacao } from './pages/Motivacao'
 import { Treino } from './pages/Treino'
@@ -24,6 +25,7 @@ const TITULOS: Readonly<Record<string, string>> = {
   '/bem-estar': 'Bem-estar',
   '/motivacao': 'Motivação',
   '/conquistas': 'Conquistas',
+  '/definicoes': 'Definições',
 }
 
 /** Atualiza o título do separador e volta ao topo quando mudas de ecrã. */
@@ -59,6 +61,7 @@ export default function App({ hoje: hojeFixo, inicio }: { hoje?: Date; inicio?: 
             <Route path="/bem-estar" element={<BemEstar hoje={data} />} />
             <Route path="/motivacao" element={<Motivacao hoje={data} />} />
             <Route path="/conquistas" element={<Conquistas />} />
+            <Route path="/definicoes" element={<Definicoes />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>

@@ -40,7 +40,7 @@ test.describe('lembretes por notificação', () => {
   test('ativar: pede permissão, subscreve com a chave do servidor e guarda o telemóvel e as definições', async ({ page }) => {
     await simularNotificacoes(page)
     const dados = await entrarComoUtilizador(page)
-    await page.goto('/#/conquistas')
+    await page.goto('/#/definicoes')
     await page.getByRole('button', { name: 'Ativar lembretes' }).tap()
 
     await expect(page.getByText('Lembretes ativados neste telemóvel.')).toBeVisible()
@@ -55,7 +55,7 @@ test.describe('lembretes por notificação', () => {
   test('mudar a hora e guardar; continua guardado depois de recarregar', async ({ page }) => {
     await simularNotificacoes(page)
     const dados = await entrarComoUtilizador(page)
-    await page.goto('/#/conquistas')
+    await page.goto('/#/definicoes')
     await page.getByRole('button', { name: 'Ativar lembretes' }).tap()
     await expect(page.getByLabel(/Hora do lembrete/)).toBeVisible()
 
@@ -73,7 +73,7 @@ test.describe('lembretes por notificação', () => {
   test('ligar o lembrete de deitar, escolher a hora e manter depois de recarregar', async ({ page }) => {
     await simularNotificacoes(page)
     const dados = await entrarComoUtilizador(page)
-    await page.goto('/#/conquistas')
+    await page.goto('/#/definicoes')
     await page.getByRole('button', { name: 'Ativar lembretes' }).tap()
     await expect(page.getByLabel(/Hora do lembrete/)).toBeVisible()
     await expect(page.getByLabel(/Hora de deitar/)).toHaveCount(0)
@@ -92,7 +92,7 @@ test.describe('lembretes por notificação', () => {
   test('"Enviar teste" pede o teste ao servidor', async ({ page }) => {
     await simularNotificacoes(page)
     const dados = await entrarComoUtilizador(page)
-    await page.goto('/#/conquistas')
+    await page.goto('/#/definicoes')
     await page.getByRole('button', { name: 'Ativar lembretes' }).tap()
     await page.getByRole('button', { name: 'Enviar teste' }).tap()
     await expect(page.getByText(/Enviámos uma notificação de teste/)).toBeVisible()
@@ -102,7 +102,7 @@ test.describe('lembretes por notificação', () => {
   test('desligar esquece o telemóvel no servidor', async ({ page }) => {
     await simularNotificacoes(page)
     const dados = await entrarComoUtilizador(page)
-    await page.goto('/#/conquistas')
+    await page.goto('/#/definicoes')
     await page.getByRole('button', { name: 'Ativar lembretes' }).tap()
     await expect(page.getByRole('button', { name: 'Desligar neste telemóvel' })).toBeVisible()
     await page.getByRole('button', { name: 'Desligar neste telemóvel' }).tap()
@@ -113,7 +113,7 @@ test.describe('lembretes por notificação', () => {
   test('terminar a sessão esquece o telemóvel antes de sair', async ({ page }) => {
     await simularNotificacoes(page)
     const dados = await entrarComoUtilizador(page)
-    await page.goto('/#/conquistas')
+    await page.goto('/#/definicoes')
     await page.getByRole('button', { name: 'Ativar lembretes' }).tap()
     await expect(page.getByRole('button', { name: 'Desligar neste telemóvel' })).toBeVisible()
     await page.getByRole('button', { name: 'Terminar sessão' }).tap()
@@ -123,7 +123,7 @@ test.describe('lembretes por notificação', () => {
   test('se a pessoa recusar a permissão, explica e não guarda nada', async ({ page }) => {
     await simularNotificacoes(page, { permissao: 'denied' })
     const dados = await entrarComoUtilizador(page)
-    await page.goto('/#/conquistas')
+    await page.goto('/#/definicoes')
     await expect(page.getByText(/notificações estão bloqueadas/)).toBeVisible()
     expect(dados.subscricoes).toHaveLength(0)
   })
@@ -131,7 +131,7 @@ test.describe('lembretes por notificação', () => {
   test('cabe no ecrã do telemóvel', async ({ page }) => {
     await simularNotificacoes(page)
     await entrarComoUtilizador(page, { lembretes: { treino: true, emRisco: true, minutos: 1050 } })
-    await page.goto('/#/conquistas')
+    await page.goto('/#/definicoes')
     await page.getByRole('button', { name: 'Ativar lembretes' }).tap()
     await expect(page.getByLabel(/Hora do lembrete/)).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)

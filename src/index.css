@@ -1787,3 +1787,37 @@ body,
 .musculo-barra {
   transition: width 600ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+
+/* Cabeçalho: streak + botão das Definições (⚙). */
+.topbar-acoes {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.topbar-definicoes {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -8px;
+  border-radius: 12px;
+  color: var(--muted);
+}
+
+.topbar-definicoes:hover,
+.topbar-definicoes:focus-visible {
+  color: var(--text);
+  background: var(--surface);
+}
+
+.voltar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--primary);
+  text-decoration: none;
+}

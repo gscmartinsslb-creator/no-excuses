@@ -104,9 +104,9 @@ test.describe('calculadora de discos', () => {
 })
 
 test.describe('preferências do treino', () => {
-  test('desligar o descanso automático em Conquistas faz com que guardar não o comece', async ({ page }) => {
+  test('desligar o descanso automático nas Definições faz com que guardar não o comece', async ({ page }) => {
     await entrarComoUtilizador(page)
-    await page.goto('/#/conquistas')
+    await page.goto('/#/definicoes')
     const caixa = page.getByRole('checkbox', { name: /Começar o descanso sozinho/ })
     await expect(caixa).toBeChecked()
     await caixa.uncheck()

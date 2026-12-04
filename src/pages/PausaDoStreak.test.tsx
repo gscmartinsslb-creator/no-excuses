@@ -19,7 +19,7 @@ function abrir(base: BaseFalsa = {}) {
     <AuthContext.Provider value={authFalso()}>
       <DadosContext.Provider value={dados}>
         <PlanoContext.Provider value={PLANO_DE_TESTE}>
-          <MemoryRouter initialEntries={['/conquistas']}>
+          <MemoryRouter initialEntries={['/definicoes']}>
             <App hoje={TERCA} inicio="2026-11-02" />
           </MemoryRouter>
         </PlanoContext.Provider>

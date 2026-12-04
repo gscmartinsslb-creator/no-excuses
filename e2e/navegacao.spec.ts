@@ -41,6 +41,10 @@ test('percorre as 4 abas com toques', async ({ page }) => {
   await expect(page).toHaveURL(/#\/conquistas$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Conquistas' })).toBeVisible()
 
+  await page.getByRole('link', { name: 'Definições' }).tap()
+  await expect(page).toHaveURL(/#\/definicoes$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Definições' })).toBeVisible()
+
   await nav.getByRole('link', { name: 'Hoje' }).tap()
   await expect(page).toHaveURL(/#\/$/)
   expect(erros).toEqual([])

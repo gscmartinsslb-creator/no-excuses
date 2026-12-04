@@ -35,9 +35,9 @@ test.describe('instalar a app (PWA)', () => {
 })
 
 test.describe('botão de instalar', () => {
-  test('Conquistas explica onde instalar e mostra o botão quando o Chrome permite', async ({ page }) => {
+  test('Definições explica onde instalar e mostra o botão quando o Chrome permite', async ({ page }) => {
     await entrarComoUtilizador(page)
-    await page.goto('/#/conquistas')
+    await page.goto('/#/definicoes')
     await expect(page.getByRole('heading', { name: 'Instalar a app' })).toBeVisible()
     await expect(page.getByText(/três pontos/)).toBeVisible()
 

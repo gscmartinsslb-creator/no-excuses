@@ -69,7 +69,7 @@ test.describe('bem-estar', () => {
     await page.getByRole('button', { name: 'Guardar sono' }).tap()
     await expect.poll(() => dados.bemEstar.sono.length).toBe(1)
 
-    await page.goto('/#/conquistas')
+    await page.goto('/#/definicoes')
     await page.getByRole('button', { name: 'Retirar consentimento do bem-estar' }).tap()
     await page.getByRole('button', { name: 'Sim, retirar e apagar' }).tap()
     await expect.poll(() => dados.bemEstar.consentimento).toBe(false)

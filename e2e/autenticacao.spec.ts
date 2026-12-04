@@ -137,7 +137,7 @@ test.describe('com sessão', () => {
   })
 
   test('terminar sessão volta ao ecrã de entrada e não deixa voltar atrás', async ({ page }) => {
-    await page.goto('/#/conquistas')
+    await page.goto('/#/definicoes')
     await expect(page.getByText('Sessão iniciada como Teste.')).toBeVisible()
     await page.getByRole('button', { name: 'Terminar sessão' }).tap()
     await expect(page.getByRole('heading', { level: 1, name: 'Entra na tua conta' })).toBeVisible()

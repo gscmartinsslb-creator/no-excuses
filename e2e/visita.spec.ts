@@ -55,7 +55,7 @@ test.describe('visita guiada', () => {
     }
   })
 
-  test('chegar ao fim e rever em Conquistas', async ({ page }) => {
+  test('chegar ao fim e rever nas Definições', async ({ page }) => {
     await entrarComoUtilizador(page, { comVisita: true })
     await page.goto('/')
     for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'Seguinte' }).tap()
@@ -63,7 +63,7 @@ test.describe('visita guiada', () => {
     await page.getByRole('button', { name: 'Começar' }).tap()
     await expect(page.getByRole('dialog')).toHaveCount(0)
 
-    await page.getByRole('link', { name: 'Conquistas' }).tap()
+    await page.getByRole('link', { name: 'Definições' }).tap()
     await page.getByRole('button', { name: 'Ver a visita guiada' }).tap()
     await expect(page.getByRole('dialog', { name: 'Hoje' })).toBeVisible()
   })

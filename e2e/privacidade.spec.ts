@@ -4,7 +4,7 @@ import { entrarComoUtilizador } from './ajudas'
 test.describe('privacidade e dados', () => {
   test('descarregar os dados dá um ficheiro JSON com o conteúdo da conta', async ({ page }) => {
     const dados = await entrarComoUtilizador(page)
-    await page.goto('/#/conquistas')
+    await page.goto('/#/definicoes')
     const descarga = page.waitForEvent('download')
     await page.getByRole('button', { name: 'Descarregar os meus dados' }).tap()
     expect((await descarga).suggestedFilename()).toBe('no-excuses-os-meus-dados.json')
@@ -13,7 +13,7 @@ test.describe('privacidade e dados', () => {
 
   test('apagar dados do corpo pede confirmação', async ({ page }) => {
     const dados = await entrarComoUtilizador(page)
-    await page.goto('/#/conquistas')
+    await page.goto('/#/definicoes')
     await page.getByRole('button', { name: 'Apagar dados do corpo' }).tap()
     expect(dados.pedidosDePrivacidade).not.toContain('corpo')
     await page.getByRole('button', { name: 'Sim, apagar dados do corpo' }).tap()
@@ -22,7 +22,7 @@ test.describe('privacidade e dados', () => {
 
   test('apagar a conta: só com a palavra APAGAR, e depois volta ao ecrã de entrada', async ({ page }) => {
     const dados = await entrarComoUtilizador(page)
-    await page.goto('/#/conquistas')
+    await page.goto('/#/definicoes')
     await page.getByRole('button', { name: 'Apagar a minha conta' }).tap()
     await expect(page.getByRole('button', { name: 'Apagar a minha conta' })).toBeDisabled()
     await page.getByLabel(/escreve APAGAR/).fill('APAGAR')
