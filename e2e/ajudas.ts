@@ -195,7 +195,7 @@ export async function simularDados(page: Page, opcoes: OpcoesDados = {}) {
   await page.route('**/rest/v1/plans*', (rota) => json(rota, planoLinha))
   // Histórico de planos (meta de cada semana): um só plano, criado há muito tempo.
   await page.route(
-    (url) => url.pathname.endsWith('/rest/v1/plans') && (url.searchParams.get('select') ?? '').startsWith('days_per_week'),
+    (url) => url.pathname.endsWith('/rest/v1/plans') && url.searchParams.get('select') === 'days_per_week,created_at',
     (rota) => json(rota, [{ days_per_week: planoLinha.days_per_week, created_at: '2026-01-01T00:00:00Z' }]),
   )
   await page.route('**/rest/v1/user_exercises*', (rota) => json(rota, proprios))
