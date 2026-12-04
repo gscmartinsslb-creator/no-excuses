@@ -1,5 +1,5 @@
 import { ArrowLeft } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/contexto'
 import { useDados } from '../dados/contexto'
 import { pushDoBrowser } from '../lembretes/push'
@@ -17,7 +17,16 @@ import { PrivacidadeEDados } from './PrivacidadeEDados'
 export function Definicoes() {
   const { estado, sair } = useAuth()
   const dados = useDados()
+  const navegar = useNavigate()
+  const localizacao = useLocation()
   const identificacao = estado.tipo === 'autenticado' ? (estado.nome ?? estado.email) : null
+
+  /** Volta ao ecrã de onde a pessoa veio (as Definições abrem-se de qualquer ecrã); se não há, vai ao início. */
+  function voltar() {
+    // `key` é 'default' na primeira entrada da sessão: não há ecrã anterior.
+    if (localizacao.key !== 'default') navegar(-1)
+    else navegar('/', { replace: true })
+  }
 
   /** Ao terminar a sessão, este telemóvel deixa de receber os lembretes desta conta (num telemóvel partilhado, não chegavam à pessoa errada). */
   async function terminarSessao() {
@@ -35,9 +44,9 @@ export function Definicoes() {
   return (
     <>
       <header>
-        <Link to="/conquistas" className="voltar">
-          <ArrowLeft size={16} aria-hidden="true" /> Voltar a Conquistas
-        </Link>
+        <button type="button" className="voltar" onClick={voltar}>
+          <ArrowLeft size={16} aria-hidden="true" /> Voltar
+        </button>
         <h1 className="page-title">Definições</h1>
         <p className="page-lead">O aspeto da app, os lembretes, a tua privacidade e a tua conta.</p>
       </header>

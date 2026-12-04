@@ -186,6 +186,13 @@ describe('recentes', () => {
     expect(aoGuardar).toHaveBeenCalledWith({ refeicao: 'jantar', nome: 'Peito de frango grelhado', gramas: 150, calorias: 248, proteinaG: 46.5 })
   })
 
+  it('um recente com gramas lembra a origem possível (Open Food Facts) e a confirmação na embalagem', async () => {
+    const { user } = abrirComRecentes()
+    const lista = screen.getByRole('list', { name: 'Alimentos recentes' })
+    await user.click(within(lista).getByRole('button', { name: /Peito de frango grelhado/ }))
+    expect(screen.getByText(/Open Food Facts contributors/)).toBeInTheDocument()
+  })
+
   it('repete um recente sem gramas: abre o formulário à mão com os totais', async () => {
     const { user, aoGuardar } = abrirComRecentes()
     await user.click(screen.getByRole('button', { name: /Sopa da avó/ }))

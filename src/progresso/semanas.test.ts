@@ -46,6 +46,19 @@ describe('treinosPorSemana com pausas', () => {
   })
 })
 
+describe('treinosPorSemana com o dia de arranque', () => {
+  it('marca como anteriores as semanas inteiras antes do arranque (a semana do arranque não)', () => {
+    // 2026-11-25 é quarta-feira: a semana do arranque começa a 2026-11-23.
+    const s = treinosPorSemana([], '2026-12-01', 4, [], undefined, '2026-11-25')
+    expect(s.map((x) => x.inicio)).toEqual(['2026-11-09', '2026-11-16', '2026-11-23', '2026-11-30'])
+    expect(s.map((x) => x.anterior === true)).toEqual([true, true, false, false])
+  })
+
+  it('sem arranque nenhuma semana é anterior', () => {
+    expect(treinosPorSemana([], '2026-12-01', 4).some((x) => x.anterior)).toBe(false)
+  })
+})
+
 describe('treinosPorSemana com a meta de cada semana', () => {
   it('cada semana leva a meta que tinha (para o gráfico pintar bem quem mudou de plano)', () => {
     const metaDe = (segunda: string) => (segunda < '2026-11-30' ? 2 : 3)

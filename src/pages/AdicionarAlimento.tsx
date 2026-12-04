@@ -207,6 +207,11 @@ export function AdicionarAlimento({ refeicao, aoGuardar, aoCancelar, off = openF
                 autoComplete="off" value={gramas} onChange={(e) => setGramas(e.target.value)}
                 erro={gramasLidas === null ? 'Escreve um número entre 1 e 5000.' : undefined} />
               {escolhido.id.startsWith('off-') ? <p className="muted">Valores de Open Food Facts ({ATRIBUICAO_OFF}). Confirma-os na embalagem.</p> : null}
+              {escolhido.id.startsWith('recente:') ? (
+                <p className="muted">
+                  Valores do teu registo anterior. Se vieram do Open Food Facts, são {ATRIBUICAO_OFF}. Confirma-os na embalagem.
+                </p>
+              ) : null}
               {previa ? (
                 <p role="status">
                   {previa.calorias} kcal · {formatar(previa.proteinaG)} g de proteína

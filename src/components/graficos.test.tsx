@@ -107,6 +107,19 @@ describe('GraficoSemanas', () => {
     expect(container.innerHTML).not.toContain('NaN')
   })
 
+  it('semanas anteriores ao arranque não contam como falhadas nem têm meta', () => {
+    const comAnteriores = [
+      { inicio: '2026-11-09', feitos: 0, emCurso: false, anterior: true },
+      { inicio: '2026-11-16', feitos: 0, emCurso: false, anterior: true },
+      { inicio: '2026-11-23', feitos: 2, emCurso: false },
+      { inicio: '2026-11-30', feitos: 1, emCurso: true },
+    ]
+    const { container } = render(<GraficoSemanas semanas={comAnteriores} meta={2} />)
+    expect(screen.getByText(/Cumpriste a meta em 1 das últimas 1 semanas/)).toBeInTheDocument()
+    expect(screen.getByRole('img').getAttribute('aria-label')).toContain('(antes de começares)')
+    expect(container.querySelector('[data-testid="linha-da-meta"]')?.getAttribute('d')).toMatch(/^M160 /)
+  })
+
   it('sem semanas não desenha nada', () => {
     const { container } = render(<GraficoSemanas semanas={[]} meta={2} />)
     expect(container).toBeEmptyDOMElement()

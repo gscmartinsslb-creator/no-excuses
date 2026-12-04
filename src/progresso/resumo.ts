@@ -63,6 +63,7 @@ export function calcularResumo(
       8,
       pausas,
       (segunda) => metaDaSemana(segunda, metas, meta),
+      inicio,
     ),
     treinoDeHoje: ateHoje.find((t) => t.data === hoje),
   }

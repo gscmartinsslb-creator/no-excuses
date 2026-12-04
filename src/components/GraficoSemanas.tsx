@@ -24,7 +24,7 @@ export function caminhoDaMeta(
   let caminho = ''
   let ligado = false
   semanas.forEach((s, i) => {
-    if (s.pausada) {
+    if (s.pausada || s.anterior) {
       ligado = false
       return
     }
@@ -45,7 +45,8 @@ export function GraficoSemanas({ semanas, meta }: { semanas: readonly SemanaDoGr
   if (semanas.length === 0) return null
 
   const metaDe = (s: SemanaDoGrafico) => s.meta ?? meta
-  const comMeta = semanas.filter((s) => !s.pausada)
+  const semMeta = (s: SemanaDoGrafico) => s.pausada === true || s.anterior === true
+  const comMeta = semanas.filter((s) => !semMeta(s))
   const metas = new Set(comMeta.map(metaDe))
   const metaMudou = metas.size > 1
 
@@ -55,12 +56,12 @@ export function GraficoSemanas({ semanas, meta }: { semanas: readonly SemanaDoGr
   const larguraBarra = Math.min(26, larguraColuna - 8)
   const linhaDaMeta = caminhoDaMeta(semanas, metaDe, (n) => BASE - altura(n), larguraColuna)
 
-  const cumpridas = semanas.filter((s) => !s.emCurso && !s.pausada && s.feitos >= metaDe(s)).length
-  const passadas = semanas.filter((s) => !s.emCurso && !s.pausada).length
+  const cumpridas = semanas.filter((s) => !s.emCurso && !semMeta(s) && s.feitos >= metaDe(s)).length
+  const passadas = semanas.filter((s) => !s.emCurso && !semMeta(s)).length
   const descricao = `Treinos por semana nas últimas ${semanas.length} semanas: ${semanas
     .map(
       (s) =>
-        `${s.feitos}${metaMudou && !s.pausada ? ` de ${metaDe(s)}` : ''}${s.emCurso ? ' (semana em curso)' : ''}${s.pausada ? ' (semana de pausa)' : ''}`,
+        `${s.feitos}${metaMudou && !semMeta(s) ? ` de ${metaDe(s)}` : ''}${s.emCurso ? ' (semana em curso)' : ''}${s.pausada ? ' (semana de pausa)' : ''}${s.anterior ? ' (antes de começares)' : ''}`,
     )
     .join(', ')}. ${metaMudou ? `A meta mudou; a atual é ${meta} por semana.` : `Meta: ${meta} por semana.`}`
 
@@ -71,7 +72,7 @@ export function GraficoSemanas({ semanas, meta }: { semanas: readonly SemanaDoGr
         {semanas.map((s, i) => {
           const x = i * larguraColuna + (larguraColuna - larguraBarra) / 2
           const h = altura(s.feitos)
-          const cumprida = !s.pausada && s.feitos >= metaDe(s)
+          const cumprida = !semMeta(s) && s.feitos >= metaDe(s)
           const cor = cumprida ? 'var(--primary)' : 'var(--bar-past)'
           return (
             <g key={s.inicio}>
@@ -94,7 +95,7 @@ export function GraficoSemanas({ semanas, meta }: { semanas: readonly SemanaDoGr
                 </text>
               ) : null}
               <text x={x + larguraBarra / 2} y={ALTURA - 6} textAnchor="middle" fontSize="9" fill="var(--muted)">
-                {s.pausada ? 'pausa' : s.emCurso ? 'agora' : ddmm(s.inicio)}
+                {s.pausada ? 'pausa' : s.anterior ? '–' : s.emCurso ? 'agora' : ddmm(s.inicio)}
               </text>
             </g>
           )

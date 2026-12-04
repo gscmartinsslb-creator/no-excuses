@@ -12,13 +12,13 @@ import { PLANO_DE_TESTE } from '../test/planoDeTeste'
 
 const TERCA = new Date('2026-12-01T12:00:00Z')
 
-function abrir(o: { base?: BaseFalsa; parcial?: Partial<Dados>; plano?: Plano } = {}) {
+function abrir(o: { base?: BaseFalsa; parcial?: Partial<Dados>; plano?: Plano; inicio?: string } = {}) {
   render(
     <AuthContext.Provider value={authFalso()}>
       <DadosContext.Provider value={dadosFalsos(o.parcial ?? {}, o.base ?? {})}>
         <PlanoContext.Provider value={o.plano ?? PLANO_DE_TESTE}>
           <MemoryRouter initialEntries={['/conquistas']}>
-            <App hoje={TERCA} inicio="2026-11-30" />
+            <App hoje={TERCA} inicio={o.inicio ?? '2026-11-30'} />
           </MemoryRouter>
         </PlanoContext.Provider>
       </DadosContext.Provider>
@@ -128,22 +128,29 @@ describe('medalhas', () => {
 
 describe('gráfico de treinos por semana', () => {
   it('descreve as 8 semanas em texto, para quem não vê o gráfico', async () => {
-    abrir({ base: { treinos: [treino('2026-11-24'), treino('2026-11-26'), treino('2026-12-01')] } })
+    abrir({ base: { treinos: [treino('2026-11-24'), treino('2026-11-26'), treino('2026-12-01')] }, inicio: '2026-10-05' })
     await aguardar()
     const grafico = screen.getByRole('img', { name: /Treinos por semana nas últimas 8 semanas/ })
     expect(grafico).toHaveAccessibleName(/0, 0, 0, 0, 0, 0, 2, 1 \(semana em curso\)\. Meta: 2 por semana\./)
   })
 
   it('diz em quantas semanas passadas cumpriste a meta', async () => {
-    abrir({ base: { treinos: [treino('2026-11-24'), treino('2026-11-26'), treino('2026-12-01')] } })
+    abrir({ base: { treinos: [treino('2026-11-24'), treino('2026-11-26'), treino('2026-12-01')] }, inicio: '2026-10-05' })
     await aguardar()
     expect(screen.getByText(/A linha tracejada é a tua meta \(2 treinos por semana\)/)).toBeInTheDocument()
     expect(screen.getByText(/Cumpriste a meta em 1 das últimas 7 semanas/)).toBeInTheDocument()
   })
 
   it('a semana em curso fica de fora da contagem das cumpridas', async () => {
-    abrir({ base: { treinos: [treino('2026-11-30'), treino('2026-12-01')] } }) // meta 2 cumprida já esta semana
+    abrir({ base: { treinos: [treino('2026-11-30'), treino('2026-12-01')] }, inicio: '2026-10-05' }) // meta 2 cumprida já esta semana
     await aguardar()
     expect(screen.getByText(/Cumpriste a meta em 0 das últimas 7 semanas/)).toBeInTheDocument()
+  })
+
+  it('numa conta nova, as semanas antes de a conta existir não contam como falhadas', async () => {
+    abrir({ base: { treinos: [treino('2026-12-01')] } }) // arranque a 2026-11-30: as 7 semanas anteriores são «antes de começares»
+    await aguardar()
+    expect(screen.getByRole('img', { name: /Treinos por semana/ }).getAttribute('aria-label')).toContain('(antes de começares)')
+    expect(screen.queryByText(/Cumpriste a meta em/)).not.toBeInTheDocument()
   })
 })

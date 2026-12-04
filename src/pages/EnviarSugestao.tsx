@@ -99,11 +99,10 @@ export function EnviarSugestao() {
             {erroEnvio}
           </p>
         ) : null}
-        {enviada ? (
-          <p className="alert alert--success" role="status">
-            Obrigado! A tua mensagem foi enviada.
-          </p>
-        ) : null}
+        {/* A região do «enviado» existe antes de haver texto: só assim o leitor de ecrã anuncia o que lá aparece. */}
+        <div role="status">
+          {enviada ? <p className="alert alert--success">Obrigado! A tua mensagem foi enviada.</p> : null}
+        </div>
         <button type="submit" className="btn btn--primary" disabled={aEnviar}>
           {aEnviar ? 'A enviar…' : 'Enviar'}
         </button>
