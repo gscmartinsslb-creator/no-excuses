@@ -142,6 +142,7 @@ export function dadosFalsos(parcial: Partial<Dados> = {}, base: BaseFalsa = {}):
       ok: true,
       valor: { nome: 'Guilherme', onboardingConcluido, inicio: base.inicio ?? '2026-11-30' },
     })),
+    enviarSugestao: vi.fn<Dados['enviarSugestao']>(async () => ({ ok: true, valor: null })),
     carregarRespostas: vi.fn<Dados['carregarRespostas']>(async () => ({
       ok: true,
       valor:

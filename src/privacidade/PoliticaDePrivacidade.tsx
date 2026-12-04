@@ -32,6 +32,10 @@ export function PoliticaDePrivacidade() {
         </li>
         <li>Frases favoritas e as definições dos lembretes.</li>
         <li>
+          Sugestões que envias: guardamos só a hora de cada envio (para o limite de 5 por dia). O texto não fica na base de
+          dados; vai por email (ver abaixo).
+        </li>
+        <li>
           Se ativares os lembretes: o endereço de notificações do teu telemóvel (não é o teu número nem o teu email).
         </li>
       </ul>
@@ -53,6 +57,10 @@ export function PoliticaDePrivacidade() {
         <li>
           Have I Been Pwned, quando crias uma palavra-passe: recebe apenas 5 caracteres de um resumo (hash) da palavra-passe,
           nunca a palavra-passe, e serve para te avisar se ela já apareceu numa fuga de dados.
+        </li>
+        <li>
+          Google (Gmail), só se enviares uma sugestão ou um erro: o que escreves, o teu nome e email, a versão da app e o tipo
+          de telemóvel vão por email para a conta Gmail da app, para lermos e te podermos responder.
         </li>
         <li>
           Open Food Facts, só se pesquisares um alimento ou ler um código de barras: o texto que escreves ou o número do

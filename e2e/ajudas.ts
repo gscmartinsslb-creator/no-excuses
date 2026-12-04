@@ -718,6 +718,16 @@ export async function simularDados(page: Page, opcoes: OpcoesDados = {}) {
     pedidosDePrivacidade.push('conta')
     return json(rota, null)
   })
+  // Sugestões: as 5 primeiras são aceites; a 6.ª é recusada pelo limite do dia (como no servidor).
+  const sugestoes: Array<Record<string, unknown>> = []
+  await page.route('**/functions/v1/sugestoes', (rota) => {
+    if (rota.request().method() === 'OPTIONS') return rota.fulfill({ status: 204, headers: cors })
+    const pronto = (status: number, corpo: unknown) =>
+      rota.fulfill({ status, headers: cors, contentType: 'application/json', body: JSON.stringify(corpo) })
+    if (sugestoes.length >= 5) return pronto(429, { erro: 'Já enviaste 5 mensagens hoje. Tenta amanhã.' })
+    sugestoes.push(corpoDe(rota))
+    return pronto(200, { ok: true })
+  })
   await page.route('**/functions/v1/lembretes', (rota) => {
     if (rota.request().method() === 'OPTIONS') return rota.fulfill({ status: 204, headers: cors })
     const acao = String(corpoDe(rota).acao)
@@ -727,6 +737,7 @@ export async function simularDados(page: Page, opcoes: OpcoesDados = {}) {
   })
 
   return {
+    sugestoes,
     bemEstar,
     social,
     pedidosDePrivacidade,

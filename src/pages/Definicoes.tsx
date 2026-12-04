@@ -6,6 +6,7 @@ import { pushDoBrowser } from '../lembretes/push'
 import { PreferenciasTreino } from '../treino/PreferenciasTreino'
 import { reabrirVisita } from '../visita/estado'
 import { MudarPlano } from '../plano/MudarPlano'
+import { EnviarSugestao } from './EnviarSugestao'
 import { Aparencia } from './Aparencia'
 import { InstalarApp } from './InstalarApp'
 import { Lembretes } from './Lembretes'
@@ -40,6 +41,8 @@ export function Definicoes() {
         <h1 className="page-title">Definições</h1>
         <p className="page-lead">O aspeto da app, os lembretes, a tua privacidade e a tua conta.</p>
       </header>
+
+      <EnviarSugestao />
 
       <MudarPlano />
 

@@ -428,6 +428,19 @@ export function criarDadosSupabase(cliente: SupabaseClient = supabase): Dados {
         return { ok: true, valor: null }
       }),
 
+    enviarSugestao: (sugestao) =>
+      executar(async () => {
+        const { error } = await cliente.functions.invoke('sugestoes', { body: sugestao })
+        if (!error) return { ok: true, valor: null }
+        // O servidor explica em PT o que correu mal (limite do dia, ainda não ligado…).
+        const contexto = (error as { context?: unknown }).context
+        if (contexto instanceof Response) {
+          const corpo = (await contexto.json().catch(() => null)) as { erro?: unknown } | null
+          if (typeof corpo?.erro === 'string') return { ok: false, erro: corpo.erro }
+        }
+        return { ok: false, erro: erroDaFuncao(error) }
+      }),
+
     obterChavePush: () =>
       executar(async () => {
         const { data, error } = await cliente.functions.invoke('lembretes', { body: { acao: 'chave' } })

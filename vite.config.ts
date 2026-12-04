@@ -53,6 +53,8 @@ function politicaDeSeguranca(): Plugin {
 export default defineConfig({
   base: './',
   plugins: [react(), versaoDoServiceWorker(), politicaDeSeguranca()],
+  // A data da publicação vai junto com as sugestões (ajuda a perceber de que versão vem um erro).
+  define: { __DATA_DA_VERSAO__: JSON.stringify(new Date().toISOString().slice(0, 16)) },
   test: {
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',
