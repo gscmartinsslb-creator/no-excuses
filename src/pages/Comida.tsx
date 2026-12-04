@@ -3,8 +3,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ProgressBar } from '../components/ProgressBar'
 import { useDados } from '../dados/contexto'
 import type { Resultado } from '../dados/tipos'
-import { dataIsoLisboa } from '../lib/datas'
+import { dataIsoLisboa, somarDias } from '../lib/datas'
 import { formatar } from '../nutricao/formularios'
+import { alimentosRecentes, type AlimentoRecente } from '../nutricao/recentes'
 import { daRefeicao, somar } from '../nutricao/totais'
 import {
   NOMES_DAS_REFEICOES,
@@ -35,6 +36,17 @@ export function Comida({ hoje }: { hoje: Date }) {
   const [aEditarMetas, setAEditarMetas] = useState(false)
   const [erroAcao, setErroAcao] = useState<string | null>(null)
   const aApagar = useRef(new Set<string>())
+  const [recentes, setRecentes] = useState<AlimentoRecente[]>([])
+
+  /** Os «Recentes» (últimos 30 dias). Se falhar, a lista simplesmente não aparece. */
+  const carregarRecentes = useCallback(async () => {
+    const r = await dados.carregarComidaRecente(somarDias(dia, -30))
+    setRecentes(r.ok ? alimentosRecentes(r.valor) : [])
+  }, [dados, dia])
+
+  useEffect(() => {
+    void carregarRecentes()
+  }, [carregarRecentes])
 
   useEffect(() => {
     let cancelado = false
@@ -63,9 +75,10 @@ export function Comida({ hoje }: { hoje: Date }) {
         return { ok: false, erro: 'O alimento ficou guardado, mas não conseguimos atualizar o ecrã. Volta a abrir a página.' }
       }
       setEstado((e) => (e.tipo === 'pronto' ? { ...e, itens: atual.valor } : e))
+      void carregarRecentes()
       return r
     },
-    [dados, dia],
+    [dados, dia, carregarRecentes],
   )
 
   const guardarMetas = useCallback(
@@ -187,7 +200,7 @@ export function Comida({ hoje }: { hoje: Date }) {
               </>
             ) : null}
             {aAdicionar === refeicao ? (
-              <AdicionarAlimento refeicao={refeicao} aoGuardar={adicionar} aoCancelar={() => setAAdicionar(null)} />
+              <AdicionarAlimento refeicao={refeicao} aoGuardar={adicionar} aoCancelar={() => setAAdicionar(null)} recentes={recentes} />
             ) : (
               <button type="button" className="btn" onClick={() => setAAdicionar(refeicao)}>
                 Adicionar ao {nome.toLowerCase()}

@@ -531,11 +531,14 @@ export async function simularDados(page: Page, opcoes: OpcoesDados = {}) {
     return json(rota, null)
   })
   await page.route('**/rest/v1/food_logs*', (rota) => {
-    const dia = new URL(rota.request().url()).searchParams.get('log_date')?.replace('eq.', '')
+    const filtro = new URL(rota.request().url()).searchParams.get('log_date') ?? ''
+    // «Recentes»: log_date=gte.<dia>, do mais recente para o mais antigo; o dia: log_date=eq.<dia>.
+    const desde = filtro.startsWith('gte.') ? filtro.slice(4) : null
+    const dia = filtro.replace('eq.', '')
     return json(
       rota,
-      comida
-        .filter((c) => c.data === dia)
+      (desde ? [...comida].reverse() : comida)
+        .filter((c) => (desde ? c.data >= desde : c.data === dia))
         .map((c) => ({
           id: c.id, log_date: c.data, meal: c.refeicao, name: c.nome, grams: c.gramas, calories: c.calorias, protein_g: c.proteinaG,
         })),

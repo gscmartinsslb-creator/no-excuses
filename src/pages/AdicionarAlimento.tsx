@@ -5,6 +5,7 @@ import { procurarAlimentos, valoresPara, type Alimento } from '../nutricao/alime
 import { formatar, lerGramas, validarAlimento, type CamposAlimento } from '../nutricao/formularios'
 import type { SuporteDeCamara } from '../nutricao/camara'
 import { ATRIBUICAO_OFF, openFoodFacts, type OpenFoodFacts, type ProdutoEncontrado } from '../nutricao/openFoodFacts'
+import type { AlimentoRecente } from '../nutricao/recentes'
 import { NOMES_DAS_REFEICOES, type NovoAlimento, type Refeicao } from '../nutricao/tipos'
 import { LeitorDeCodigo } from './LeitorDeCodigo'
 
@@ -16,6 +17,8 @@ type Props = {
   off?: OpenFoodFacts
   /** Só para os testes: a câmara falsa (null = sem câmara). */
   camara?: SuporteDeCamara | null
+  /** Alimentos registados há pouco, para repetir com um toque. */
+  recentes?: readonly AlimentoRecente[]
 }
 
 type Externo =
@@ -27,7 +30,7 @@ type Externo =
 const CAMPOS_VAZIOS: CamposAlimento = { nome: '', gramas: '', calorias: '', proteina: '' }
 
 /** Adiciona um alimento a uma refeição: escolhido da tabela (com gramas) ou escrito à mão. */
-export function AdicionarAlimento({ refeicao, aoGuardar, aoCancelar, off = openFoodFacts, camara }: Props) {
+export function AdicionarAlimento({ refeicao, aoGuardar, aoCancelar, off = openFoodFacts, camara, recentes = [] }: Props) {
   const [procura, setProcura] = useState('')
   const [escolhido, setEscolhido] = useState<Alimento | null>(null)
   const [gramas, setGramas] = useState('')
@@ -117,6 +120,23 @@ export function AdicionarAlimento({ refeicao, aoGuardar, aoCancelar, off = openF
     setErroGeral(null)
   }
 
+  /** Repetir um alimento recente: com gramas, como se viesse da tabela (por 100 g); sem gramas, à mão com os totais. */
+  function repetir(r: AlimentoRecente) {
+    if (r.gramas !== null && r.gramas > 0) {
+      escolher({
+        id: `recente:${r.nome}`,
+        nome: r.nome,
+        kcal: (r.calorias / r.gramas) * 100,
+        prot: (r.proteinaG / r.gramas) * 100,
+        porcao: r.gramas,
+      })
+    } else {
+      setCampos({ nome: r.nome, gramas: '', calorias: String(r.calorias), proteina: formatar(r.proteinaG) })
+      setErros({})
+      setAMao(true)
+    }
+  }
+
   function submeterDaTabela(e: FormEvent) {
     e.preventDefault()
     if (!escolhido || gramasLidas === null || !previa) return
@@ -204,6 +224,24 @@ export function AdicionarAlimento({ refeicao, aoGuardar, aoCancelar, off = openF
             </>
           ) : (
             <>
+              {recentes.length > 0 && procura.trim() === '' ? (
+                <>
+                  <h4 className="muted">Recentes</h4>
+                  <ul className="fav-list" aria-label="Alimentos recentes">
+                    {recentes.map((r) => (
+                      <li key={r.nome}>
+                        <button type="button" className="btn resultado-alimento" onClick={() => repetir(r)}>
+                          <span>{r.nome}</span>
+                          <span className="muted">
+                            {r.gramas !== null ? `${formatar(r.gramas)} g · ` : ''}
+                            {r.calorias} kcal · {formatar(r.proteinaG)} g prot.
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : null}
               <Campo id="comida-procura" etiqueta="Procurar alimento" type="search" autoComplete="off" value={procura}
                 onChange={(e) => { setProcura(e.target.value); setExterno({ tipo: 'nenhum' }) }} ajuda="Por exemplo: frango, arroz, banana." />
               {resultados.length > 0 ? (

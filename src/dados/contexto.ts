@@ -69,6 +69,8 @@ export type Dados = {
   guardarMetas: (metas: MetasDiarias) => Promise<Resultado<null>>
   /** Os alimentos registados num dia (AAAA-MM-DD), pela ordem em que foram registados. */
   carregarComida: (data: string) => Promise<Resultado<AlimentoRegistado[]>>
+  /** A comida registada desde `desde` (inclusive), da mais recente para a mais antiga (no máximo 200). Para os «Recentes». */
+  carregarComidaRecente: (desde: string) => Promise<Resultado<AlimentoRegistado[]>>
   adicionarComida: (data: string, alimento: NovoAlimento) => Promise<Resultado<null>>
   /** Devolve se algo foi apagado. */
   apagarComida: (id: string) => Promise<Resultado<boolean>>

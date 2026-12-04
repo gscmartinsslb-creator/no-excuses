@@ -349,6 +349,18 @@ export function criarDadosSupabase(cliente: SupabaseClient = supabase): Dados {
         return { ok: true, valor: comidaDeLinhas(linhas) }
       }),
 
+    carregarComidaRecente: (desde) =>
+      executar(async () => {
+        const { data: linhas, error } = await cliente
+          .from('food_logs')
+          .select('id, log_date, meal, name, grams, calories, protein_g')
+          .gte('log_date', desde)
+          .order('created_at', { ascending: false })
+          .limit(200)
+        if (error) return { ok: false, erro: traduzirErro(error) }
+        return { ok: true, valor: comidaDeLinhas(linhas) }
+      }),
+
     adicionarComida: (data, alimento) =>
       executar(async () => {
         const { error } = await cliente.rpc('add_food_log', comidaParaRpc(data, alimento))

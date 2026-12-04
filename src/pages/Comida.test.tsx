@@ -335,3 +335,24 @@ describe('metas diárias', () => {
     expect(secao('As tuas metas diárias')).toBeInTheDocument()
   })
 })
+
+describe('recentes ao adicionar', () => {
+  it('mostra o que registaste nos últimos dias e repete com um toque', async () => {
+    const { user, dados } = abrir({ base: { comida: [item('1', 'almoco', 'Frango', 248, 46.5, '2026-11-28')] } })
+    await aguardar()
+    await user.click(screen.getByRole('button', { name: 'Adicionar ao jantar' }))
+    const recentes = await screen.findByRole('list', { name: 'Alimentos recentes' })
+    await user.click(within(recentes).getByRole('button', { name: /Frango/ }))
+    await user.click(screen.getByRole('button', { name: 'Adicionar' }))
+    await waitFor(() => expect(dados.adicionarComida).toHaveBeenCalledWith('2026-12-01', expect.objectContaining({ nome: 'Frango', refeicao: 'jantar', calorias: 248 })))
+    expect(dados.carregarComidaRecente).toHaveBeenCalledWith('2026-11-01')
+  })
+
+  it('se os recentes não carregarem, adicionar funciona como antes', async () => {
+    const { user } = abrir({ parcial: { carregarComidaRecente: async () => ({ ok: false, erro: 'x' }) } })
+    await aguardar()
+    await user.click(screen.getByRole('button', { name: 'Adicionar ao jantar' }))
+    expect(screen.getByLabelText('Procurar alimento')).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Alimentos recentes' })).not.toBeInTheDocument()
+  })
+})

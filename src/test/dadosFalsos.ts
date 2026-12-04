@@ -407,6 +407,13 @@ export function dadosFalsos(parcial: Partial<Dados> = {}, base: BaseFalsa = {}):
       ok: true,
       valor: comida.filter((c) => c.data === data).map((c) => ({ ...c })),
     })),
+    carregarComidaRecente: vi.fn<Dados['carregarComidaRecente']>(async (desde) => ({
+      ok: true,
+      valor: comida
+        .filter((c) => c.data >= desde)
+        .map((c) => ({ ...c }))
+        .reverse(),
+    })),
     adicionarComida: vi.fn<Dados['adicionarComida']>(async (data, alimento) => {
       contador += 1
       comida = [...comida, { ...alimento, id: `comida-${contador}`, data }]

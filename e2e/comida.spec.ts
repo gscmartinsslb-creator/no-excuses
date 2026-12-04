@@ -248,3 +248,21 @@ test.describe('Open Food Facts', () => {
     await expect(page.getByLabel('Nome do alimento')).toBeVisible()
   })
 })
+test.describe('recentes', () => {
+  test('o que registaste aparece em «Recentes» e repete-se com um toque noutra refeição', async ({ page }) => {
+    const { comida } = await entrarComoUtilizador(page)
+    await page.goto('/#/comida')
+    await adicionarFrango(page)
+    await expect(page.getByRole('list', { name: 'Alimentos: Almoço' })).toContainText('Peito de frango grelhado')
+
+    await page.getByRole('button', { name: 'Adicionar ao jantar' }).tap()
+    const recentes = page.getByRole('list', { name: 'Alimentos recentes' })
+    await expect(recentes).toContainText('150 g · 248 kcal')
+    await recentes.getByRole('button', { name: /Peito de frango grelhado/ }).tap()
+    await page.getByRole('button', { name: 'Adicionar', exact: true }).tap()
+
+    await expect(page.getByRole('list', { name: 'Alimentos: Jantar' })).toContainText('150 g · 248 kcal · 46,5 g prot.')
+    expect(comida).toHaveLength(2)
+    expect(await semScrollHorizontal(page)).toBe(true)
+  })
+})

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { OpenFoodFacts } from '../nutricao/openFoodFacts'
@@ -160,5 +160,50 @@ describe('ler código de barras', () => {
     await user.click(screen.getByRole('button', { name: 'Voltar' }))
     expect(screen.getByLabelText('Procurar alimento')).toBeInTheDocument()
     expect(off.carregar).not.toHaveBeenCalled()
+  })
+})
+
+describe('recentes', () => {
+  const RECENTES = [
+    { nome: 'Peito de frango grelhado', gramas: 150, calorias: 248, proteinaG: 46.5 },
+    { nome: 'Sopa da avó', gramas: null, calorias: 300, proteinaG: 20 },
+  ]
+
+  function abrirComRecentes(recentes: typeof RECENTES | [] = RECENTES) {
+    const aoGuardar = vi.fn(async () => ({ ok: true as const, valor: null }))
+    const user = userEvent.setup()
+    render(<AdicionarAlimento refeicao="jantar" aoGuardar={aoGuardar} aoCancelar={vi.fn()} recentes={recentes} />)
+    return { user, aoGuardar }
+  }
+
+  it('repete um recente com gramas: preenche a última quantidade e dá o mesmo total', async () => {
+    const { user, aoGuardar } = abrirComRecentes()
+    const lista = screen.getByRole('list', { name: 'Alimentos recentes' })
+    await user.click(within(lista).getByRole('button', { name: /Peito de frango grelhado/ }))
+    expect(screen.getByLabelText('Quantidade em gramas')).toHaveValue('150')
+    expect(screen.getByRole('status')).toHaveTextContent('248 kcal · 46,5 g de proteína')
+    await user.click(screen.getByRole('button', { name: 'Adicionar' }))
+    expect(aoGuardar).toHaveBeenCalledWith({ refeicao: 'jantar', nome: 'Peito de frango grelhado', gramas: 150, calorias: 248, proteinaG: 46.5 })
+  })
+
+  it('repete um recente sem gramas: abre o formulário à mão com os totais', async () => {
+    const { user, aoGuardar } = abrirComRecentes()
+    await user.click(screen.getByRole('button', { name: /Sopa da avó/ }))
+    expect(screen.getByLabelText('Nome do alimento')).toHaveValue('Sopa da avó')
+    expect(screen.getByLabelText('Calorias (kcal)')).toHaveValue('300')
+    expect(screen.getByLabelText('Proteína (g)')).toHaveValue('20')
+    await user.click(screen.getByRole('button', { name: 'Adicionar' }))
+    expect(aoGuardar).toHaveBeenCalledWith(expect.objectContaining({ refeicao: 'jantar', nome: 'Sopa da avó', calorias: 300, proteinaG: 20 }))
+  })
+
+  it('sem recentes não aparece a lista', () => {
+    abrirComRecentes([])
+    expect(screen.queryByRole('list', { name: 'Alimentos recentes' })).not.toBeInTheDocument()
+  })
+
+  it('ao escrever na procura, os recentes saem do caminho', async () => {
+    const { user } = abrirComRecentes()
+    await escrever(user, 'banana')
+    expect(screen.queryByRole('list', { name: 'Alimentos recentes' })).not.toBeInTheDocument()
   })
 })
